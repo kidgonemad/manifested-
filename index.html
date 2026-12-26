@@ -145,9 +145,9 @@ const FACTS=[['Pouch strap','Twelve boxed pouches on one strap, clipped to loops
 
 /* ---------- shop ---------- */
 const PANTS='strap-pocket-pants',SZ=['S','M','L','XL'];
-const LIVE=new Set(/*LIVE*/['leather-tee','leather-leggings','camo-shorts','waffle-long-sleeve']/*END*/);
+const LIVE=new Set(/*LIVE*/['leather-tee','leather-leggings','camo-shorts','waffle-long-sleeve','strapped-hoodie','strapped-hoodie-short']/*END*/);
 const ITEMS=[[PANTS,'Strap pocket pants',['Black','Grey']],['strapped-hoodie','Strapped zip hoodie',['Strapped','Loose','Back']],['leather-tee','Leather crop tee',['Front','Back']],['camo-shorts','Camo cargo shorts',['Front','Back']],
-  ['waffle-long-sleeve','Layered waffle long sleeve',['Front','Back']],['leather-leggings','Leather leggings',['Front','Back']],['strapped-hoodie-short','Strapped short-sleeve hoodie',['Front','Back']],['thorn-cuff','Thorn cuff',['Front','Three-quarter','Side','Top'],['One size']]];
+  ['waffle-long-sleeve','Layered waffle long sleeve',['Front','Back']],['leather-leggings','Stretch leather pants',['Front','Back']],['strapped-hoodie-short','Strapped short-sleeve hoodie',['Front','Back']],['thorn-cuff','Thorn cuff',['Front','Three-quarter','Side','Top'],['One size']]];
 const is3D=id=>id===PANTS||LIVE.has(id),MANY=/pants|shorts|leggings/;
 $('grid').innerHTML=ITEMS.map(([id,n,v],i)=>`<a href="#${id}"><span><img src="shop/${id}-1.jpg" alt="${n}, ${v[0].toLowerCase()}" width="1000" height="1250"${i>3?' loading="lazy"':''}><img class="b" src="shop/${id}-${id==='strapped-hoodie'?3:2}.jpg" alt="" width="1000" height="1250" loading="lazy"></span><p>${n}${is3D(id)?'<small>Live 3D</small>':''}</p></a>`).join('');
 let cur=null,gridY=0,swap=null;
@@ -244,9 +244,9 @@ const mat=(tile,o={})=>new T.ShaderMaterial({side:T.DoubleSide,defines:{...(tile
   if(!gl_FrontFacing)c*=back;else c+=vC*rim*pow(1.-abs(dot(n,v)),3.)*fz;
   gl_FragColor=vec4(tone(c*vA,ex),1.);}`});
 /* cloth cut from the real garment's photos: front and back panel, relit as it moves */
-const photoMat=(o)=>{const m=mat(o.tile,o);Object.assign(m.defines,{PHOTO:1,...(o.leather?{LEATHER:1}:{})});m.uniforms.photo={value:o.photo};m.uniforms.inner={value:o.inner};
+const photoMat=(o)=>{const m=mat(o.tile,o);Object.assign(m.defines,{PHOTO:1,...(o.leather?{LEATHER:1}:{})});m.uniforms.photo={value:o.photo};m.uniforms.inner={value:o.inner};m.uniforms.gloss={value:o.gloss||1};
  m.vertexShader=m.vertexShader.replace('attribute vec3 nrm;','attribute vec3 nrm;attribute vec2 ph,pi;varying vec2 vP,vI;').replace('vec3 b=lo+','vP=ph;vI=pi;vec3 b=lo+');
- m.fragmentShader=`uniform float ex,relief;uniform sampler2D photo,inner;${o.tile?'uniform sampler2D map;':''}varying vec3 vC,vN,vV;varying vec2 vS,vM,vP,vI;varying float vA;
+ m.fragmentShader=`uniform float ex,relief,gloss;uniform sampler2D photo,inner;${o.tile?'uniform sampler2D map;':''}varying vec3 vC,vN,vV;varying vec2 vS,vM,vP,vI;varying float vA;
  const vec3 KEY=vec3(-.599,.519,.609);
  float box(vec3 r,vec3 d,vec3 u,vec2 s,float e){float z=dot(r,d);if(z<.05)return 0.;vec3 k=normalize(cross(u,d));vec2 q=abs(vec2(dot(r,k),dot(r,cross(d,k)))/z)/s;return smoothstep(1.+e,1.-e,max(q.x,q.y));}
  void main(){vec3 n=normalize(vN),v=normalize(vV);bool f=gl_FrontFacing;if(!f)n=-n;
@@ -259,9 +259,9 @@ const photoMat=(o)=>{const m=mat(o.tile,o);Object.assign(m.defines,{PHOTO:1,...(
    nd=normalize(n-tu*sl.x-tv*sl.y);}
   float nv=max(dot(nd,v),.02);
   #ifdef LEATHER
-   float l=dot(a,vec3(.3,.59,.11));a*=(.62+.38*smoothstep(.0,.03,l))/(1.+l*3.2);
+   float l=dot(a,vec3(.3,.59,.11));a*=(.62+.38*smoothstep(.0,.03,l))/(1.+l*3.2/(gloss*gloss));
    vec3 r=reflect(-v,nd);float s=.10+.16*smoothstep(-.1,1.,r.y)+1.5*box(r,normalize(vec3(-.6,.55,.58)),vec3(0,1,0),vec2(.55,.40),.45)+.30*box(r,normalize(vec3(.85,.2,.45)),vec3(0,1,0),vec2(.45,.9),.8)+.7*box(r,normalize(vec3(-.5,.4,-.75)),vec3(0,1,0),vec2(.4,.5),.5);
-   vec3 c=a*vC*g+vec3(.95,.97,1.)*s*(.045+.42*pow(1.-nv,5.))*min(vC.g,1.3)*(.6+.4*g)*(f?1.:.35);
+   vec3 c=a*vC*g+vec3(.95,.97,1.)*s*gloss*(.045+.42*pow(1.-nv,5.))*min(vC.g,1.3)*(.6+.4*g)*(f?1.:.35);
   #else
    vec3 c=a*vC*g*max(1.+.75*dot(KEY,nd),.15)/max(1.+.75*dot(KEY,n),.15);if(f)c+=a*vC*.22*pow(1.-nv,3.);
   #endif
@@ -312,7 +312,7 @@ function build(w,buf){
     if(p.uv>=0)g.setAttribute('st',new T.BufferAttribute(undelta(buf,B+p.uv,n,2,Int16Array),2,false));
     const ix=new Int32Array(buf,B+p.ix,p.i),I=new Uint32Array(p.i);let s=0;for(let i=0;i<p.i;i++){s+=ix[i];I[i]=s}
     g.setIndex(new T.BufferAttribute(I,1));
-    if(p.mat==='photo'){g.setAttribute('ph',new T.BufferAttribute(undelta(buf,B+p.ph,n,2,Uint16Array),2,true));g.setAttribute('pi',new T.BufferAttribute(undelta(buf,B+p.pi,n,2,Uint16Array),2,true));const q=f=>tiles[f]||(tiles[f]=tex(f,false));const m=new T.Mesh(g,photoMat({lo,hi,bp,bq,br,tile:p.tile?tileOf(p.tile,'grey'):null,relief:p.tile?1.6:0,leather:H.kind==='leather',photo:q(`m/${w}-${p.photo+1}.webp`),inner:q(`m/${w}-1.webp`)}));m.frustumCulled=false;m.userData.g='main';G.add(m);continue}
+    if(p.mat==='photo'){g.setAttribute('ph',new T.BufferAttribute(undelta(buf,B+p.ph,n,2,Uint16Array),2,true));g.setAttribute('pi',new T.BufferAttribute(undelta(buf,B+p.pi,n,2,Uint16Array),2,true));const q=f=>tiles[f]||(tiles[f]=tex(f,false));const m=new T.Mesh(g,photoMat({lo,hi,bp,bq,br,tile:p.tile?tileOf(p.tile,'grey'):null,relief:p.tile?1.6:0,leather:H.kind==='leather'&&p.photo<2,gloss:H.phys.gloss,photo:q(`m/${w}-${p.photo+1}.webp`),inner:q(`m/${w}-1.webp`)}));m.frustumCulled=false;m.userData.g='main';G.add(m);continue}
     const k=p.mat+(p.name==='strap_pouches'?'~':''),push=p.name==='inner_layer'?.03:p.name==='inner_waist'?.004:p.group==='strap'||p.group==='on'||p.group==='off'?(p.group==='strap'?-.012:-.013):p.name==='shell'||p.name.startsWith('cargo')?0:-.004,mk=k+push;mats[mk]=mats[mk]||mat(p.tile?tileOf(p.tile,w):null,{lo,hi,bp,bq,br,push,thin:p.name==='inner_layer'?.007:0,metal:p.mat==='gunmetal',hole:p.mat==='hole'&&w==='grey',soft:p.tile==='fleece'||p.tile==='rib',pouch:p.name==='strap_pouches',relief:{fleece:2.6,rib:2.6,welt:2.4,waffle:1.6,twill:2.2,tape:2.0}[p.tile]||0,fleck:p.tile==='fleece'?(w==='black'?1.6:1.15):.7,fab:p.tile==='fleece'||p.tile==='rib'?tex2('f_'+(w==='grey'?'grey':/leg|plain/.test(p.mat)&&!/top/.test(p.mat)?'black_leg':'black_top')+'.webp'):null,sheen:w==='black'?.55:.22,rim:p.tile?(w==='black'?.9:.35):0,back:w==='grey'?new T.Color(.62,.56,.48):new T.Color(.36,.36,.38)});
     const m=new T.Mesh(g,mats[mk]);m.frustumCulled=false;m.userData.g=p.group;G.add(m);
   }

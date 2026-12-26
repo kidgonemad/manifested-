@@ -13,7 +13,8 @@ Opening `index.html` straight from disk won't work, because the browser blocks l
 | `index.html` | Shop, product pages, controls and three.js viewer |
 | `cloth.js` | Cloth solver (XPBD): gravity, seams, self collision, laces, body shape, grabbing |
 | `black.bin`, `grey.bin` | Model, baked light and physics cage for each wash (gzip) |
-| `t_*.webp`, `concrete.jpg` | Knit textures (6 cm tiles, `t_meso` 23 cm) and the floor |
+| `t_*.webp`, `f_*.webp`, `concrete.jpg` | Knit stitches (6 cm tiles), fabric grain measured from photos of the real pairs, and the floor |
+| `m/` | The other 3D pieces: model (gzip) plus front and back photo used as the cloth |
 | `shop/` | Product photos, 1000 x 1250 |
 
 Things to change in `index.html`: products and photo names (`ITEMS`), sizes (`SZ`), camera positions (`VIEWS`), brightness per wash (`EX`). In `cloth.js`, `drop()` runs when a pull passes the limits at the end of `step()`.

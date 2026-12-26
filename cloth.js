@@ -36,6 +36,8 @@ class Cloth{
       else if(m4>m8){const s=2*Math.sqrt(1+m4-m0-m8);w=(m(0,2)-m(2,0))/s;a=(m(0,1)+m(1,0))/s;b=.25*s;c=(m(1,2)+m(2,1))/s}
       else{const s=2*Math.sqrt(1+m8-m0-m4);w=(m(1,0)-m(0,1))/s;a=(m(0,2)+m(2,0))/s;b=(m(1,2)+m(2,1))/s;c=.25*s}
       q[i*4]=a;q[i*4+1]=b;q[i*4+2]=c;q[i*4+3]=w}
+    if(p.pin){ // sewn pieces: share the turn with the neighbours, so a thin tip never spins on its own
+      const A=this.adj,Q=this.q2||(this.q2=new Float32Array(p.bones*4));for(let r=0;r<2;r++){Q.set(q);for(let i=0;i<ns;i++){const k=i*4;let a=Q[k]*2,b=Q[k+1]*2,c=Q[k+2]*2,w=Q[k+3]*2;for(let g=i*12;g<i*12+12;g++){const j=A[g]*4;if(j<0)break;if(j>=ns*4)continue;const s=Q[k]*Q[j]+Q[k+1]*Q[j+1]+Q[k+2]*Q[j+2]+Q[k+3]*Q[j+3]<0?-1:1;a+=s*Q[j];b+=s*Q[j+1];c+=s*Q[j+2];w+=s*Q[j+3]}const l=Math.hypot(a,b,c,w)||1;q[k]=a/l;q[k+1]=b/l;q[k+2]=c/l;q[k+3]=w/l}}}
     // cords: shortest turn from the rest direction to the current one
     for(const[o,n]of p.chains)for(let i=0;i<n;i++){const a=(o+Math.max(0,i-1))*3,b=(o+Math.min(n-1,i+1))*3;let ux=X[b]-X[a],uy=X[b+1]-X[a+1],uz=X[b+2]-X[a+2],vx=x[b]-x[a],vy=x[b+1]-x[a+1],vz=x[b+2]-x[a+2],lu=Math.hypot(ux,uy,uz)||1,lv=Math.hypot(vx,vy,vz)||1;ux/=lu;uy/=lu;uz/=lu;vx/=lv;vy/=lv;vz/=lv;
       let w=1+ux*vx+uy*vy+uz*vz,qx=uy*vz-uz*vy,qy=uz*vx-ux*vz,qz=ux*vy-uy*vx;if(w<1e-3){w=1e-3;qx+=.02}const l=Math.hypot(qx,qy,qz,w),k=(o+i)*4;q[k]=qx/l;q[k+1]=qy/l;q[k+2]=qz/l;q[k+3]=w/l}
@@ -84,7 +86,7 @@ class Cloth{
   cords(){const x=this.x,o=this.o,p=this.p,T=this.tie,n=p.n,V=this.td,G=this.tn,S=this.sq,GP=.006,tch=this.tc||(this.tc=new Float32Array(T.length));
     const push=(i,nx,ny,nz,c)=>{const a=i*3;x[a]+=nx*c;x[a+1]+=ny*c;x[a+2]+=nz*c;c*=.94;o[a]+=nx*c;o[a+1]+=ny*c;o[a+2]+=nz*c};
     for(let k=0;k<T.length;k++){const i=T[k][0],r=T[k][1];tch[k]*=.6;if(r<2)continue;
-      if(this.tv[k]>0&&r>3){const d=x[i*3]*G[k*4]+x[i*3+1]*G[k*4+1]+x[i*3+2]*G[k*4+2]-G[k*4+3],e=.011-d;if(e>0&&e<.06){push(i,G[k*4],G[k*4+1],G[k*4+2],Math.min(e*.35,.003));tch[k]=1}else if(e>-.004)tch[k]=Math.max(tch[k],.5)}
+      if(this.tv[k]>0&&r>3){const d=x[i*3]*G[k*4]+x[i*3+1]*G[k*4+1]+x[i*3+2]*G[k*4+2]-G[k*4+3],e=(p.gap||.011)-d;if(e>0&&e<.06){push(i,G[k*4],G[k*4+1],G[k*4+2],Math.min(e*.35,.003));tch[k]=1}else if(e>-.004)tch[k]=Math.max(tch[k],.5)}
       if(!this.strapOn)continue;const mid=k+1<T.length&&T[k+1][1]>r;
       for(let h=0;h<(mid?2:1);h++){const j=h?i+1:i;let X=x[i*3],Y=x[i*3+1],Z=x[i*3+2];if(h){X=(X+x[j*3])*.5;Y=(Y+x[j*3+1])*.5;Z=(Z+x[j*3+2])*.5}
         let sx=0,sy=0,sz=0,sw=0,bs=0;const add=(e,nx,ny,nz)=>{const w=e*e+1e-9;sx+=w*nx;sy+=w*ny;sz+=w*nz;sw+=w;if(e>bs)bs=e};
@@ -104,7 +106,7 @@ class Cloth{
     const solve=(e,l,m,al)=>{const A=al*i2;for(let k=0;k<m;k++){const a=e[2*k]*3,b=e[2*k+1]*3,wa=w[e[2*k]],wb=w[e[2*k+1]];let dx=x[a]-x[b],dy=x[a+1]-x[b+1],dz=x[a+2]-x[b+2];const L=Math.sqrt(dx*dx+dy*dy+dz*dz)+1e-9,s=-(L-l[k])/((wa+wb+A)*L);dx*=s;dy*=s;dz*=s;x[a]+=dx*wa;x[a+1]+=dy*wa;x[a+2]+=dz*wa;x[b]-=dx*wb;x[b+1]-=dy*wb;x[b+2]-=dz*wb}};
     for(let s=0;s<S;s++){
       for(let i=0;i<n;i++){const a=i*3;v[a]+=ax*h;v[a+1]-=9.81*h;v[a+2]+=az*h;let q=Math.hypot(v[a],v[a+1],v[a+2]);q=q>vm?vm/q*damp:damp;for(let c=a;c<a+3;c++){v[c]*=q;o[c]=x[c];x[c]+=v[c]*h}}
-      solve(this.e,this.el,this.el.length,2e-9);solve(this.b,this.bl,this.bl.length,p0.bk||6e-6);solve(this.l,this.ll,this.ll.length,0);
+      solve(this.e,this.el,this.el.length,p0.sk||2e-9);solve(this.b,this.bl,this.bl.length,p0.bk||6e-6);solve(this.l,this.ll,this.ll.length,0);
       for(const[a0,k]of this.p.chains)for(let i=a0;i<a0+k-1;i++){const a=i*3,b=a+3;let dx=x[a]-x[b],dy=x[a+1]-x[b+1],dz=x[a+2]-x[b+2];const r=Math.hypot(X[a]-X[b],X[a+1]-X[b+1],X[a+2]-X[b+2]),L=Math.hypot(dx,dy,dz)+1e-9,q=-(L-r)/L*.5;dx*=q;dy*=q;dz*=q;x[a]+=dx;x[a+1]+=dy;x[a+2]+=dz;x[b]-=dx;x[b+1]-=dy;x[b+2]-=dz}
       for(const[a0,k,g0]of this.p.chains)if(!g0)for(let i=a0;i<a0+k-2;i++){const a=i*3,b=a+6;let dx=x[a]-x[b],dy=x[a+1]-x[b+1],dz=x[a+2]-x[b+2];const r=Math.hypot(X[a]-X[b],X[a+1]-X[b+1],X[a+2]-X[b+2])*.985,L=Math.hypot(dx,dy,dz)+1e-9;if(L>r)continue;const q=(r-L)/L*.12;dx*=q;dy*=q;dz*=q;x[a]+=dx;x[a+1]+=dy;x[a+2]+=dz;x[b]-=dx;x[b+1]-=dy;x[b+2]-=dz}
       if(this.held)for(const i of this.pin)for(let c=0;c<3;c++)x[i*3+c]+=(X[i*3+c]+(c===1?this.lift:0)-x[i*3+c])*.5;
@@ -119,7 +121,7 @@ class Cloth{
       const ih=1/h;for(let k=0;k<n*3;k++)v[k]=(x[k]-o[k])*ih}
     this.ease();
     // tug hard enough and it comes off the hook
-    if(g&&this.held){const a=g.i[0]*3,d=Math.hypot(g.t[0]+g.d[0]-x[a],g.t[1]+g.d[1]-x[a+1],g.t[2]+g.d[2]-x[a+2]);this.strain=d;const X=this.X;if(d>.11||Math.hypot(x[a]-X[a],x[a+1]-X[a+1]-this.lift,x[a+2]-X[a+2])>.42)this.drop()}
+    if(g&&this.held){const a=g.i[0]*3,d=Math.hypot(g.t[0]+g.d[0]-x[a],g.t[1]+g.d[1]-x[a+1],g.t[2]+g.d[2]-x[a+2]);this.strain=d;const X=this.X;if(d>(p0.tug||.11)||Math.hypot(x[a]-X[a],x[a+1]-X[a+1]-this.lift,x[a+2]-X[a+2])>.42)this.drop()}
   }
   /* The invisible body: a few tapered capsules for hips and legs. Cloth rests on them. */
   form(list){const m=list.length;this.c1=new Float32Array(m*6);this.cR=new Float32Array(m*2);list.forEach((q,k)=>{this.c1.set(q.slice(0,6),k*6);this.cR.set(q.slice(6),k*2)});this.near=new Uint8Array((this.p.ns+this.p.nt)*3)}
