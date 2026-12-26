@@ -19,4 +19,15 @@ Things to change in `index.html`: name and price (`#buy`), sizes (last lines of 
 
 Name, price and sizes are placeholders, and the bag doesn't check out.
 
+## Grey version
+
+`grey.html` shows the same pants in grey heather on the pixelvault.fit home page design, whose code is used with the owners' permission. It has a slider (strap on, strap off), a scan window that shows the cloth mesh, a shop sheet and a playground for pulling and dropping the pants. It shares `cloth.js`, `grey.bin` and the fabric textures with `index.html`.
+
+| File | What it is |
+| --- | --- |
+| `grey.html` | Markup, styles and all text |
+| `grey.js` | Slider, pants, shop, playground, sound |
+| `grey-shaders.js` | Shaders: pants, slide, edge blur, colour split, dither, glitch, curtain |
+| `dotgothic16-latin.woff2` | DotGothic16 (SIL Open Font License) |
+
 Pattern drafted with [GarmentCode](https://github.com/maria-korosteleva/GarmentCode), built and lit in Blender, shown with [three.js](https://threejs.org). The invisible mannequin's shape comes from GarmentCode's average body model.
