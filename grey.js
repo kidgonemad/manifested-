@@ -202,7 +202,7 @@ cv.addEventListener('pointermove',e=>{if(!ready)return;if(pages[mode]){pages[mod
 const lift=e=>{cv.classList.remove('hold');cur.classList.remove('down');clearTimeout(holdT);if(pages&&pages[mode]){pages[mode].up(e);return}
   if(e.pointerId===hand){hand=null;if(sim.grab){const i=sim.grab.i[0]*3,x=sim.x,X=sim.X;sim.grab=null;if(!sim.held&&X[i+1]>.95&&x[i+1]>.98)rehang(true)}return}P.delete(e.pointerId);pinch=0;
   const g=u.drag;if(!g||g.id!==e.pointerId)return;u.drag=null;const held=ptr.hold;ptr.hold=false;if(e.pointerType!=='mouse')ptr.in=false;
-  const a=e.clientX/W,b=e.clientY/H;if(e.type==='pointerup'&&view==='home'&&!u.moved&&!held&&a>.35&&a<.65&&b>.2&&b<.8)go('shop/'+SLUG[focusP])};
+  const a=e.clientX/W,b=e.clientY/H;if(e.type==='pointerup'&&view==='home'&&!u.moved&&!held&&a>.35&&a<.65&&b>.2&&b<.8)go('shop-'+SLUG[focusP])};
 cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{e.preventDefault();if(!ready)return;if(pages[mode]){pages[mode].wheel(e);return}if(mode==='cloth'){pSpin=false;G.z=clamp(G.z*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),.8,4.5);return}if(u.drag)return;
   const o=-(e.deltaX+e.deltaY)*(e.deltaMode===1?30:1)*.5;u.tgt+=o*.001;u.speed=o*75e-5;if(o)snd.drag()},{passive:false});
@@ -210,11 +210,11 @@ const step=d=>{u.tgt=Math.round(u.tgt)+d;u.boost=performance.now()+700;snd.drag(
 addEventListener('keydown',e=>{if(!ready||e.metaKey||e.ctrlKey||e.altKey||document.querySelector('dialog[open]'))return;if(e.key==='Escape'&&view!=='home'&&item<0){go(view==='cloth'?'playground':'home');return}
   if(pages[mode]){if(pages[mode].key(e,true))e.preventDefault();return}
   const d={ArrowLeft:1,ArrowRight:-1}[e.key];if(!d)return;e.preventDefault();if(mode==='cloth'){pSpin=false;G.y-=d*.25;return}const n=performance.now();if(n-u.keyT<200)return;u.keyT=n;step(d)});
-cv.addEventListener('keydown',e=>{if(e.key==='Enter'&&view==='home'&&mode==='home'&&ready){e.stopPropagation();go('shop/'+SLUG[focusP])}});
+cv.addEventListener('keydown',e=>{if(e.key==='Enter'&&view==='home'&&mode==='home'&&ready){e.stopPropagation();go('shop-'+SLUG[focusP])}});
 addEventListener('keyup',e=>{if(pages&&pages[mode])pages[mode].key(e,false)});addEventListener('blur',()=>{if(pages&&pages[mode])pages[mode].blur()});
 
-/* ---------- routes: #shop, #shop/strap-on, #playground, #playground/cloth ---------- */
-const route=h=>{const[a,b]=h.split('/');return a==='shop'?['shop',SLUG.indexOf(b)]:a==='playground'?[b==='cloth'?'cloth':'playground',-1]:['home',-1]};
+/* ---------- routes: #shop, #shop-strap-on, #playground, #cloth ---------- */
+const route=h=>h.startsWith('shop')?['shop',SLUG.indexOf(h.slice(5))]:h==='playground'||h==='cloth'?[h,-1]:['home',-1];
 const go=(h,swapIt)=>{if(location.hash.slice(1)===h||(h==='home'&&!location.hash))show(h);else if(swapIt)location.replace('#'+h);else location.hash=h};
 let busy=Promise.resolve();
 const FOCUS={cloth:'drop'};
@@ -231,7 +231,7 @@ function swap(){const v=view;document.body.dataset.page=v;$('play').inert=v!=='c
   else if(v==='shop')pages.shop.enter(item);else if(v==='playground')pages.playground.enter();
   setSize();if(moved)($(FOCUS[v])||cv).focus({preventScroll:true});moved=true}
 const paintModes=()=>{const k=view==='cloth'?2:gridOn?1:0;$('modes').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===k))};
-let gridOn=false;$('modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.v;if(k==='cloth'){go('playground/cloth');return}gridOn=k==='grid';pages.playground.grid(gridOn?1:0);snd.click();if(view==='cloth')go('playground');paintModes()};
+let gridOn=false;$('modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.v;if(k==='cloth'){go('cloth');return}gridOn=k==='grid';pages.playground.grid(gridOn?1:0);snd.click();if(view==='cloth')go('playground');paintModes()};
 addEventListener('hashchange',()=>{if(ready)show(location.hash.slice(1)||'home')});
 $('home').onclick=()=>go('home');$('toshop').onclick=()=>go('shop',view==='shop');$('toplay').onclick=()=>go('playground');$('hang').onclick=()=>go('playground');
 $('tocontact').onclick=()=>{snd.click();$('contact').showModal()};$('cx').onclick=()=>$('contact').close();

@@ -141,8 +141,8 @@ function drawPhotos(src,dt){Ph.k+=((Ph.open?1:0)-Ph.k)*(1-Math.exp(-dt*(still?60
 let size='M';
 function paint(){const p=S.sel?S.sel.p:X.focused;$('size').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===size));$('strap').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===p));$('order').textContent=`Strap pocket pants, grey heather, strap ${p?'off':'on'}, size ${size}.`}
 $('size').onclick=e=>{const b=e.target.closest('button');if(b){size=b.dataset.v;snd.click();paint()}};
-$('strap').onclick=e=>{const b=e.target.closest('button');if(b)X.go('shop/'+ITEMS[+b.dataset.v],true)};
-$('back').onclick=()=>X.go('shop',true);$('bars').onclick=()=>X.go('playground/cloth');
+$('strap').onclick=e=>{const b=e.target.closest('button');if(b)X.go('shop-'+ITEMS[+b.dataset.v],true)};
+$('back').onclick=()=>X.go('shop',true);$('bars').onclick=()=>X.go('cloth');
 const sheet=k=>{snd.click();for(const s of $('sheet').querySelectorAll('section'))s.hidden=s.dataset.k!==k;$('sheet').setAttribute('aria-label',k);$('sheet').showModal();$('sheet').scrollTop=0};
 document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>sheet(b.dataset.open));$('sheetx').onclick=()=>$('sheet').close();
 // measured on the 3D model, in centimetres
@@ -185,10 +185,10 @@ const shop={
   seen(e,jump){S.mx=(e.clientX/X.W*2-1)*.5;S.my=(1-e.clientY/X.H*2)*.5;const[u,v]=warp(e.clientX/X.W,1-e.clientY/X.H),t=mTrail.uniforms;t.uA.value.copy(jump||!S.trail?{x:u,y:v}:t.uB.value);t.uB.value.set(u,v);S.hot=true},
   move(e){this.seen(e);const d=S.drag;if(!d||d.id!==e.pointerId)return;if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>5)d.far=true;if(S.sel){if(d.far&&!S.anim){stop(S);S.yaw=d.yaw+(e.clientX-d.x)*.011}return}
     const k=.005*(e.pointerType==='touch'&&phone()?1.3*eye.z/8:eye.z/8),a=(e.clientX-d.lx)*k,b=-(e.clientY-d.ly)*k;S.tx+=a;S.ty+=b;S.vx=a;S.vy=b;d.lx=e.clientX;d.ly=e.clientY;if(d.far)snd.drag()},
-  up(e){const d=S.drag;if(!d||d.id!==e.pointerId)return;S.drag=null;if(d.far||e.type!=='pointerup')return;const c=under(e.clientX,e.clientY);if(S.sel){if(c!==S.sel&&!S.anim)X.go('shop',true)}else if(c){S.hit=c;S.hx=e.clientX;S.hy=e.clientY;X.go('shop/'+ITEMS[c.p])}},
+  up(e){const d=S.drag;if(!d||d.id!==e.pointerId)return;S.drag=null;if(d.far||e.type!=='pointerup')return;const c=under(e.clientX,e.clientY);if(S.sel){if(c!==S.sel&&!S.anim)X.go('shop',true)}else if(c){S.hit=c;S.hx=e.clientX;S.hy=e.clientY;X.go('shop-'+ITEMS[c.p])}},
   wheel(e){if(S.sel)return;const k=(e.deltaMode===1?16:1)*.005;S.tx-=e.deltaX*k;S.ty+=e.deltaY*k;S.vx=S.vy=0;snd.drag()},
   key(e,down){const k=e.key.toLowerCase();if(!down){S.keys.delete(k);return false}if(k==='escape'&&S.sel){X.go('shop',true);return true}if(S.sel){const d={arrowleft:1,arrowright:-1}[k];if(d&&!e.target.closest('#prod')){stop(S);S.yaw-=d*.25;return true}return false}
-    if(k==='enter'&&e.target===X.cv){let b=null,n=1e9;for(const c of cells){const q=Math.hypot(c.x+S.x,c.y+S.y);if(q<n){n=q;b=c}}S.hit=b;S.hx=S.hy=undefined;X.go('shop/'+ITEMS[b.p]);return true}
+    if(k==='enter'&&e.target===X.cv){let b=null,n=1e9;for(const c of cells){const q=Math.hypot(c.x+S.x,c.y+S.y);if(q<n){n=q;b=c}}S.hit=b;S.hx=S.hy=undefined;X.go('shop-'+ITEMS[b.p]);return true}
     if(/^(arrow(up|down|left|right)|[wasd])$/.test(k)){S.keys.add(k);return true}return false},
   blur(){S.keys.clear();S.drag=null},S,Ph,get cells(){return cells}};
 
