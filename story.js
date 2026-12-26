@@ -88,7 +88,7 @@ const PIECES=[
  photos:['Front','Back'],specs:['Heather grey zip hoodie, cropped','Hook-and-loop straps at the waist','Waffle-lined hood'],
  ch:[
  {b:'Short sleeves, same straps.',a:[.5,-.55,.05,.94],e:[.5,-.08,.05,.98],len:.45},
- {t:'Peel the straps.',b:'Hook and loop, on a strip that runs right round.',a:[.36,.35,.05,2.2],e:[.36,-.10,.05,2.0],vel:[0,1],len:1,r:1},
+ {t:'Peel the straps.',b:'Hook and loop, on pale blue strips across the front.',a:[.36,.35,.05,2.2],e:[.36,-.10,.05,2.0],vel:[0,1],len:1,r:1},
  {t:'Zip it open.',b:'Metal teeth, neck to hem.',a:[.45,-.20,.05,1.45],e:[.45,.15,.05,1.35],zip:[0,1],vel:[1,1],len:1.1},
  {v:'Hood',t:'Waffle‑lined hood.',a:[.86,.5,.10,2.1],e:[.86,-.1,.10,2.0],zip:[.5,0],vel:[1,0],len:.6,r:1},
  {t:'Cropped at the back.',a:[.45,-2.9,.05,1.2],e:[.45,-3.5,.05,1.2],len:.6},
