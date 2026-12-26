@@ -79,7 +79,7 @@ const PIECES=[
  ch:[
  {b:'Faux leather that moves like a second skin.',a:[.5,-.7,.05,.94],e:[.5,-.15,.05,.98],len:.45},
  {v:'Waist',t:'Elastic waist.',a:[.92,-.3,.22,3.0],e:[.92,.25,.24,2.9],len:.55,r:1},
- {t:'It stretches.',b:'Pull it and it comes back.',a:[.62,.15,.05,1.9],e:[.62,-.10,.05,1.8],tug:[.10,.62,.13,.11,.01,.08],len:1.1},
+ {t:'It stretches.',b:'Pull it and it comes back.',a:[.62,.15,.05,1.9],e:[.62,-.10,.05,1.8],tug:[.11,.52,.10,.10,.0,.07],len:1.1},
  {v:'Seam',t:'Slim straight leg.',b:'With a seam down the front.',a:[.35,-.5,.03,1.9],e:[.25,.2,.03,2.1],len:.7,r:1},
  {t:'Let them drop.',a:[.5,-.4,.14,.95],drop:1,len:.9},
  {t:'Your turn.',a:[.5,-.1,.05,.95],play:1,len:.35}]},

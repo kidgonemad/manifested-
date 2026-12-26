@@ -6,14 +6,14 @@ let cur=null,TL=null,size='M',homeY=0,first=true;history.scrollRestoration='manu
 const app=$('app'),vh=()=>innerHeight;
 
 /* ---------- pieces of page ---------- */
-const stage=(kind,id,cls='')=>`<div class="stage ${cls}" data-kind="${kind}" data-id="${id}" style="--wk:${LOOK[id].wk||1}">${kind==='story'?'':`<img class="still" src="st/${id}-0.webp" alt="" decoding="async">`}</div>`;
+const stage=(kind,id,cls='')=>`<div class="stage ${cls}" data-kind="${kind}" data-id="${id}" style="--wk:${LOOK[id].wk||1}">${kind==='story'?'':`<img class="still" src="${vf(`st/${id}-0.webp`)}" alt="" decoding="async">`}</div>`;
 const tone=id=>`style="--bg:${LOOK[id].bg};--ink:#1d1d1f;--soft:#5f5f64"`;
 const cta=p=>`<div class="cta"><a class="pill" href="#${p.id}">See it</a><a class="pill ghost" href="#${p.id}/buy">${p.price?'Buy '+money(p):'Sizes'}</a></div>`;
-const lineup=(skip)=>`<section class="lineup"><h2>${skip?'Keep looking.':'The line-up.'}</h2><div class="strip">${PIECES.filter(p=>p.id!==skip).map(p=>`<a href="#${p.id}"><img src="st/${p.id}-0.webp" alt="" loading="lazy"><b>${title(p)}</b><span>${money(p)}</span></a>`).join('')}</div></section>`;
+const lineup=(skip)=>`<section class="lineup"><h2>${skip?'Keep looking.':'The line-up.'}</h2><div class="strip">${PIECES.filter(p=>p.id!==skip).map(p=>`<a href="#${p.id}"><img src="${vf(`st/${p.id}-0.webp`)}" alt="" loading="lazy"><b>${title(p)}</b><span>${money(p)}</span></a>`).join('')}</div></section>`;
 const foot=()=>`<footer>${LOGO}<span>Made in Canada</span><a href="https://manifestedstudios.com">manifestedstudios.com</a></footer>`;
 const chapters=p=>p.ch.filter(c=>c.t&&!c.play).map(c=>c.grey&&S.wash==='grey'?{...c,t:c.grey[0],b:c.grey[1]}:c);
 const shots=p=>p.ch.map((c,i)=>({...c,i})).filter(c=>c.t&&!c.play&&!c.drop);
-const highlights=p=>`<section class="hi"><h2>Get the highlights.</h2><div class="cards" tabindex="0" aria-label="Highlights">${shots(p).map(c=>`<figure ${tone(p.id)}><img src="st/${p.id}-${c.i}.webp" alt="" loading="lazy"><figcaption><b>${c.t}</b>${c.b?' '+c.b:''}</figcaption></figure>`).join('')}</div><div class="dots"><button type="button" data-d="-1" aria-label="Previous">‹</button><i></i><button type="button" data-d="1" aria-label="Next">›</button></div></section>`;
+const highlights=p=>`<section class="hi"><h2>Get the highlights.</h2><div class="cards" tabindex="0" aria-label="Highlights">${shots(p).map(c=>`<figure ${tone(p.id)}><img src="${vf(`st/${p.id}-${c.i}.webp`)}" alt="" loading="lazy"><figcaption><b>${c.t}</b>${c.b?' '+c.b:''}</figcaption></figure>`).join('')}</div><div class="dots"><button type="button" data-d="-1" aria-label="Previous">‹</button><i></i><button type="button" data-d="1" aria-label="Next">›</button></div></section>`;
 const statement=p=>`<section class="say"><p>${LOOK[p.id].say.split(' ').map(w=>`<span>${w}</span>`).join(' ')}</p></section>`;
 const facts=p=>`<section class="facts">${LOOK[p.id].facts.map((f,i)=>`<div><b>${f[0]}</b><span>${f[1]}</span></div>`).join('')}</section>`;
 const pinned=p=>`<section class="story" data-id="${p.id}" ${tone(p.id)}><div class="pin">${stage('story',p.id)}<div class="caps">${TL.ch.map(c=>!c.t||c.play?'<div></div>':`<div class="cap${c.r?' r':''}"><h2>${c.t}</h2>${c.b?`<p>${c.b}</p>`:''}</div>`).join('')}</div><ol class="tick" aria-hidden="true">${TL.ch.map(()=>'<li></li>').join('')}</ol></div></section>`;

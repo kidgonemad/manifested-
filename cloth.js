@@ -38,7 +38,7 @@ class Cloth{
       else{const s=2*Math.sqrt(1+m8-m0-m4);w=(m(1,0)-m(0,1))/s;a=(m(0,2)+m(2,0))/s;b=(m(1,2)+m(2,1))/s;c=.25*s}
       q[i*4]=a;q[i*4+1]=b;q[i*4+2]=c;q[i*4+3]=w}
     if(p.pin){ // sewn pieces: share the turn with the neighbours, so a thin tip never spins on its own
-      const A=this.adj,Q=this.q2||(this.q2=new Float32Array(p.bones*4));for(let r=0;r<2;r++){Q.set(q);for(let i=0;i<ns;i++){const k=i*4;let a=Q[k]*2,b=Q[k+1]*2,c=Q[k+2]*2,w=Q[k+3]*2;for(let g=i*12;g<i*12+12;g++){const j=A[g]*4;if(j<0)break;if(j>=ns*4)continue;const s=Q[k]*Q[j]+Q[k+1]*Q[j+1]+Q[k+2]*Q[j+2]+Q[k+3]*Q[j+3]<0?-1:1;a+=s*Q[j];b+=s*Q[j+1];c+=s*Q[j+2];w+=s*Q[j+3]}const l=Math.hypot(a,b,c,w)||1;q[k]=a/l;q[k+1]=b/l;q[k+2]=c/l;q[k+3]=w/l}}}
+      const A=this.adj,Q=this.q2||(this.q2=new Float32Array(p.bones*4));for(let r=0;r<(p.qs||2);r++){Q.set(q);for(let i=0;i<ns;i++){const k=i*4;let a=Q[k]*2,b=Q[k+1]*2,c=Q[k+2]*2,w=Q[k+3]*2;for(let g=i*12;g<i*12+12;g++){const j=A[g]*4;if(j<0)break;if(j>=ns*4)continue;const s=Q[k]*Q[j]+Q[k+1]*Q[j+1]+Q[k+2]*Q[j+2]+Q[k+3]*Q[j+3]<0?-1:1;a+=s*Q[j];b+=s*Q[j+1];c+=s*Q[j+2];w+=s*Q[j+3]}const l=Math.hypot(a,b,c,w)||1;q[k]=a/l;q[k+1]=b/l;q[k+2]=c/l;q[k+3]=w/l}}}
     // cords: shortest turn from the rest direction to the current one
     for(const[o,n]of p.chains)for(let i=0;i<n;i++){const a=(o+Math.max(0,i-1))*3,b=(o+Math.min(n-1,i+1))*3;let ux=X[b]-X[a],uy=X[b+1]-X[a+1],uz=X[b+2]-X[a+2],vx=x[b]-x[a],vy=x[b+1]-x[a+1],vz=x[b+2]-x[a+2],lu=Math.hypot(ux,uy,uz)||1,lv=Math.hypot(vx,vy,vz)||1;ux/=lu;uy/=lu;uz/=lu;vx/=lv;vy/=lv;vz/=lv;
       let w=1+ux*vx+uy*vy+uz*vz,qx=uy*vz-uz*vy,qy=uz*vx-ux*vz,qz=ux*vy-uy*vx;if(w<1e-3){w=1e-3;qx+=.02}const l=Math.hypot(qx,qy,qz,w),k=(o+i)*4;q[k]=qx/l;q[k+1]=qy/l;q[k+2]=qz/l;q[k+3]=w/l}
