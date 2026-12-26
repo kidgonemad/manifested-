@@ -1,4 +1,4 @@
-# manifested
+# manifested 
 
 A white shop grid. Each photo opens a product page, and the strap pocket pants open in live 3D: they hang in the air with real-time cloth physics, so you can pull them, tug them off, let them drop and pick them back up.
 
