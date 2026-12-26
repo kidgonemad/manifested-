@@ -1,10 +1,10 @@
-const FV={"black.bin":"7965c6c","grey.bin":"3acd753","f_black_leg.webp":"e91bf94","f_black_top.webp":"d1007b2","f_grey.webp":"ab7f86d","k_cord.webp":"0c9b038","k_fleece.webp":"1c9f5ff","k_heather.webp":"2ad29c4","k_leather.webp":"3388602","k_loop.webp":"09ff05f","k_loopback.webp":"0320405","k_poplin.webp":"ec6db57","k_rib.webp":"d06e7de","k_tape.webp":"011760e","k_thermal.webp":"4307a42","k_twill.webp":"69eda2c","k_waffle.webp":"501d0b3","p_camo.webp":"a9fb582","p_heather.webp":"220ae61","p_label.webp":"5a80bb0","t_fleece_black.webp":"1035263","t_fleece_grey.webp":"90ac434","t_fold.webp":"fdda7be","t_leather.webp":"b444d2f","t_meso.webp":"f88bb39","t_rib.webp":"2cdedcb","t_tape.webp":"9014e97","t_thermal.webp":"6a3db23","t_twill.webp":"2fb1506","t_waffle.webp":"a982bf7","t_welt.webp":"ae04e33","y_cord.webp":"b5e99c7","y_fleece.webp":"600d2ec","y_heather.webp":"55a5a7b","y_leather.webp":"ff71c23","y_loop.webp":"bca3e44","y_loopback.webp":"836f9cc","y_poplin.webp":"ce51192","y_rib.webp":"0e0a6f5","y_tape.webp":"c67e27b","y_thermal.webp":"3c41cd4","y_twill.webp":"e4b694e","y_waffle.webp":"5057ed6","concrete.jpg":"63bc405","m/camo-shorts.bin":"9705f73","m/leather-leggings.bin":"fd5339c","m/leather-tee-a.webp":"4c13084","m/leather-tee.bin":"35f377d","m/strapped-hoodie-short.bin":"cc051cd","m/strapped-hoodie.bin":"4291836","m/thorn-cuff.bin":"f3fb9b9","m/waffle-long-sleeve.bin":"785c45e","st/camo-shorts-0.webp":"df3ed81","st/camo-shorts-1.webp":"b302bb6","st/camo-shorts-2.webp":"64a2889","st/camo-shorts-3.webp":"a8905a3","st/camo-shorts-4.webp":"be9f9e1","st/leather-leggings-0.webp":"c835ee3","st/leather-leggings-1.webp":"0de2599","st/leather-leggings-2.webp":"49501b7","st/leather-leggings-3.webp":"b3da9cc","st/leather-tee-0.webp":"b66f480","st/leather-tee-1.webp":"b2070f2","st/leather-tee-2.webp":"5263837","st/leather-tee-3.webp":"7dbdacd","st/strap-pocket-pants-0.webp":"3a76a63","st/strap-pocket-pants-1.webp":"2eb7934","st/strap-pocket-pants-2.webp":"068b051","st/strap-pocket-pants-3.webp":"e06ee5a","st/strap-pocket-pants-4.webp":"3bbd6f5","st/strap-pocket-pants-5.webp":"5ee55a4","st/strapped-hoodie-0.webp":"2fa0838","st/strapped-hoodie-1.webp":"ab42ec7","st/strapped-hoodie-2.webp":"4c890c5","st/strapped-hoodie-3.webp":"590e220","st/strapped-hoodie-4.webp":"9cfc63e","st/strapped-hoodie-5.webp":"f32e482","st/strapped-hoodie-6.webp":"360a96a","st/strapped-hoodie-short-0.webp":"a163dc1","st/strapped-hoodie-short-1.webp":"ea2f65b","st/strapped-hoodie-short-2.webp":"8e18d9d","st/strapped-hoodie-short-3.webp":"8d88a9a","st/strapped-hoodie-short-4.webp":"259097d","st/thorn-cuff-0.webp":"ac0d3e2","st/thorn-cuff-1.webp":"fd171bd","st/thorn-cuff-2.webp":"ea91183","st/thorn-cuff-3.webp":"ac6a22d","st/waffle-long-sleeve-0.webp":"79dbb30","st/waffle-long-sleeve-1.webp":"615ab83","st/waffle-long-sleeve-2.webp":"c5f19d8","st/waffle-long-sleeve-3.webp":"6dd9e78","st/waffle-long-sleeve-4.webp":"fff5bea","st/waffle-long-sleeve-5.webp":"afe5793"},vf=f=>f+(FV[f]?"?"+FV[f]:"");
+const FV={"black.bin":"7965c6c","grey.bin":"3acd753","concrete.webp":"101a2ea","concrete_d.webp":"8eee25a","concrete_g.webp":"52a44c7","f_black_leg.webp":"e91bf94","f_black_top.webp":"d1007b2","f_grey.webp":"ab7f86d","k_cord.webp":"0c9b038","k_fleece.webp":"1c9f5ff","k_heather.webp":"2ad29c4","k_leather.webp":"3388602","k_loop.webp":"c9aa309","k_loopback.webp":"0320405","k_poplin.webp":"ec6db57","k_rib.webp":"d06e7de","k_tape.webp":"011760e","k_thermal.webp":"4307a42","k_twill.webp":"69eda2c","k_waffle.webp":"501d0b3","p_camo.webp":"a9fb582","p_heather.webp":"220ae61","p_hoodie.webp":"0ecb712","p_label.webp":"5a80bb0","t_fleece_black.webp":"1035263","t_fleece_grey.webp":"90ac434","t_fold.webp":"fdda7be","t_leather.webp":"b444d2f","t_meso.webp":"f88bb39","t_rib.webp":"2cdedcb","t_tape.webp":"9014e97","t_thermal.webp":"6a3db23","t_twill.webp":"2fb1506","t_waffle.webp":"a982bf7","t_welt.webp":"ae04e33","y_cord.webp":"b5e99c7","y_fleece.webp":"600d2ec","y_heather.webp":"55a5a7b","y_leather.webp":"ff71c23","y_loop.webp":"4488fa4","y_loopback.webp":"836f9cc","y_poplin.webp":"ce51192","y_rib.webp":"0e0a6f5","y_skin.webp":"2d45bef","y_tape.webp":"c67e27b","y_thermal.webp":"3c41cd4","y_twill.webp":"e4b694e","y_waffle.webp":"5057ed6","m/camo-shorts-a.webp":"939f484","m/camo-shorts-c.webp":"b616e55","m/camo-shorts.bin":"b509d81","m/leather-leggings-a.webp":"98642db","m/leather-leggings.bin":"8d467e7","m/leather-tee-a.webp":"b142e31","m/leather-tee.bin":"e387568","m/strapped-hoodie-short.bin":"cc051cd","m/strapped-hoodie.bin":"4291836","m/thorn-cuff.bin":"f3fb9b9","m/waffle-long-sleeve.bin":"785c45e","st/camo-shorts-0.webp":"b23d0b1","st/camo-shorts-1.webp":"b301b3d","st/camo-shorts-2.webp":"8404ce3","st/camo-shorts-3.webp":"17c0b2d","st/camo-shorts-4.webp":"bb70e8d","st/leather-leggings-0.webp":"bb6ebe5","st/leather-leggings-1.webp":"6be23a3","st/leather-leggings-2.webp":"3597778","st/leather-leggings-3.webp":"be2a0f6","st/leather-tee-0.webp":"4f5a93c","st/leather-tee-1.webp":"e71e1e9","st/leather-tee-2.webp":"383abe7","st/leather-tee-3.webp":"319ae85","st/strap-pocket-pants-0.webp":"3a76a63","st/strap-pocket-pants-1.webp":"2eb7934","st/strap-pocket-pants-2.webp":"068b051","st/strap-pocket-pants-3.webp":"e06ee5a","st/strap-pocket-pants-4.webp":"3bbd6f5","st/strap-pocket-pants-5.webp":"5ee55a4","st/strapped-hoodie-0.webp":"2fa0838","st/strapped-hoodie-1.webp":"ab42ec7","st/strapped-hoodie-2.webp":"4c890c5","st/strapped-hoodie-3.webp":"590e220","st/strapped-hoodie-4.webp":"9cfc63e","st/strapped-hoodie-5.webp":"f32e482","st/strapped-hoodie-6.webp":"360a96a","st/strapped-hoodie-short-0.webp":"a163dc1","st/strapped-hoodie-short-1.webp":"ea2f65b","st/strapped-hoodie-short-2.webp":"8e18d9d","st/strapped-hoodie-short-3.webp":"8d88a9a","st/strapped-hoodie-short-4.webp":"259097d","st/thorn-cuff-0.webp":"ac0d3e2","st/thorn-cuff-1.webp":"fd171bd","st/thorn-cuff-2.webp":"ea91183","st/thorn-cuff-3.webp":"ac6a22d","st/waffle-long-sleeve-0.webp":"79dbb30","st/waffle-long-sleeve-1.webp":"615ab83","st/waffle-long-sleeve-2.webp":"c5f19d8","st/waffle-long-sleeve-3.webp":"6dd9e78","st/waffle-long-sleeve-4.webp":"fff5bea","st/waffle-long-sleeve-5.webp":"afe5793"},vf=f=>f+(FV[f]?"?"+FV[f]:"");
 /* engine.js : one WebGL canvas that moves to whichever stage on the page is in view.
    Each .bin is gzip: [uint32 header length][JSON header][planar delta-coded arrays]. Light was path traced in Blender and
    stored per vertex. cloth.js moves a coarse cage; the vertex shader hangs every detailed vertex on three cage points. */
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*t*(t*(t*6-15)+10)};
 const PANTS='strap-pocket-pants',by=id=>PIECES.find(p=>p.id===id);
-const S={wash:'black',strap:true,floor:false,full:true};
+const S={wash:'black',strap:true,floor:null,full:true};   // floor: null = the slab comes in when a piece is let go
 const SIZE_BYTES=/*BYTES*/{black:6823990,grey:6920573}/*END*/;
 const keyOf=id=>id===PANTS?S.wash:id;
 const E=(()=>{
@@ -16,15 +16,18 @@ let sim=null,leave=()=>{};
 if(!R)return{ok:false,add,clear,on,stages,get st(){return null},get sim(){return null},wash(){},prime(){},act:{}};
 let ratio=Math.min(devicePixelRatio||1,2.5);R.setPixelRatio(ratio);R.toneMapping=T.NoToneMapping;R.outputColorSpace=T.LinearSRGBColorSpace;R.autoClear=false;
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(20,1,.1,30),tl=new T.TextureLoader();let dirty=3,vw=1,vh=1;
-const tex=(f,rep)=>{const t=tl.load(vf(f),()=>{dirty=3});t.colorSpace=T.NoColorSpace;t.flipY=!!rep;if(rep){t.wrapS=t.wrapT=T.RepeatWrapping}t.anisotropy=Math.min(12,R.capabilities.getMaxAnisotropy());return t};
+const tex=(f,rep)=>{const t=tl.load(vf(f),()=>{dirty=3});t.colorSpace=T.NoColorSpace;t.flipY=!!rep;if(/^[yk]_/.test(f))t.format=T.RedFormat;if(rep){t.wrapS=t.wrapT=T.RepeatWrapping}t.anisotropy=Math.min(12,R.capabilities.getMaxAnisotropy());return t};
 const TONE=`
 vec3 tone(vec3 c,float ex){ // filmic curve close to the Blender renders, output in sRGB
   c*=ex; c=max(vec3(0.),c-.0016); c=(c*(6.2*c+.5))/(c*(6.2*c+1.7)+.06); c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.86);return mix(c,smoothstep(0.,1.,c),.12);
 }`;
 const uni={on:{value:1},ex:{value:1},loose:{value:0}},meso=tex('t_meso.webp',true);
-const mat=(tile,o={})=>new T.ShaderMaterial({side:T.DoubleSide,defines:{...(tile?{TILE:1}:{}),...(o.soft?{SOFT:1}:{}),...(o.pouch?{POUCH:1}:{}),...(o.metal?{METAL:1}:{}),...(o.silver?{SILVER:1}:{}),...(o.hole?{HOLE:1}:{}),...(o.roll?{ROLL:1}:{}),...(o.copper?{COPPER:1}:{}),...(o.print?{PRINT:1}:{}),...(o.plain?{PLAIN:1}:{}),...(o.skin?{SKIN:1}:{}),...(o.atlas?{ATLAS:1}:{}),...(o.shade?{SHADE:1}:{}),...(o.color?{COLOR:1}:{})},
- uniforms:{on:uni.on,ex:uni.ex,loose:uni.loose,lo:o.lo,hi:o.hi,bp:o.bp,bq:o.bq,br:o.br,map:{value:tile||null},meso:{value:meso},fab:{value:o.fab||null},relief:{value:o.relief||0},fleck:{value:o.fleck||0},sheen:{value:o.sheen||0},back:{value:o.back||new T.Color(.4,.4,.4)},rim:{value:o.rim||0},push:{value:o.push||0},thin:{value:o.thin||0},roll:o.roll||{value:null},lsc:{value:o.lsc||1},print:{value:o.print||null},atl:{value:o.atlas||null},shd:{value:o.shade||null},clr:{value:o.color||null},fold:{value:o.fold===undefined?1:o.fold},ts:{value:o.ts||1},bt:o.bt||{value:null},live:o.live||{value:0},fs:{value:4.8/16*(o.fw||1)/(o.ts||1)},crs:{value:o.bt?tex2('t_fold.webp'):null},pk:{value:o.pk||1},gloss:{value:o.gloss||1},tint:{value:o.tint||new T.Color(1,1,1)}},
+const mat=(tile,o={})=>new T.ShaderMaterial({side:T.DoubleSide,defines:{...(tile?{TILE:1}:{}),...(o.soft?{SOFT:1}:{}),...(o.pouch?{POUCH:1}:{}),...(o.metal?{METAL:1}:{}),...(o.silver?{SILVER:1}:{}),...(o.hole?{HOLE:1}:{}),...(o.roll?{ROLL:1}:{}),...(o.copper?{COPPER:1}:{}),...(o.print?{PRINT:1}:{}),...(o.plain?{PLAIN:1}:{}),...(o.skin?{SKIN:1}:{}),...(o.atlas?{ATLAS:1}:{}),...(o.shade?{SHADE:1}:{}),...(o.color?{COLOR:1}:{}),...(o.fur?{FUR:1}:{})},
+ uniforms:{on:uni.on,ex:uni.ex,loose:uni.loose,lo:o.lo,hi:o.hi,bp:o.bp,bq:o.bq,br:o.br,map:{value:tile||null},meso:{value:meso},fab:{value:o.fab||null},relief:{value:o.relief||0},fleck:{value:o.fleck||0},sheen:{value:o.sheen||0},back:{value:o.back||new T.Color(.4,.4,.4)},rim:{value:o.rim||0},push:{value:o.push||0},thin:{value:o.thin||0},roll:o.roll||{value:null},lsc:{value:o.lsc||1},print:{value:o.print||null},atl:{value:o.atlas||null},shd:{value:o.shade||null},clr:{value:o.color||null},fold:{value:o.fold===undefined?1:o.fold},ts:{value:o.ts||1},bt:o.bt||{value:null},live:o.live||{value:0},fs:{value:4.8/16*(o.fw||1)/(o.ts||1)},crs:{value:o.bt?tex2('t_fold.webp'):null},pk:{value:o.pk||1},gloss:{value:o.gloss||1},tint:{value:o.tint||new T.Color(1,1,1)},fur:{value:new T.Vector2(...(o.fur||[1,0]))}},
  vertexShader:`uniform float push,thin,lsc,ts;attribute vec3 nrm;
+ #ifdef FUR
+ uniform vec2 fur;varying float vL;
+ #endif
  #ifdef ROLL
  attribute vec3 pos2,nrm2,bi2;attribute vec2 bw2;uniform vec2 roll;
  #endif
@@ -42,7 +45,11 @@ const mat=(tile,o={})=>new T.ShaderMaterial({side:T.DoubleSide,defines:{...(tile
  #else
   hang(X,N,bi,bw,p,n,1.);
  #endif
-  n=normalize(n);p-=n*thin*smoothstep(.95,.88,X.y);p.y=max(p.y,.002+.004*fract(X.x*37.+X.y*51.));
+  n=normalize(n);p-=n*thin*smoothstep(.95,.88,X.y);
+ #ifdef FUR
+  vL=float(gl_InstanceID)/fur.x;p+=n*fur.y*vL;p.y-=fur.y*.35*vL*vL;   // hair standing off the cloth: thin slices of the same height map, one above the other
+ #endif
+  p.y=max(p.y,.002+.004*fract(X.x*37.+X.y*51.));
   vec3 a=cOn*cOn*1.6/lsc,f=cOff*cOff*1.6/lsc;float r=clamp(lit(n)/lit(N),.32,1.7);vC=mix(f,a,mx)*r;vA=mix(1.,.45+.55*smoothstep(0.,.16,p.y),loose);
   vN=n;vV=cameraPosition-p;vS=st/384.*ts;vM=vS*.2609;
  #ifdef ATLAS
@@ -52,7 +59,11 @@ const mat=(tile,o={})=>new T.ShaderMaterial({side:T.DoubleSide,defines:{...(tile
   vM+=fract(vec2(bi.x*.3819,bi.x*.7243));
  #endif
   vec4 e=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*e;e.z-=push;vec4 z=projectionMatrix*e;gl_Position.z=z.z/z.w*gl_Position.w;}`,
- fragmentShader:`uniform float ex,rim,relief,fleck,sheen,pk,gloss;uniform vec3 back,tint;uniform sampler2D map,meso,fab,print,atl,shd,clr;uniform float fold;varying vec3 vC,vN,vV;varying vec2 vS,vM;varying float vA;
+ fragmentShader:`uniform float ex,rim,relief,fleck,sheen,pk,gloss;uniform vec3 back,tint;
+ #ifdef FUR
+ varying float vL;
+ #endif
+ uniform sampler2D map,meso,fab,print,atl,shd,clr;uniform float fold;varying vec3 vC,vN,vV;varying vec2 vS,vM;varying float vA;
  #ifdef ATLAS
  varying vec2 vT;varying vec3 vR,vE,vF;uniform sampler2D crs;uniform float live,fs;
  #endif
@@ -110,15 +121,20 @@ const mat=(tile,o={})=>new T.ShaderMaterial({side:T.DoubleSide,defines:{...(tile
   vec3 fb=texture2D(fab,vM*.7188,-.7).rgb*2.;c*=pow(fb,vec3(fleck))*(1.+.55*(M.r-.5)+.35*(M2.b-.5));
   #endif
   #ifdef SHADE
-  c*=pow(texture2D(shd,vS,-.7).rgb*2.,vec3(fleck));
+  c*=pow(texture2D(shd,vS,-.7).r*2.,fleck);
+  #endif
+  #ifdef FUR
+  if(vL>.01&&(!gl_FrontFacing||H<.44+.32*vL))discard;c*=mix(.86,1.07,vL);
   #endif
   #ifdef SKIN
-  { // coated cloth: black underneath, soft window light sliding over the grain
-   float L=vc.g,gv=max(dot(nd,v),.02);vec3 r1=reflect(-v,normalize(mix(n,nd,.55)));
-   float s=.018+.15*smoothstep(-.35,1.,r1.y)+.74*sbox(r1,normalize(vec3(-.62,.50,.60)),vec3(0,1,0),vec2(.62,.80),.98)+.55*sbox(r1,normalize(vec3(-.55,.52,.65)),vec3(0,1,0),vec2(.26,.50),.90)+.30*sbox(r1,normalize(vec3(.86,.18,.47)),vec3(0,1,0),vec2(.42,.95),.95)+.8*sbox(r1,normalize(vec3(-.5,.4,-.77)),vec3(0,1,0),vec2(.5,.7),.9)+.35*sbox(r1,normalize(vec3(.6,.35,-.72)),vec3(0,1,0),vec2(.4,.8),.95);
-   float occ=pow(clamp(L,0.,2.6),1.45);
-   c=tint*vc*(.55+.9*H)+vec3(.94,.965,1.01)*s*gloss*occ*(.052+.42*pow(1.-gv,4.6))*(.42+1.16*H);}
-  if(!gl_FrontFacing)c=vC*back*(.7+.6*H);
+  { // coated stretch leather: black, one tight soft window sliding over it; the baked folds decide where it lands, the grain breaks it into sparkle.  Inside: the satiny knit it is backed with
+   float L=vc.g,gv=max(dot(nd,v),.02);vec3 r1=reflect(-v,normalize(mix(n,nd,.45)));
+   float w1=pow(max(dot(r1,vec3(-.50,.52,.69))*.5+.5,0.),3.9026),w2=pow(max(dot(r1,vec3(-.48,.50,-.72))*.5+.5,0.),3.9026);
+   float s=0.0226+0.075*smoothstep(-.35,1.,r1.y)+0.6186*w1+0.1022*w2+0.6075*sbox(r1,normalize(vec3(-.56,.50,.66)),vec3(0,1,0),vec2(.34,.55),.95)+.10*sbox(r1,normalize(vec3(.86,.18,.47)),vec3(0,1,0),vec2(.45,.95),.98)+0.2143*sbox(r1,normalize(vec3(-.5,.4,-.77)),vec3(0,1,0),vec2(.42,.62),.95)+.12*sbox(r1,normalize(vec3(.6,.35,-.72)),vec3(0,1,0),vec2(.45,.85),.97);
+   float occ=pow(clamp(L,0.,2.8),2.912),e=dot(nd-n,vec3(-.62,.62,.2)),gr=clamp(1.+3.4*e,.2,2.6)*(.66+.68*H)+0.8*smoothstep(.06,.30,e)*H;
+   vec3 sp=vec3(.945,.968,1.02)*(vc/max(L,1e-4))*s*gloss*occ*(.056+.05*pow(1.-gv,4.))*mix(.45,1.,smoothstep(.04,.50,max(dot(n,v),0.)));
+   c=tint*vc*(.55+.9*H)+.88*(1.-exp(-sp/.88))*gr;c*=c/(c+0.002);   // the window never burns out, the grain sparkles in it, the folds go properly black
+   if(!gl_FrontFacing){float sf=smoothstep(.40,.72,texture2D(meso,vec2(dot(vM,vec2(.84,.54))*.62,dot(vM,vec2(-.54,.84))*.11)).b);c=back*vc*(.20+.40*s+(.30+2.1*sf)*(.18+1.25*w1*w1+.55*w2))*(.8+.4*H);}}
   #else
   float nv=max(dot(nd,v),.02),nl=max(dot(nd,KEY),0.);vec3 hv=normalize(KEY+v);float nh=max(dot(nd,hv),0.),s2=max(1.-nh*nh,.0079);
   float D=(2.+1./.42)*pow(s2,.5/.42)/6.2832,V=1./(4.*(nl+nv-nl*nv)+1e-3);
@@ -168,17 +184,32 @@ const tileOf=(n,w)=>{if(n[1]==='_')return tex2(n+'.webp');const k=n==='fleece'?'
 
 
 /* floor: the shadow is drawn live, looking up from the ground at the moving piece */
-const conc=tex('concrete.jpg',true),FL=1.9;
-const rtO={minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true},rtA=new T.WebGLRenderTarget(256,256,rtO),rtB=new T.WebGLRenderTarget(256,256,rtO);
+const conc=tex('concrete.webp',true),concG=tex('concrete_g.webp',true),concD=tex('concrete_d.webp',true),FL=1.9;
+const rtO={minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true},rtA=new T.WebGLRenderTarget(256,256,rtO),rtB=new T.WebGLRenderTarget(256,256,rtO),rtC=new T.WebGLRenderTarget(256,256,rtO);
 const shCam=new T.OrthographicCamera(-FL,FL,FL,-FL,0,2);shCam.position.set(0,-.01,0);shCam.up.set(0,0,1);shCam.lookAt(0,1,0);
-const shScene=new T.Scene(),shMat=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:`varying float h;void main(){vec4 w=modelMatrix*vec4(position,1.);h=w.y;gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`varying float h;void main(){gl_FragColor=vec4(vec3(.26*exp(-h*2.2)+.62*exp(-h*16.)),1.);}`});
+// two shadows from the same silhouette: what sits right under the cloth, and what the window throws to the side
+const shU={sd:{value:0}},shScene=new T.Scene(),shMat=new T.ShaderMaterial({side:T.DoubleSide,uniforms:shU,vertexShader:`uniform float sd;varying float h;void main(){vec4 w=modelMatrix*vec4(position,1.);h=w.y;w.xz+=(sd==1.?h:0.)*vec2(.62,-.50);gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`uniform float sd;varying float h;void main(){gl_FragColor=vec4(vec3(sd>1.5?.30*exp(-h*3.2)+.68*exp(-h*24.):sd>.5?.86*exp(-h*.95):.26*exp(-h*2.2)+.62*exp(-h*16.)),1.);}`});
 const blurS=new T.Scene(),blurU={t:{value:null},d:{value:new T.Vector2()}},quad=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:blurU,depthTest:false,vertexShader:`varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`,fragmentShader:`uniform sampler2D t;uniform vec2 d;varying vec2 u;void main(){float s=0.,w=0.;for(int i=-7;i<=7;i++){float k=exp(-float(i*i)/22.);s+=texture2D(t,u+d*float(i)).r*k;w+=k;}gl_FragColor=vec4(vec3(s/w),1.);}`}));quad.frustumCulled=false;blurS.add(quad);
-const shadow=()=>{R.setClearColor(0,1);R.setRenderTarget(rtA);R.clear();R.render(shScene,shCam);for(const q of[1,2.6]){blurU.t.value=rtA.texture;blurU.d.value.set(q/256,0);R.setRenderTarget(rtB);R.render(blurS,shCam);blurU.t.value=rtB.texture;blurU.d.value.set(0,q/256);R.setRenderTarget(rtA);R.render(blurS,shCam)}R.setRenderTarget(null);R.setClearColor(0,0)};
-// the page shows through: the floor only adds its shadow, or the concrete when asked
-const fu={sa:{value:rtA.texture},conc:{value:conc},k:{value:0}};
-const floor=new T.Mesh(new T.CircleGeometry(FL,64).rotateX(-Math.PI/2),new T.ShaderMaterial({uniforms:fu,blending:T.NoBlending,
+const soften=(rt,L)=>{for(const q of L){blurU.t.value=rt.texture;blurU.d.value.set(q/256,0);R.setRenderTarget(rtB);R.render(blurS,shCam);blurU.t.value=rtB.texture;blurU.d.value.set(0,q/256);R.setRenderTarget(rt);R.render(blurS,shCam)}};
+const shadow=()=>{R.setClearColor(0,1);{const near=fu.k.value>.5;shU.sd.value=near?2:0;R.setRenderTarget(rtA);R.clear();R.render(shScene,shCam);soften(rtA,near?[.55,.9]:[1,2.6])}if(fu.k.value>.01){shU.sd.value=1;R.setRenderTarget(rtC);R.clear();R.render(shScene,shCam);soften(rtC,[.8,1.5])}R.setRenderTarget(null);R.setClearColor(0,0)};
+// the page shows through: the floor only adds its shadow, or a real slab when asked
+const fu={sa:{value:rtA.texture},sc:{value:rtC.texture},conc:{value:conc},cg:{value:concG},cd:{value:concD},k:{value:0},kt:{value:0},FR:{value:4.6}};
+const floor=new T.Mesh(new T.CircleGeometry(4.6,96).rotateX(-Math.PI/2),new T.ShaderMaterial({uniforms:fu,blending:T.NoBlending,
  vertexShader:`varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
- fragmentShader:`uniform sampler2D sa,conc;uniform float k;varying vec3 p;void main(){vec2 u=p.xz/3.8+.5;float r=length(p.xz),f=1.-smoothstep(1.05,1.85,r),s=1.-texture2D(sa,u).r*f;vec3 c=texture2D(conc,p.xz/2.4).rgb*(.12+.90*s);gl_FragColor=mix(vec4(0.,0.,0.,1.-s),vec4(c*f,f),k);}`}));
+ fragmentShader:`uniform sampler2D sa,sc,conc,cg,cd;uniform float k;varying vec3 p;
+ float box(vec3 r,vec3 d,vec2 s,float e){vec3 x=normalize(cross(vec3(0.,1.,0.),d)),y=cross(d,x);float f=dot(r,d);if(f<=0.)return 0.;vec2 q=abs(vec2(dot(r,x),dot(r,y))/f)/s;return (1.-smoothstep(1.-e,1.+e,q.x))*(1.-smoothstep(1.-e,1.+e,q.y));}
+ void main(){vec2 u=p.xz/3.8+.5;float r=length(p.xz),f=1.-smoothstep(1.05,1.85,r),s=1.-texture2D(sa,u).r*f;vec4 page=vec4(0.,0.,0.,1.-s);if(k<.004){gl_FragColor=page;return;}
+  vec2 q=(p.xz+vec2(.95,.55))/2.4;vec3 v=normalize(cameraPosition-p);float dist=length(cameraPosition-p);
+  // turn every second slab, so the pattern never repeats side by side
+  vec3 c=pow(texture2D(conc,q,-.5).rgb,vec3(2.2));float g=texture2D(cg,q).r,d=texture2D(cd,p.xz/.32,-.4).r*2.,d2=texture2D(cd,p.zx/.117+.3,-.3).r*2.;
+  float cl=1.-smoothstep(.7,3.6,dist);c*=mix(1.,d*mix(1.,d2,.6),.35+.65*cl);
+  float cs=1.-.92*texture2D(sc,u).r*f,am=s*s;
+  // window light from the upper left, falling off across the room
+  vec2 lp=p.xz-vec2(-.55,.35);float fall=.62+.62*exp(-dot(lp,lp)*.30);c*=fall*(.20+.82*cs)*(.10+.92*am);
+  vec3 n=normalize(vec3((d-1.)*.10,1.,(d2-1.)*.07)),R=reflect(-v,n);float nv=max(dot(n,v),.03),F=.035+.55*pow(1.-nv,5.);
+  float sp=box(R,normalize(vec3(-.62,.42,-.66)),vec2(.55,.50),.85)+.55*box(R,normalize(vec3(.75,.38,-.55)),vec2(.35,.70),.9)+.35*smoothstep(-.1,.7,R.y);
+  c+=vec3(.95,.97,1.)*sp*F*(.25+1.35*g*g)*(.35+.65*cs)*am;
+  c=pow(max(c,0.),vec3(1./2.2));float a=1.-smoothstep(1.7,4.3,r);a*=a*(3.-2.*a);gl_FragColor=mix(page,vec4(c*a,a),k);}`}));
 scene.add(floor);R.setClearColor(0,0);
 /* oxidized silver: bright polish on the high points, black in the cuts */
 const oxide=()=>new T.ShaderMaterial({vertexShader:`attribute vec2 ca;varying vec3 vN,vV;varying vec2 vA;varying float vH;void main(){vec4 p=modelMatrix*vec4(position,1.);vN=normalize(mat3(modelMatrix)*normal);vV=cameraPosition-p.xyz;vA=ca;vH=p.y;gl_Position=projectionMatrix*viewMatrix*p;}`,
@@ -222,7 +253,7 @@ function build(w,buf,wm){
     if(p.mat==='photo'){g.setAttribute('ph',new T.BufferAttribute(undelta(buf,B+p.ph,n,2,Uint16Array),2,true));g.setAttribute('pi',new T.BufferAttribute(undelta(buf,B+p.pi,n,2,Uint16Array),2,true));const q=f=>tiles[f]||(tiles[f]=tex(f,false));const m=new T.Mesh(g,photoMat({lo,hi,bp,bq,br,tile:p.tile?tileOf(p.tile,'grey'):null,relief:p.tile?1.6:0,leather:H.kind==='leather'&&p.photo<2,gloss:H.phys.gloss,photo:q(`m/${w}-${p.photo+1}.webp`),inner:q(`m/${w}-${p.photo===2?1:H.inner||1}.webp`)}));m.frustumCulled=false;m.userData.g='main';G.add(m);continue}
     if(p.at>=0)g.setAttribute('aT',new T.BufferAttribute(undelta(buf,B+p.at,n,2,Uint16Array),2,true));
     if(p.p2!==undefined){const d=undelta(buf,B+p.p2,n,3,Int16Array),a0=g.attributes.position.array,q=new Uint16Array(n*3);for(let i=0;i<q.length;i++)q[i]=a0[i]+d[i];g.setAttribute('pos2',new T.BufferAttribute(q,3,true));const e=planar(buf,B+p.nr2,n,3,Int8Array),n0=g.attributes.nrm.array,m=new Int8Array(n*3);for(let i=0;i<m.length;i++)m[i]=n0[i]+e[i];g.setAttribute('nrm2',new T.BufferAttribute(m,3,true));const f=undelta(buf,B+p.bi2,n,3,Int16Array),b0=g.attributes.bi.array,o=new Uint16Array(n*3);for(let i=0;i<o.length;i++)o[i]=b0[i]+f[i];g.setAttribute('bi2',new T.BufferAttribute(o,3,false));g.setAttribute('bw2',new T.BufferAttribute(planar(buf,B+p.bw2,n,2,Uint8Array),2,true))}
-    if(H.mats&&H.mats[p.mat]){const q=H.mats[p.mat],mk='@'+p.mat;mats[mk]=mats[mk]||mat(p.tile?tileOf(p.tile,'grey'):null,{lo,hi,bp,bq,br,push:q.push||0,lsc:q.lsc||H.lsc,copper:q.metal,metal:q.metal,soft:q.soft,plain:q.plain,skin:q.skin,gloss:q.gloss,tint:q.tint?new T.Color(...q.tint):null,relief:q.relief||0,fleck:q.fleck||0,sheen:q.sheen||0,rim:q.rim||0,back:new T.Color(...(q.back||[.5,.5,.5])),fab:q.fab?tex2(q.fab):tex2('f_grey.webp'),print:q.print?tex2(q.print):null,pk:(q.pk||1)/(q.ts||1),ts:q.ts,atlas:p.at>=0&&H.atlas?tiles[H.atlas]||(tiles[H.atlas]=tex(H.atlas,false)):null,fold:q.fold,bt,live,fw:q.fw,shade:q.shade?tex2(q.shade):null,color:q.color&&H.color?tiles[H.color]||(tiles[H.color]=tex(H.color,false)):null});mats[mk].uniforms.on=sim.onU;const m=new T.Mesh(g,mats[mk]);m.frustumCulled=false;m.userData.g='main';G.add(m);continue}
+    if(H.mats&&H.mats[p.mat]){const q=H.mats[p.mat],mk='@'+p.mat;mats[mk]=mats[mk]||mat(p.tile?tileOf(p.tile,'grey'):null,{lo,hi,bp,bq,br,push:q.push||0,lsc:q.lsc||H.lsc,copper:q.metal,metal:q.metal,soft:q.soft,plain:q.plain,skin:q.skin,gloss:q.gloss,tint:q.tint?new T.Color(...q.tint):null,fur:q.fur,relief:q.relief||0,fleck:q.fleck||0,sheen:q.sheen||0,rim:q.rim||0,back:new T.Color(...(q.back||[.5,.5,.5])),fab:q.fab?tex2(q.fab):tex2('f_grey.webp'),print:q.print?tex2(q.print):null,pk:(q.pk||1)/(q.ts||1),ts:q.ts,atlas:p.at>=0&&H.atlas?tiles[H.atlas]||(tiles[H.atlas]=tex(H.atlas,false)):null,fold:q.fold,bt,live,fw:q.fw,shade:q.shade?tex2(q.shade):null,color:q.color&&H.color?tiles[H.color]||(tiles[H.color]=tex(H.color,false)):null});mats[mk].uniforms.on=sim.onU;let gg=g;if(q.fur){gg=new T.InstancedBufferGeometry();gg.index=g.index;gg.attributes=g.attributes;gg.instanceCount=q.fur[0]+1}const m=new T.Mesh(gg,mats[mk]);m.frustumCulled=false;m.userData.g='main';G.add(m);continue}
     const dark=w==='black'||H.kind==='knit',k=p.mat+(p.name==='strap_pouches'?'~':''),push=p.name==='inner_layer'?.03:p.name==='inner_waist'?.004:p.group==='strap'||p.group==='on'||p.group==='off'?(p.group==='strap'?-.012:-.013):p.name==='shell'||p.name.startsWith('cargo')?0:-.004,mk=k+push;mats[mk]=mats[mk]||mat(p.tile?tileOf(p.tile,w):null,{lo,hi,bp,bq,br,push,thin:p.name==='inner_layer'?.007:0,roll:p.p2!==undefined?sim.rollU:null,lsc:p.mat==='copper'?1:H.lsc,copper:p.mat==='copper',metal:p.mat==='gunmetal'||p.mat==='silver'||p.mat==='copper',silver:p.mat==='silver',hole:p.mat==='hole'&&w==='grey',soft:p.tile==='fleece'||p.tile==='rib',pouch:p.name==='strap_pouches',relief:({fleece:2.6,rib:2.6,welt:2.4,waffle:1.6,thermal:2.0,twill:2.2,tape:2.0}[p.tile]||0)*(H.kind==='knit'?1.5:1),fleck:p.tile==='fleece'?(w==='black'?1.6:1.15):.7,fab:p.tile==='fleece'||p.tile==='rib'?tex2('f_'+(w==='grey'?'grey':H.kind==='knit'?'black_top':/leg|plain/.test(p.mat)&&!/top/.test(p.mat)?'black_leg':'black_top')+'.webp'):null,sheen:dark?.55:.22,rim:p.tile?(H.kind==='knit'?.3:dark?.9:.35):0,back:H.kind==='knit'?new T.Color(.85,.85,.87):w==='grey'?new T.Color(.62,.56,.48):new T.Color(.36,.36,.38)});
     const m=new T.Mesh(g,mats[mk]);m.frustumCulled=false;m.userData.g=p.group;G.add(m);
   }
@@ -249,8 +280,8 @@ function feed(){const w0=focus(),near=stages.filter(o=>inView(o,1.1)).map(o=>o.k
 setInterval(feed,300);
 function belt(G){const a=S.strap;for(const m of G.children){const g=m.userData.g;m.visible=g==='main'||(g==='off')!==a}}
 const setStrap=a=>{if(S.strap===a)return;S.strap=a;uni.on.value=a?1:0;for(const k in sims)sims[k].strapOn=a;for(const k in sets)belt(sets[k]);dirty=3;tellUI()};
-const fresh=s=>{s.held=true;s.body=true;s.grab=null;if(s.p.rigid){s.place();return}s.zipAt=s.zipTo=s.vel=s.velTo=0;if(s.off)s.off.fill(0);if(s.roll){s.rollTo=[.5,.5];s.roll=[.5,.5]}s.place(s.base);s.loose=0;s.todo=24};
-const setFloor=a=>{S.floor=a;fu.k.value=a?1:0;dirty=3;tellUI()};
+const fresh=s=>{s.held=true;s.body=true;s.grab=null;if(s.p.rigid){s.place();return}s.zipAt=s.zipTo=s.vel=s.velTo=0;if(s.hw)s.hood=s.hoodTo=0;if(s.off)s.off.fill(0);if(s.roll){s.rollTo=[.5,.5];s.roll=[.5,.5]}s.place(s.base);s.loose=0;s.todo=24};
+const ground=()=>S.floor===null?!!(sim&&!sim.held):S.floor;const setFloor=a=>{S.floor=a;dirty=3;tellUI()};
 const wash=()=>{const o=sim;sim=null;if(o)fresh(o);feed();dirty=3};
 const state=()=>{dirty=3;tellUI()};
 
@@ -303,16 +334,17 @@ const act={
   drop(){if(!sim)return;if(sim.held)sim.drop();else{sim.body=S.full;sim.hang()}state()},
   fill(){if(!sim||!sim.held)return;S.full=!sim.body;if(S.full){sim.body=true;sim.hang()}else sim.body=false;state()},
   zip(){if(sim&&sim.p.zip){sim.zipTo=sim.zipTo>.5?0:1;state()}},
+  hood(){if(sim&&sim.hw){sim.hoodTo=sim.hoodTo>.5?0:1;state()}},
   velcro(){if(!sim||!sim.off)return;if(sim.stuck())sim.velTo=1;else{sim.vel=Math.max(sim.vel,.98);sim.velTo=0}state()},
   sleeve(a){if(sim&&sim.roll){sim.rollTo[a]=sim.rollTo[a]>.72?0:1;state()}},
-  strap(){setStrap(!S.strap)},floor(){setFloor(!S.floor)},
+  strap(){setStrap(!S.strap)},floor(){setFloor(!ground())},
   view(v){user.y=user.p=0;user.z=1;look=v;spinV=0}};
 let look=null;const seen=[0,0,0,0];
 
 /* ---------- moving the canvas ---------- */
 const snapshot=()=>{if(!st||!sets[st.key()]||!st.drawn)return;const o=st;o.snap=o.snap||Object.assign(document.createElement('canvas'),{className:'snap'});const c=o.snap,k=Math.min(1,1100/cv.width);c.width=cv.width*k;c.height=cv.height*k;pass(o.key(),C);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);if(!c.parentNode)o.el.prepend(c);o.el.classList.add('shot')};
 leave=gone=>{if(!st)return;if(!gone)snapshot();if(grip){if(grip.s.grab===grip.m)grip.s.grab=null;grip=null}if(sim){sim.grab=null}hand=null;P.clear();st.el.classList.remove('on','wait');cv.remove();st=null;sim=null};
-const enter=o=>{leave();st=o;o.drawn=0;o.el.append(cv);size();user.y=user.p=0;user.z=1;Object.assign(eye,{y:0,p:0,z:1});spinV=0;look=null;S.full=true;oldY=undefined;const w=o.key();if(sims[w]&&(!o.keep||!sims[w].held)){const s=sims[w];if(!s.held||s.zipAt||s.vel||s.grab)fresh(s)}if(o.id!==PANTS&&!S.strap)setStrap(true);if(S.floor&&!o.play)setFloor(false);feed();dirty=3;tellUI()};
+const enter=o=>{leave();st=o;o.drawn=0;o.el.append(cv);size();user.y=user.p=0;user.z=1;Object.assign(eye,{y:0,p:0,z:1});spinV=0;look=null;S.full=true;oldY=undefined;const w=o.key();if(sims[w]&&(!o.keep||!sims[w].held)){const s=sims[w];if(!s.held||s.zipAt||s.vel||s.grab)fresh(s)}if(o.id!==PANTS&&!S.strap)setStrap(true);if(S.floor!==null)setFloor(null);fu.k.value=0;feed();dirty=3;tellUI()};
 const score=o=>{const r=o.el.getBoundingClientRect(),w=Math.min(r.right,innerWidth)-Math.max(r.left,0),h=Math.min(r.bottom,innerHeight)-Math.max(r.top,0);if(w<=8||h<=8)return 0;const dx=(r.left+r.width/2)/innerWidth-.5,dy=(r.top+r.height/2)/innerHeight-.5;return w*h/(r.width*Math.min(r.height,innerHeight))*(o.pri||1)/(1+2.2*Math.hypot(dx,o.pin?0:dy))};
 function pickStage(){let b=null,bs=.12;for(const o of stages){const s=score(o)*(o===st?1.3:1);if(s>bs){bs=s;b=o}}if(b!==st){if(b)enter(b);else leave()}}
 function size(){if(!st)return;const w=Math.round(st.el.clientWidth),h=Math.round(st.el.clientHeight);if(!w||!h)return;if(w!==vw||h!==vh||cv.width!==Math.floor(w*ratio)){vw=w;vh=h;R.setSize(vw,vh,false);cam.aspect=vw/vh;cam.updateProjectionMatrix()}dirty=3}
@@ -335,11 +367,12 @@ function tick(dt){
   const w=st.key();if(!sets[w]){sim=null;return}
   if(sim!==sims[w]){sim=sims[w];follow.on=sim.held?0:1;sim.strapOn=S.strap;tellUI()}
   const s=sim,open=free(),q=st.pose(dt,s);if(look&&open){for(let i=0;i<4;i++)seen[i]+=(look[i]-seen[i])*(1-Math.exp(-dt*7));q.P=seen;dirty=2}else for(let i=0;i<4;i++)seen[i]=q.P[i];
+  {const g=ground()?1:0,k=fu.k.value,d=g-k;if(d){fu.k.value=Math.abs(d)<.004?g:k+d*(1-Math.exp(-dt*(g?7:3.2)));dirty=2}}
   if(s.todo>0){const k=Math.min(s.todo,3);s.calm=true;for(let i=0;i<k;i++)s.step(1/60);s.calm=still;s.todo-=k}
   if(!open||q.rule){ // the page holds the piece
     if(!P.size&&V>.05){const f=1-Math.exp(-V*dt*3.2);user.y-=user.y*f;user.p-=user.p*f;user.z+=(1-user.z)*f}
     if(q.drop&&s.held&&!s.tween)s.drop();else if(!q.drop&&(!s.held||s.body===false)){s.body=true;s.hang()}
-    if(s.p.zip)s.zipTo=q.zip||0;if(s.off){const v=q.vel||0;if(v>.02||s.velTo)s.velTo=v<.02?0:v}if(s.roll){const r=q.roll===undefined?.5:q.roll;s.rollTo=[r,r]}if(st.id===PANTS)setStrap(q.strap!==0);
+    if(s.hw&&!s.tween&&!s.again)s.hoodTo=(q.hood||0)>.5?1:0;if(s.p.zip)s.zipTo=q.zip||0;if(s.off){const v=q.vel||0;if(v>.02||s.velTo)s.velTo=v<.02?0:v}if(s.roll){const r=q.roll===undefined?.5:q.roll;s.rollTo=[r,r]}if(st.id===PANTS)setStrap(q.strap!==0);
     const g=q.tug;if(g&&!hand&&s.held&&!s.tween){if(!grip){const X=s.X,G=g.q;let b=0,bd=9;for(let i=0;i<s.ns;i++){const e=(X[i*3]-G[0])**2+(X[i*3+1]-G[1]*s.top)**2+(X[i*3+2]-.1)**2;if(e<bd){bd=e;b=i}}const x=s.x;s.take(b,[x[b*3],x[b*3+1],x[b*3+2]]);s.grab.tame=true;grip={s,o:s.grab.t.slice(),m:s.grab}}if(s.grab===grip.m)for(let k=0;k<3;k++)s.grab.t[k]=grip.o[k]+g.q[3+k]*g.f}
     else if(grip){if(grip.s.grab===grip.m)grip.s.grab=null;grip=null}}
   else if(grip){if(grip.s.grab===grip.m)grip.s.grab=null;grip=null}
@@ -348,6 +381,6 @@ function tick(dt){
   if(ms>11&&s.sub>5){s.sub--;ms=8}
   s.loose=mix(s.loose||0,s.held?0:1,Math.min(1,dt*3));if(quiet||dirty<=0)return;dirty--;pass(w,C);if(st.drawn++===1)st.el.classList.add('on')}
 requestAnimationFrame(frame);
-return{ok:true,add,clear,on,stages,act,wash,want,feed,prime(l){primed=l},pass,tick,sims,sets,C,cam,R,uni,user,cv,size,get st(){return st},get sim(){return sim},get V(){return V},
+return{ok:true,ground,setFloor,add,clear,on,stages,act,wash,want,feed,prime(l){primed=l},pass,tick,sims,sets,C,cam,R,uni,user,cv,size,get st(){return st},get sim(){return sim},get V(){return V},
   set hold(v){hold=v},set quiet(v){quiet=v},set dirty(v){dirty=v},get dirty(){return dirty}};
 })();

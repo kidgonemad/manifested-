@@ -15,7 +15,7 @@ header{position:sticky;top:0;z-index:20;height:var(--nav);display:flex;align-ite
 
 /* any box that shows a piece */
 .stage{position:relative;overflow:hidden}.stage>*{position:absolute;inset:0;width:100%;height:100%}.cv{z-index:2;opacity:0;transition:opacity .3s;touch-action:pan-y;outline:0}.on .cv{opacity:1}.still{object-fit:contain;transition:opacity .3s}.snap{z-index:1}.shot .still,.on .still{opacity:0}.on .snap{opacity:0}
-.stage::after{content:"";position:absolute;z-index:3;inset:auto auto 14px 50%;width:64px;height:3px;border-radius:2px;translate:-50% 0;background:linear-gradient(90deg,currentColor var(--p,0%),rgb(128 128 132/.35) 0);opacity:0;transition:opacity .3s}.stage.wait::after{opacity:.7}.stage.concrete{background:#dededb}
+.stage::after{content:"";position:absolute;z-index:3;inset:auto auto 14px 50%;width:64px;height:3px;border-radius:2px;translate:-50% 0;background:linear-gradient(90deg,currentColor var(--p,0%),rgb(128 128 132/.35) 0);opacity:0;transition:opacity .3s}.stage.wait::after{opacity:.7}
 /* 1. stacked */
 .tiles{display:grid;gap:12px;padding-bottom:12px}.tile{background:var(--bg);color:var(--ink);height:min(86svh,720px);display:flex;flex-direction:column;overflow:hidden}.tile .tx{padding:46px var(--pad) 0;text-align:center;position:relative;z-index:4}.tile .tx p{font-size:21px;line-height:1.24;margin-top:6px}.tile .stage{flex:1}
 .hero{background:var(--bg,var(--page));color:var(--ink,var(--txt));display:flex;flex-direction:column;height:calc(100svh - var(--nav));min-height:520px;overflow:hidden}.hero .tx{text-align:center;padding:40px var(--pad) 0;z-index:4}.hero .tx p{font-size:21px;line-height:1.3;margin-top:8px}.hero .price{font-size:17px!important;color:var(--soft)}.hero .stage{flex:1}
