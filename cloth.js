@@ -10,8 +10,8 @@ class Cloth{
     this.w=new Float32Array(p.n).fill(1);
     for(const[o,k]of p.chains)for(let i=o;i<o+k;i++)this.w[i]=2.5;
     let top=0;for(let i=p.ns;i<p.ns+p.nt;i++)top=Math.max(top,this.X[i*3+1]);
-    this.pin=[];for(let i=p.ns;i<p.ns+p.nt;i++)if(this.X[i*3+1]>top-.035)this.pin.push(i);
-    this.lift=.2;this.held=true;this.body=true;this.grab=null;this.tween=0;this.sub=8;this.ax=0;
+    this.pin=p.pin?p.pin.slice():[];if(!p.pin)for(let i=p.ns;i<p.ns+p.nt;i++)if(this.X[i*3+1]>top-.035)this.pin.push(i);this.top=p.H||top;
+    this.lift=this.base=p.lift===undefined?.2:p.lift;this.held=true;this.body=true;this.grab=null;this.tween=0;this.sub=8;this.ax=0;
     for(let i=0;i<p.n;i++)this.x[i*3+1]+=this.lift;this.o.set(this.x);
     // frames: a reference neighbour per cage vertex, plus vertex normals
     this.ref=new Uint16Array(p.n);const best=new Float32Array(p.n).fill(-2),X=this.X;
@@ -22,7 +22,7 @@ class Cloth{
     for(let i=0;i<p.bones;i++)for(let k=0;k<3;k++)this.tr[i*4+k]=X[i*3+k];
     const deg=new Uint8Array(p.n);this.adj=new Int32Array(p.n*12).fill(-1);for(let k=0;k<p.ne;k++)for(const[i,j]of[[this.e[2*k],this.e[2*k+1]],[this.e[2*k+1],this.e[2*k]]])if(deg[i]<12)this.adj[i*12+deg[i]++]=j;
     this.head=new Int32Array(1<<14);this.next=new Int32Array(p.n);this.pa=new Uint16Array(p.n*48);this.pd=new Float32Array(p.n*24);this.np=0;
-    this.q=new Float32Array(p.bones*4);this.over(H,buf,B);this.form(FORM);this.skin();
+    this.q=new Float32Array(p.bones*4);this.over(H,buf,B);this.form(p.form||FORM);this.skin();
   }
   normals(x){const N=this.N,f=this.f;N.fill(0);for(let k=0;k<f.length;k+=3){const a=f[k]*3,b=f[k+1]*3,c=f[k+2]*3,ux=x[b]-x[a],uy=x[b+1]-x[a+1],uz=x[b+2]-x[a+2],vx=x[c]-x[a],vy=x[c+1]-x[a+1],vz=x[c+2]-x[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;for(const i of[a,b,c]){N[i]+=nx;N[i+1]+=ny;N[i+2]+=nz}}}
   frames(x,R){this.normals(x);const N=this.N,ns=this.p.ns+this.p.nt;
@@ -100,11 +100,11 @@ class Cloth{
       this.tween=Math.max(0,this.tween-dt/.9);const k=1-Math.exp(-dt*9);for(let i=0;i<n;i++)for(let c=0;c<3;c++){const t=X[i*3+c]+(c===1?this.lift:0);x[i*3+c]+=(t-x[i*3+c])*k}
       o.set(x);v.fill(0);if(!this.tween){for(let i=0;i<n;i++)for(let c=0;c<3;c++)x[i*3+c]=X[i*3+c]+(c===1?this.lift:0);o.set(x)}return}
     if(this.cR&&this.body&&this.held)this.reach();this.pairs();this.aim();this.t=(this.t||0)+dt;const air=this.calm?0:this.held?1:0,ax=air*(.22*Math.sin(this.t*1.1)+.12*Math.sin(this.t*2.3+1)),az=air*(.20*Math.sin(this.t*.8+2)+.10*Math.sin(this.t*1.9));
-    const p0=this.p,g=this.grab,damp=1-1.1*h,vm=.012/h*.9;
+    const p0=this.p,g=this.grab,damp=1-(p0.drag||1.1)*h,vm=.012/h*.9;
     const solve=(e,l,m,al)=>{const A=al*i2;for(let k=0;k<m;k++){const a=e[2*k]*3,b=e[2*k+1]*3,wa=w[e[2*k]],wb=w[e[2*k+1]];let dx=x[a]-x[b],dy=x[a+1]-x[b+1],dz=x[a+2]-x[b+2];const L=Math.sqrt(dx*dx+dy*dy+dz*dz)+1e-9,s=-(L-l[k])/((wa+wb+A)*L);dx*=s;dy*=s;dz*=s;x[a]+=dx*wa;x[a+1]+=dy*wa;x[a+2]+=dz*wa;x[b]-=dx*wb;x[b+1]-=dy*wb;x[b+2]-=dz*wb}};
     for(let s=0;s<S;s++){
       for(let i=0;i<n;i++){const a=i*3;v[a]+=ax*h;v[a+1]-=9.81*h;v[a+2]+=az*h;let q=Math.hypot(v[a],v[a+1],v[a+2]);q=q>vm?vm/q*damp:damp;for(let c=a;c<a+3;c++){v[c]*=q;o[c]=x[c];x[c]+=v[c]*h}}
-      solve(this.e,this.el,this.el.length,2e-9);solve(this.b,this.bl,this.bl.length,6e-6);solve(this.l,this.ll,this.ll.length,0);
+      solve(this.e,this.el,this.el.length,2e-9);solve(this.b,this.bl,this.bl.length,p0.bk||6e-6);solve(this.l,this.ll,this.ll.length,0);
       for(const[a0,k]of this.p.chains)for(let i=a0;i<a0+k-1;i++){const a=i*3,b=a+3;let dx=x[a]-x[b],dy=x[a+1]-x[b+1],dz=x[a+2]-x[b+2];const r=Math.hypot(X[a]-X[b],X[a+1]-X[b+1],X[a+2]-X[b+2]),L=Math.hypot(dx,dy,dz)+1e-9,q=-(L-r)/L*.5;dx*=q;dy*=q;dz*=q;x[a]+=dx;x[a+1]+=dy;x[a+2]+=dz;x[b]-=dx;x[b+1]-=dy;x[b+2]-=dz}
       for(const[a0,k,g0]of this.p.chains)if(!g0)for(let i=a0;i<a0+k-2;i++){const a=i*3,b=a+6;let dx=x[a]-x[b],dy=x[a+1]-x[b+1],dz=x[a+2]-x[b+2];const r=Math.hypot(X[a]-X[b],X[a+1]-X[b+1],X[a+2]-X[b+2])*.985,L=Math.hypot(dx,dy,dz)+1e-9;if(L>r)continue;const q=(r-L)/L*.12;dx*=q;dy*=q;dz*=q;x[a]+=dx;x[a+1]+=dy;x[a+2]+=dz;x[b]-=dx;x[b+1]-=dy;x[b+2]-=dz}
       if(this.held)for(const i of this.pin)for(let c=0;c<3;c++)x[i*3+c]+=(X[i*3+c]+(c===1?this.lift:0)-x[i*3+c])*.5;
