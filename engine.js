@@ -21,8 +21,8 @@ vec3 tone(vec3 c,float ex){ // filmic curve close to the Blender renders, output
   c*=ex; c=max(vec3(0.),c-.0016); c=(c*(6.2*c+.5))/(c*(6.2*c+1.7)+.06); c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.86);return mix(c,smoothstep(0.,1.,c),.12);
 }`;
 const uni={on:{value:1},ex:{value:1},loose:{value:0}},meso=tex('t_meso.webp',true);
-const mat=(tile,o={})=>new T.ShaderMaterial({side:T.DoubleSide,defines:{...(tile?{TILE:1}:{}),...(o.soft?{SOFT:1}:{}),...(o.pouch?{POUCH:1}:{}),...(o.metal?{METAL:1}:{}),...(o.silver?{SILVER:1}:{}),...(o.hole?{HOLE:1}:{}),...(o.roll?{ROLL:1}:{}),...(o.copper?{COPPER:1}:{}),...(o.print?{PRINT:1}:{}),...(o.plain?{PLAIN:1}:{}),...(o.hide?{HIDE:1}:{})},
- uniforms:{on:uni.on,ex:uni.ex,loose:uni.loose,lo:o.lo,hi:o.hi,bp:o.bp,bq:o.bq,br:o.br,map:{value:tile||null},meso:{value:meso},fab:{value:o.fab||null},relief:{value:o.relief||0},fleck:{value:o.fleck||0},sheen:{value:o.sheen||0},back:{value:o.back||new T.Color(.4,.4,.4)},rim:{value:o.rim||0},push:{value:o.push||0},thin:{value:o.thin||0},roll:o.roll||{value:null},lsc:{value:o.lsc||1},print:{value:o.print||null},pk:{value:o.pk||1},gloss:{value:o.gloss||1}},
+const mat=(tile,o={})=>new T.ShaderMaterial({side:T.DoubleSide,defines:{...(tile?{TILE:1}:{}),...(o.soft?{SOFT:1}:{}),...(o.pouch?{POUCH:1}:{}),...(o.metal?{METAL:1}:{}),...(o.silver?{SILVER:1}:{}),...(o.hole?{HOLE:1}:{}),...(o.roll?{ROLL:1}:{}),...(o.copper?{COPPER:1}:{}),...(o.print?{PRINT:1}:{}),...(o.plain?{PLAIN:1}:{}),...(o.skin?{SKIN:1}:{})},
+ uniforms:{on:uni.on,ex:uni.ex,loose:uni.loose,lo:o.lo,hi:o.hi,bp:o.bp,bq:o.bq,br:o.br,map:{value:tile||null},meso:{value:meso},fab:{value:o.fab||null},relief:{value:o.relief||0},fleck:{value:o.fleck||0},sheen:{value:o.sheen||0},back:{value:o.back||new T.Color(.4,.4,.4)},rim:{value:o.rim||0},push:{value:o.push||0},thin:{value:o.thin||0},roll:o.roll||{value:null},lsc:{value:o.lsc||1},print:{value:o.print||null},pk:{value:o.pk||1},gloss:{value:o.gloss||1},tint:{value:o.tint||new T.Color(1,1,1)}},
  vertexShader:`uniform float push,thin,lsc;attribute vec3 nrm;
  #ifdef ROLL
  attribute vec3 pos2,nrm2,bi2;attribute vec2 bw2;uniform vec2 roll;
@@ -45,9 +45,10 @@ const mat=(tile,o={})=>new T.ShaderMaterial({side:T.DoubleSide,defines:{...(tile
   vM+=fract(vec2(bi.x*.3819,bi.x*.7243));
  #endif
   vec4 e=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*e;e.z-=push;vec4 z=projectionMatrix*e;gl_Position.z=z.z/z.w*gl_Position.w;}`,
- fragmentShader:`uniform float ex,rim,relief,fleck,sheen,pk,gloss;uniform vec3 back;uniform sampler2D map,meso,fab,print;varying vec3 vC,vN,vV;varying vec2 vS,vM;varying float vA;${TONE}
+ fragmentShader:`uniform float ex,rim,relief,fleck,sheen,pk,gloss;uniform vec3 back,tint;uniform sampler2D map,meso,fab,print;varying vec3 vC,vN,vV;varying vec2 vS,vM;varying float vA;${TONE}
  const vec3 KEY=vec3(-.599,.519,.609);
  float box(vec3 r,vec3 d,vec3 u,vec2 s){float z=dot(r,d);if(z<.05)return 0.;vec3 k=normalize(cross(u,d));vec2 q=abs(vec2(dot(r,k),dot(r,cross(d,k)))/z)/s;return smoothstep(1.12,.9,max(q.x,q.y));}
+ float sbox(vec3 r,vec3 d,vec3 u,vec2 s,float e){float z=dot(r,d);if(z<.05)return 0.;vec3 k=normalize(cross(u,d));vec2 q=abs(vec2(dot(r,k),dot(r,cross(d,k)))/z)/s;return smoothstep(1.+e,1.-e,max(q.x,q.y));}
  void main(){vec3 n=normalize(vN),v=normalize(vV);if(!gl_FrontFacing)n=-n;vec3 vc=vC;float fz=1.;
  #ifdef PRINT
   if(gl_FrontFacing)vc*=pow(texture2D(print,vS*pk,-.6).rgb,vec3(2.2));
@@ -78,14 +79,25 @@ const mat=(tile,o={})=>new T.ShaderMaterial({side:T.DoubleSide,defines:{...(tile
   #ifdef SOFT
   vec3 fb=texture2D(fab,vM*.7188,-.7).rgb*2.;c*=pow(fb,vec3(fleck))*(1.+.55*(M.r-.5)+.35*(M2.b-.5));
   #endif
+  #ifdef SKIN
+  { // coated cloth: black underneath, soft window light sliding over the grain
+   float L=vC.g,gv=max(dot(nd,v),.02);vec3 r=reflect(-v,nd),r1=reflect(-v,normalize(mix(n,nd,.35)));
+   float s=.05+.26*smoothstep(-.3,1.,r1.y)+.85*sbox(r1,normalize(vec3(-.62,.50,.60)),vec3(0,1,0),vec2(.55,.75),.85)+.55*sbox(r1,normalize(vec3(-.55,.52,.65)),vec3(0,1,0),vec2(.22,.45),.55)+.45*sbox(r1,normalize(vec3(.86,.18,.47)),vec3(0,1,0),vec2(.40,.95),.85)+.8*sbox(r1,normalize(vec3(-.5,.4,-.77)),vec3(0,1,0),vec2(.5,.7),.8)+.35*sbox(r1,normalize(vec3(.6,.35,-.72)),vec3(0,1,0),vec2(.4,.8),.85);
+   float occ=smoothstep(.02,.95,L)*min(L,1.25);
+   c=tint*vC*(.55+.45*H*2.)+vec3(.93,.96,1.02)*s*gloss*occ*(.055+.46*pow(1.-gv,4.6))*(.55+.9*H);}
+  if(!gl_FrontFacing)c=vC*back*(.7+.6*H);
+  #else
   float nv=max(dot(nd,v),.02),nl=max(dot(nd,KEY),0.);vec3 hv=normalize(KEY+v);float nh=max(dot(nd,hv),0.),s2=max(1.-nh*nh,.0079);
   float D=(2.+1./.42)*pow(s2,.5/.42)/6.2832,V=1./(4.*(nl+nv-nl*nv)+1e-3);
   c+=vc*sheen*(D*V*nl*3.+.9*pow(1.-nv,4.))*(.55+.9*H);fz=.4+1.2*H;
+  #endif
  #endif
  #ifdef HOLE
   c=vC;
  #endif
+  #ifndef SKIN
   if(!gl_FrontFacing)c*=back;else c+=vc*rim*pow(1.-abs(dot(n,v)),3.)*fz;
+  #endif
   #ifdef PLAIN
   gl_FragColor=vec4(pow(clamp(c*vA*ex,0.,1.),vec3(.4545)),1.);
   #else
@@ -175,7 +187,7 @@ function build(w,buf){
     g.setIndex(new T.BufferAttribute(I,1));
     if(p.mat==='photo'){g.setAttribute('ph',new T.BufferAttribute(undelta(buf,B+p.ph,n,2,Uint16Array),2,true));g.setAttribute('pi',new T.BufferAttribute(undelta(buf,B+p.pi,n,2,Uint16Array),2,true));const q=f=>tiles[f]||(tiles[f]=tex(f,false));const m=new T.Mesh(g,photoMat({lo,hi,bp,bq,br,tile:p.tile?tileOf(p.tile,'grey'):null,relief:p.tile?1.6:0,leather:H.kind==='leather'&&p.photo<2,gloss:H.phys.gloss,photo:q(`m/${w}-${p.photo+1}.webp`),inner:q(`m/${w}-${p.photo===2?1:H.inner||1}.webp`)}));m.frustumCulled=false;m.userData.g='main';G.add(m);continue}
     if(p.p2!==undefined){const d=undelta(buf,B+p.p2,n,3,Int16Array),a0=g.attributes.position.array,q=new Uint16Array(n*3);for(let i=0;i<q.length;i++)q[i]=a0[i]+d[i];g.setAttribute('pos2',new T.BufferAttribute(q,3,true));const e=planar(buf,B+p.nr2,n,3,Int8Array),n0=g.attributes.nrm.array,m=new Int8Array(n*3);for(let i=0;i<m.length;i++)m[i]=n0[i]+e[i];g.setAttribute('nrm2',new T.BufferAttribute(m,3,true));const f=undelta(buf,B+p.bi2,n,3,Int16Array),b0=g.attributes.bi.array,o=new Uint16Array(n*3);for(let i=0;i<o.length;i++)o[i]=b0[i]+f[i];g.setAttribute('bi2',new T.BufferAttribute(o,3,false));g.setAttribute('bw2',new T.BufferAttribute(planar(buf,B+p.bw2,n,2,Uint8Array),2,true))}
-    if(H.mats&&H.mats[p.mat]){const q=H.mats[p.mat],mk='@'+p.mat;mats[mk]=mats[mk]||mat(p.tile?tileOf(p.tile,'grey'):null,{lo,hi,bp,bq,br,push:q.push||0,lsc:q.lsc||H.lsc,copper:q.metal,metal:q.metal,soft:q.soft,plain:q.plain,hide:q.hide,gloss:q.gloss,relief:q.relief||0,fleck:q.fleck||0,sheen:q.sheen||0,rim:q.rim||0,back:new T.Color(...(q.back||[.5,.5,.5])),fab:q.fab?tex2(q.fab):tex2('f_grey.webp'),print:q.print?tex2(q.print):null,pk:q.pk});const m=new T.Mesh(g,mats[mk]);m.frustumCulled=false;m.userData.g='main';G.add(m);continue}
+    if(H.mats&&H.mats[p.mat]){const q=H.mats[p.mat],mk='@'+p.mat;mats[mk]=mats[mk]||mat(p.tile?tileOf(p.tile,'grey'):null,{lo,hi,bp,bq,br,push:q.push||0,lsc:q.lsc||H.lsc,copper:q.metal,metal:q.metal,soft:q.soft,plain:q.plain,skin:q.skin,gloss:q.gloss,tint:q.tint?new T.Color(...q.tint):null,relief:q.relief||0,fleck:q.fleck||0,sheen:q.sheen||0,rim:q.rim||0,back:new T.Color(...(q.back||[.5,.5,.5])),fab:q.fab?tex2(q.fab):tex2('f_grey.webp'),print:q.print?tex2(q.print):null,pk:q.pk});const m=new T.Mesh(g,mats[mk]);m.frustumCulled=false;m.userData.g='main';G.add(m);continue}
     const dark=w==='black'||H.kind==='knit',k=p.mat+(p.name==='strap_pouches'?'~':''),push=p.name==='inner_layer'?.03:p.name==='inner_waist'?.004:p.group==='strap'||p.group==='on'||p.group==='off'?(p.group==='strap'?-.012:-.013):p.name==='shell'||p.name.startsWith('cargo')?0:-.004,mk=k+push;mats[mk]=mats[mk]||mat(p.tile?tileOf(p.tile,w):null,{lo,hi,bp,bq,br,push,thin:p.name==='inner_layer'?.007:0,roll:p.p2!==undefined?sim.rollU:null,lsc:p.mat==='copper'?1:H.lsc,copper:p.mat==='copper',metal:p.mat==='gunmetal'||p.mat==='silver'||p.mat==='copper',silver:p.mat==='silver',hole:p.mat==='hole'&&w==='grey',soft:p.tile==='fleece'||p.tile==='rib',pouch:p.name==='strap_pouches',relief:({fleece:2.6,rib:2.6,welt:2.4,waffle:1.6,thermal:2.0,twill:2.2,tape:2.0}[p.tile]||0)*(H.kind==='knit'?1.5:1),fleck:p.tile==='fleece'?(w==='black'?1.6:1.15):.7,fab:p.tile==='fleece'||p.tile==='rib'?tex2('f_'+(w==='grey'?'grey':H.kind==='knit'?'black_top':/leg|plain/.test(p.mat)&&!/top/.test(p.mat)?'black_leg':'black_top')+'.webp'):null,sheen:dark?.55:.22,rim:p.tile?(H.kind==='knit'?.3:dark?.9:.35):0,back:H.kind==='knit'?new T.Color(.85,.85,.87):w==='grey'?new T.Color(.62,.56,.48):new T.Color(.36,.36,.38)});
     const m=new T.Mesh(g,mats[mk]);m.frustumCulled=false;m.userData.g=p.group;G.add(m);
   }
