@@ -98,10 +98,11 @@ class Cloth{
     for(let k=0;k<T.length;k++){const f=tch[k]*.30;if(f<.01)continue;const a=T[k][0]*3,q=1/this.sub;for(let c=0;c<3;c++)x[a+c]-=(x[a+c]-o[a+c]-V[k*3+c]*q)*f}}
   /* Zip and velcro. The zip is a list of point pairs from top to bottom: pairs below the slider are held together.
      Velcro is a set of short links; they let go from the loose end first, or one by one when pulled hard. */
-  rig(){const p=this.p,X=this.X;this.zipAt=this.zipTo=0;this.vel=this.velTo=0;this.held0=null;if(p.velcro&&p.velcro.length){this.off=new Uint8Array(p.velcro.length)}
+  rig(){const p=this.p,X=this.X;if(p.roll){this.roll=[p.roll.a,p.roll.a];this.rollTo=this.roll.slice();this.arm=new Int8Array(p.n).fill(-1);for(const[i,s]of p.roll.sleeve)this.arm[i]=s}this.zipAt=this.zipTo=0;this.vel=this.velTo=0;this.held0=null;if(p.velcro&&p.velcro.length){this.off=new Uint8Array(p.velcro.length)}
     if(p.zip){const Z=p.zip,n=Z.length;let L=[0];for(let k=1;k<n;k++){const a=Z[k][0]*3,b=Z[k-1][0]*3;L.push(L[k-1]+Math.hypot(X[a]-X[b],X[a+1]-X[b+1],X[a+2]-X[b+2]))}this.zs=L.map(v=>v/L[n-1]);
       const left=new Set(Z.map(q=>q[0])),right=new Set(Z.map(q=>q[1]));this.lap=[];for(let i=0;i<p.ns;i++){let bd=9,bk=0;for(let k=0;k<n;k++){const a=Z[k][0]*3,d=Math.hypot(X[i*3]-X[a],X[i*3+1]-X[a+1],X[i*3+2]-X[a+2]);if(d<bd){bd=d;bk=k}}if(bd>.11)continue;const s=left.has(i)?-1:right.has(i)?1:X[i*3]<X[Z[bk][0]*3]?-1:1;if(X[i*3+2]<X[Z[bk][0]*3+2]-.09)continue;this.lap.push([i,s,1-bd/.11,this.zs[bk]])}}}
-  gear(dt){const p=this.p;if(p.zip)this.zipAt+=Math.max(-dt*1.1,Math.min(dt*1.1,this.zipTo-this.zipAt));if(this.off){const v=this.vel;this.vel+=Math.max(-dt*1.4,Math.min(dt*1.1,this.velTo-this.vel));if(this.vel<v||this.vel===0&&this.velTo===0&&v>0)this.off.fill(0)}}
+  cuffY(s,k='y'){const r=this.p.roll;return r[k+'0'][s]+(r[k+'1'][s]-r[k+'0'][s])*this.roll[s]}
+  gear(dt){const p=this.p;if(this.roll)for(let s=0;s<2;s++)this.roll[s]+=Math.max(-dt*1.2,Math.min(dt*1.2,this.rollTo[s]-this.roll[s]));if(p.zip)this.zipAt+=Math.max(-dt*1.1,Math.min(dt*1.1,this.zipTo-this.zipAt));if(this.off){const v=this.vel;this.vel+=Math.max(-dt*1.4,Math.min(dt*1.1,this.velTo-this.vel));if(this.vel<v||this.vel===0&&this.velTo===0&&v>0)this.off.fill(0)}}
   fasten(h){const p=this.p,x=this.x;
     if(p.zip)p.zip.forEach(([a,b],k)=>{if(this.zs[k]<this.zipAt-1e-4)return;a*=3;b*=3;for(let c=0;c<3;c++){const m=(x[a+c]+x[b+c])*.5;x[a+c]+=(m-x[a+c])*.8;x[b+c]+=(m-x[b+c])*.8}});
     if(this.off){const V=p.velcro,o=1.02-this.vel*1.04;for(let k=0;k<V.length;k++){const q=V[k],root=q[3]===0;if(!root&&(this.off[k]||q[3]>o))continue;const a=q[0]*3,b=q[1]*3;let dx=x[a]-x[b],dy=x[a+1]-x[b+1],dz=x[a+2]-x[b+2];const L=Math.sqrt(dx*dx+dy*dy+dz*dz)+1e-9,e=L-q[2];if(!root&&this.grab&&e>.020){this.off[k]=1;continue}const s=-Math.max(-.004,Math.min(.004,e*.35))/L;dx*=s;dy*=s;dz*=s;x[a]+=dx*.8;x[a+1]+=dy*.8;x[a+2]+=dz*.8;x[b]-=dx*.2;x[b+1]-=dy*.2;x[b+2]-=dz*.2}}}
@@ -113,11 +114,12 @@ class Cloth{
     if(this.tween>0){ // hang back up: glide home, then let gravity take over
       this.tween=Math.max(0,this.tween-dt/.9);const k=1-Math.exp(-dt*9);for(let i=0;i<n;i++)for(let c=0;c<3;c++){const t=X[i*3+c]+(c===1?this.lift:0);x[i*3+c]+=(t-x[i*3+c])*k}
       o.set(x);v.fill(0);if(!this.tween){for(let i=0;i<n;i++)for(let c=0;c<3;c++)x[i*3+c]=X[i*3+c]+(c===1?this.lift:0);o.set(x)}return}
-    this.gear(dt);if(this.cR&&this.body&&this.held)this.reach();this.pairs();this.aim();this.t=(this.t||0)+dt;const air=this.calm?0:this.held?1:0,ax=air*(.22*Math.sin(this.t*1.1)+.12*Math.sin(this.t*2.3+1)),az=air*(.20*Math.sin(this.t*.8+2)+.10*Math.sin(this.t*1.9));
-    const p0=this.p,g=this.grab,damp=1-(p0.drag||1.1)*h,vm=.012/h*.9;
+    this.gear(dt);if(this.cR&&this.body&&this.held)this.reach();this.pairs();this.aim();this.t=(this.t||0)+dt;const wt=this.p.wind||1,air=this.calm?0:this.held?wt:0,ax=air*(.22*Math.sin(this.t*1.1)+.12*Math.sin(this.t*2.3+1))+(this.swx||0),az=air*(.20*Math.sin(this.t*.8+2)+.10*Math.sin(this.t*1.9))+(this.swz||0);
+    const p0=this.p,g=this.grab,lie=!this.held&&!g, // cloth lying on the floor comes to rest
+    damp=1-(p0.drag||1.1)*h,vm=.012/h*.9;
     const solve=(e,l,m,al)=>{const A=al*i2;for(let k=0;k<m;k++){const a=e[2*k]*3,b=e[2*k+1]*3,wa=w[e[2*k]],wb=w[e[2*k+1]];let dx=x[a]-x[b],dy=x[a+1]-x[b+1],dz=x[a+2]-x[b+2];const L=Math.sqrt(dx*dx+dy*dy+dz*dz)+1e-9,s=-(L-l[k])/((wa+wb+A)*L);dx*=s;dy*=s;dz*=s;x[a]+=dx*wa;x[a+1]+=dy*wa;x[a+2]+=dz*wa;x[b]-=dx*wb;x[b+1]-=dy*wb;x[b+2]-=dz*wb}};
     for(let s=0;s<S;s++){
-      for(let i=0;i<n;i++){const a=i*3;v[a]+=ax*h;v[a+1]-=9.81*h;v[a+2]+=az*h;let q=Math.hypot(v[a],v[a+1],v[a+2]);q=q>vm?vm/q*damp:damp;for(let c=a;c<a+3;c++){v[c]*=q;o[c]=x[c];x[c]+=v[c]*h}}
+      for(let i=0;i<n;i++){const a=i*3;v[a]+=ax*h;v[a+1]-=9.81*h;v[a+2]+=az*h;let q=Math.hypot(v[a],v[a+1],v[a+2]);q=q>vm?vm/q*damp:lie&&q<.3?damp*.955:damp;for(let c=a;c<a+3;c++){v[c]*=q;o[c]=x[c];x[c]+=v[c]*h}}
       if(p0.zip&&this.zipAt>0&&this.held)for(const[i,s1,f,z]of this.lap)if(z<this.zipAt){const k=f*Math.min(1,(this.zipAt-z)*6)*(p0.part||9)*h*h;x[i*3]+=s1*k;x[i*3+2]-=k*.25}
       solve(this.e,this.el,this.el.length,p0.sk||2e-9);solve(this.b,this.bl,this.bl.length,p0.bk||6e-6);solve(this.l,this.ll,this.ll.length,0);
       for(const[a0,k]of this.p.chains)for(let i=a0;i<a0+k-1;i++){const a=i*3,b=a+3;let dx=x[a]-x[b],dy=x[a+1]-x[b+1],dz=x[a+2]-x[b+2];const r=Math.hypot(X[a]-X[b],X[a+1]-X[b+1],X[a+2]-X[b+2]),L=Math.hypot(dx,dy,dz)+1e-9,q=-(L-r)/L*.5;dx*=q;dy*=q;dz*=q;x[a]+=dx;x[a+1]+=dy;x[a+2]+=dz;x[b]-=dx;x[b+1]-=dy;x[b+2]-=dz}
@@ -135,7 +137,7 @@ class Cloth{
       const ih=1/h;for(let k=0;k<n*3;k++)v[k]=(x[k]-o[k])*ih}
     this.ease();
     // tug hard enough and it comes off the hook
-    if(g&&this.held){const a=g.i[0]*3,d=Math.hypot(g.t[0]+g.d[0]-x[a],g.t[1]+g.d[1]-x[a+1],g.t[2]+g.d[2]-x[a+2]);this.strain=d;const X=this.X;if(d>(p0.tug||.11)||Math.hypot(x[a]-X[a],x[a+1]-X[a+1]-this.lift,x[a+2]-X[a+2])>.42)this.drop()}
+    if(g&&this.held&&!g.tame){const a=g.i[0]*3,d=Math.hypot(g.t[0]+g.d[0]-x[a],g.t[1]+g.d[1]-x[a+1],g.t[2]+g.d[2]-x[a+2]);this.strain=d;const X=this.X;if(d>(p0.tug||.11)||Math.hypot(x[a]-X[a],x[a+1]-X[a+1]-this.lift,x[a+2]-X[a+2])>.42)this.drop()}
   }
   /* The invisible body: a few tapered capsules for hips and legs. Cloth rests on them. */
   form(list){const m=list.length;this.c1=new Float32Array(m*6);this.cR=new Float32Array(m*2);list.forEach((q,k)=>{this.c1.set(q.slice(0,6),k*6);this.cR.set(q.slice(6),k*2)});this.near=new Uint8Array((this.p.ns+this.p.nt)*3)}
@@ -147,6 +149,6 @@ class Cloth{
   drop(){this.held=false;this.body=false;this.onstate&&this.onstate()}
   hang(){this.held=true;this.tween=1;this.grab=null;this.onstate&&this.onstate()}
   pick(ro,rd){ // nearest cage vertex to the pointer ray, front-most first
-    let b=-1,bs=1e9;const x=this.x;for(let i=0;i<this.p.ns+this.p.nt;i++){const dx=x[i*3]-ro.x,dy=x[i*3+1]-ro.y,dz=x[i*3+2]-ro.z,t=dx*rd.x+dy*rd.y+dz*rd.z,d=Math.hypot(dx-t*rd.x,dy-t*rd.y,dz-t*rd.z);if(d<.032){const s=t+d*2;if(s<bs){bs=s;b=i}}}return b}
+    let b=-1,bs=1e9;const x=this.x;const cy=this.roll?[this.cuffY(0)-.012,this.cuffY(1)-.012]:null;for(let i=0;i<this.p.ns+this.p.nt;i++){if(cy&&this.arm[i]>=0&&this.X[i*3+1]<cy[this.arm[i]])continue;const dx=x[i*3]-ro.x,dy=x[i*3+1]-ro.y,dz=x[i*3+2]-ro.z,t=dx*rd.x+dy*rd.y+dz*rd.z,d=Math.hypot(dx-t*rd.x,dy-t*rd.y,dz-t*rd.z);if(d<.032){const s=t+d*2;if(s<bs){bs=s;b=i}}}return b}
   take(i,pt){const x=this.x,L=[],fl=this.p.flap&&i>=this.p.ns;for(let j=fl?this.p.ns:0;j<this.p.ns+this.p.nt;j++){const d=Math.hypot(x[j*3]-x[i*3],x[j*3+1]-x[i*3+1],x[j*3+2]-x[i*3+2]);if(d<.05)L.push([d,j])}L.sort((a,b)=>a[0]-b[0]);const I=L.map(q=>q[1]),D=[];for(const j of I)D.push(x[j*3]-pt[0],x[j*3+1]-pt[1],x[j*3+2]-pt[2]);this.grab={i:I,d:D,t:pt.slice()}}
 }
