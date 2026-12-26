@@ -67,10 +67,11 @@ const PIECES=[
  photos:['Front','Back'],specs:['Grey camo cargo shorts','Double waistband with drawcord','Stacked pouch pockets','Ships within 3 to 5 weeks'],
  ch:[
  {b:'Grey camo cargo.',a:[.5,.6,.05,.94],e:[.5,.05,.05,.98],len:.45},
- {v:'Waist',t:'Double waistband.',b:'With a drawcord through each.',a:[.78,.35,.14,2.3],e:[.76,-.15,.14,2.2],len:.6,r:1},
- {v:'Pockets',t:'Stacked pouch pockets.',b:'Built out at the sides.',a:[.45,1.35,.05,1.7],e:[.45,.8,.05,1.6],len:.7},
- {t:'All the way round.',a:[.5,2.8,.05,1.15],e:[.5,3.6,.05,1.15],len:.7,r:1},
- {t:'Let them drop.',a:[.5,6.0,.14,.95],drop:1,len:.9},
+ {v:'Waist',t:'Double waistband.',b:'Two gathered bands, a cotton cord through each.',a:[.82,.42,.16,2.0],e:[.78,-.18,.16,2.1],len:.7,r:1},
+ {v:'Pockets',t:'Stacked pouch pockets.',b:'Eight of them, front, sides and back.',a:[.50,1.30,.05,1.75],e:[.50,.70,.05,1.7],len:.8},
+ {v:'Hem',t:'A pair over a pair.',b:'The second hem shows under the first.',a:[.10,.50,.06,2.3],e:[.12,-.20,.06,2.2],len:.6,r:1},
+ {t:'All the way round.',b:'Three more pockets behind.',a:[.5,2.7,.05,1.05],e:[.5,3.6,.05,1.05],len:.7},
+ {t:'Let them drop.',a:[.5,6.0,.14,.95],drop:1,len:.9,r:1},
  {t:'Your turn.',a:[.5,6.2,.05,.95],play:1,len:.35}]},
 
 {id:'leather-leggings',z:1.16,n:['‘Second Skin’','Leather Pants'],price:165.88,line:'Faux leather that moves like a second skin.',sizes:['S','M','L'],
@@ -101,5 +102,5 @@ const FABRIC={
  'waffle-long-sleeve':{gsm:520,knit:110,bend:.8},
  'strapped-hoodie':{gsm:420,knit:1400,bend:1.6},'strapped-hoodie-short':{gsm:420,knit:1400,bend:1.6},
  'leather-tee':{gsm:330,knit:700,bend:2.2},'leather-leggings':{gsm:300,knit:95,bend:1.3},
- 'camo-shorts':{gsm:250,knit:2500,bend:1.5},
+ 'camo-shorts':{gsm:500,knit:2500,bend:.35},
 };

@@ -1,6 +1,7 @@
 /* Live cloth: a coarse sewing-pattern cage solved with XPBD. The detailed pants ride on it.
    Units are metres, y is up. Everything runs on the main thread in typed arrays. */
 const FORM=[[0.1195,0.6924,0.0001,0.1591,0.4969,-0.0181,0.0819,0.0551],[-0.1195,0.6924,0.0001,-0.1591,0.4969,-0.0181,0.0819,0.0551],[0.0825,0.8865,-0.0059,0.1184,0.7233,-0.0029,0.1037,0.0827],[-0.0825,0.8865,-0.0059,-0.1184,0.7233,-0.0029,0.1037,0.0827],[0.1656,0.4853,-0.0223,0.2032,0.3315,-0.0605,0.0515,0.0531],[-0.1656,0.4853,-0.0223,-0.2032,0.3315,-0.0605,0.0515,0.0531],[0.2078,0.3142,-0.0579,0.2369,0.0809,-0.0526,0.0481,0.0288],[-0.2078,0.3142,-0.0579,-0.2369,0.0809,-0.0526,0.0481,0.0288],[0.2303,0.0445,-0.0642,0.2666,0.011,0.1434,0.0464,0.0173],[-0.2303,0.0445,-0.0642,-0.2666,0.011,0.1434,0.0464,0.0173],[0.2959,0.0181,-0.0061,0.3075,0.0134,0.127,0.0133,0.0207],[-0.2959,0.0181,-0.0061,-0.3075,0.0134,0.127,0.0133,0.0207],[0.0677,0.8921,-0.0062,0.0607,1.0604,0.026,0.1136,0.081],[-0.0677,0.8921,-0.0062,-0.0607,1.0604,0.026,0.1136,0.081],[0.0767,0.8491,-0.0299,0.0267,0.8456,-0.0525,0.1056,0.0733],[-0.0767,0.8491,-0.0299,-0.0267,0.8456,-0.0525,0.1056,0.0733],[0,0.8817,-0.0039,0,1.0305,0.0176,0.1195,0.114],[0.0335,0.9517,0.0214,0.0415,1.2036,0.0092,0.1038,0.1051],[-0.0335,0.9517,0.0214,-0.0415,1.2036,0.0092,0.1038,0.1051]];
+const ns0=p=>p.ns;
 class Cloth{
   constructor(H,buf,B){
     const p=H.phys,F=(o,n)=>new Float32Array(buf,B+o,n),U=(o,n)=>new Uint16Array(buf,B+o,n);
@@ -61,7 +62,7 @@ class Cloth{
   over(H,buf,B){const p=this.p,m=p.pouch.length;this.pm=m;{const raw=new Int8Array(buf,B+p.ph,m*252),Q=this.ph=new Float32Array(m*252);for(let g=0;g<m;g++){let A=Float32Array.from(raw.subarray(g*252,g*252+252),q=>q<=-90?-99:q);for(let it=0;it<14;it++){const D=A.slice();for(let a=0;a<14;a++)for(let c=0;c<18;c++)for(let u=-1;u<2;u++)for(let v=-1;v<2;v++){const e=a+u,f=c+v;if(e<0||f<0||e>13||f>17)continue;const h=A[e*18+f]-15*Math.hypot(u,v);if(h>D[a*18+c])D[a*18+c]=h}A=D}
       for(let it=0;it<2;it++){const D=A.slice();for(let a=0;a<14;a++)for(let c=0;c<18;c++){let s=0,w=0;for(let u=-1;u<2;u++)for(let v=-1;v<2;v++){const e=a+u,f=c+v,k=(u?1:2)*(v?1:2);if(e<0||f<0||e>13||f>17)continue;s+=k*A[e*18+f];w+=k}D[a*18+c]=Math.max(A[a*18+c]-2,s/w)}A=D}Q.set(A.map(h=>h*.001),g*252)}}const F=(o,n)=>new Float32Array(buf,B+o,n),k=p.ns_pad;
     this.sp=F(p.sp,k*3);this.so=F(p.so,k*3);this.su=F(p.su,k*3);this.sb=new Uint16Array(buf,B+p.sb,k*3);this.sw=F(p.sw,k*3);this.sq=new Float32Array(k*9);
-    this.tie=[];for(const[o,n]of p.chains)for(let i=o;i<o+n;i++)this.tie.push([i,i-o]);if(p.flap){const root=new Set(p.velcro.filter(q=>q[3]===0).map(q=>q[0]));for(let i=p.ns;i<p.ns+p.nt;i++)this.tie.push([i,root.has(i)?2:9])}this.tv=new Int32Array(this.tie.length).fill(-1);this.tn=new Float32Array(this.tie.length*4);this.td=new Float32Array(this.tie.length*3);
+    this.tie=[];for(const[o,n]of p.chains)for(let i=o;i<o+n;i++)this.tie.push([i,i-o]);if(p.flap){const root=new Set(p.velcro.filter(q=>q[3]===0).map(q=>q[0]));for(let i=p.ns;i<p.ns+p.nt;i++)this.tie.push([i,root.has(i)?2:9])}this.tv=new Int32Array(this.tie.length).fill(-1);this.tn=new Float32Array(this.tie.length*4);this.td=new Float32Array(this.tie.length*3);this.hg=p.hg?new Float32Array(buf,B+p.hg,ns0(p)):null;this.th=new Float32Array(this.tie.length).fill(p.gap||.011);
     // lining vertices that sit under the outer cloth, and the outer vertex each one hides behind
     const X=this.X,ns=p.ns;this.normals(X);const N=this.N;this.tk=[];this.tl=[];this.ti=[];
     if(!p.flap)for(let i=ns;i<ns+p.nt;i++){if(X[i*3+1]>.915)continue;let b=0,bd=9;for(let j=0;j<ns;j++){const d=(X[i*3]-X[j*3])**2+(X[i*3+1]-X[j*3+1])**2+(X[i*3+2]-X[j*3+2])**2;if(d<bd){bd=d;b=j}}
@@ -71,9 +72,9 @@ class Cloth{
     const p=this.p,ns=p.ns,x=this.x,N=this.N,U=this.n1,A=this.adj;this.normals(x);for(let i=0;i<ns*3;i+=3){const l=Math.hypot(N[i],N[i+1],N[i+2])||1;U[i]=N[i]/l;U[i+1]=N[i+1]/l;U[i+2]=N[i+2]/l}
     const D=(i,j)=>{const a=x[i*3]-x[j*3],b=x[i*3+1]-x[j*3+1],c=x[i*3+2]-x[j*3+2];return a*a+b*b+c*c};
     for(let k=0;k<this.ti.length;k++){const i=this.ti[k];let v=this.tk[k],bd=D(i,v);for(let g=0;g<6;g++){let b=v;for(let q=v*12;q<v*12+12;q++){const j=A[q];if(j<0)break;if(j<ns){const d=D(i,j);if(d<bd*.8){bd=d;b=j}}}if(b===v)break;v=b}this.tk[k]=v}
-    const o=this.xp||(this.xp=x.slice()),G=this.tn,V=this.td,R2=.0049;for(let k=0;k<this.tie.length;k++){const i=this.tie[k][0]*3;let w=0,a=0,b=0,c=0,d=0,e=0,f=0,g=0;
-      for(let j=0;j<ns*3;j+=3){const u=x[i]-x[j],t=x[i+1]-x[j+1],m=x[i+2]-x[j+2],r2=u*u+t*t+m*m;if(r2>R2)continue;let q=1-r2/R2;q*=q*q;w+=q;a+=q*U[j];b+=q*U[j+1];c+=q*U[j+2];d+=q*(x[j]*U[j]+x[j+1]*U[j+1]+x[j+2]*U[j+2]);e+=q*(x[j]-o[j]);f+=q*(x[j+1]-o[j+1]);g+=q*(x[j+2]-o[j+2])}
-      this.tv[k]=w>.02?1:-1;if(w<=.02){V[k*3]=V[k*3+1]=V[k*3+2]=0;continue}const l=Math.hypot(a,b,c)||1;G[k*4]=a/l;G[k*4+1]=b/l;G[k*4+2]=c/l;G[k*4+3]=d/l;V[k*3]=e/w;V[k*3+1]=f/w;V[k*3+2]=g/w}
+    const o=this.xp||(this.xp=x.slice()),G=this.tn,V=this.td,R2=.0049;for(let k=0;k<this.tie.length;k++){const i=this.tie[k][0]*3;let w=0,a=0,b=0,c=0,d=0,e=0,f=0,g=0,hh=0;const HG=this.hg;
+      for(let j=0;j<ns*3;j+=3){const u=x[i]-x[j],t=x[i+1]-x[j+1],m=x[i+2]-x[j+2],r2=u*u+t*t+m*m;if(r2>R2)continue;let q=1-r2/R2;q*=q*q;w+=q;if(HG)hh+=q*HG[j/3];a+=q*U[j];b+=q*U[j+1];c+=q*U[j+2];d+=q*(x[j]*U[j]+x[j+1]*U[j+1]+x[j+2]*U[j+2]);e+=q*(x[j]-o[j]);f+=q*(x[j+1]-o[j+1]);g+=q*(x[j+2]-o[j+2])}
+      this.tv[k]=w>.02?1:-1;if(w<=.02){V[k*3]=V[k*3+1]=V[k*3+2]=0;continue}if(HG)this.th[k]=hh/w+.002;const l=Math.hypot(a,b,c)||1;G[k*4]=a/l;G[k*4+1]=b/l;G[k*4+2]=c/l;G[k*4+3]=d/l;V[k*3]=e/w;V[k*3+1]=f/w;V[k*3+2]=g/w}
     o.set(x);
     if(!this.strapOn)return;const q=this.q,P=this.tp,X=this.X,S=this.sq,n=p.ns_pad;
     for(let k=0;k<n;k++){let a=0,b=0,c=0;for(let m=0;m<3;m++){const i=this.sb[k*3+m],w=this.sw[k*3+m];if(w<.001)continue;const dx=this.sp[k*3]-X[i*3],dy=this.sp[k*3+1]-X[i*3+1],dz=this.sp[k*3+2]-X[i*3+2],r=this.turn(i,dx,dy,dz,1);a+=w*(r[0]+P[i*4]);b+=w*(r[1]+P[i*4+1]);c+=w*(r[2]+P[i*4+2])}
@@ -86,7 +87,7 @@ class Cloth{
   cords(){const x=this.x,o=this.o,p=this.p,T=this.tie,n=p.n,V=this.td,G=this.tn,S=this.sq,GP=.006,tch=this.tc||(this.tc=new Float32Array(T.length));
     const push=(i,nx,ny,nz,c)=>{const a=i*3;x[a]+=nx*c;x[a+1]+=ny*c;x[a+2]+=nz*c;c*=.94;o[a]+=nx*c;o[a+1]+=ny*c;o[a+2]+=nz*c};
     for(let k=0;k<T.length;k++){const i=T[k][0],r=T[k][1];tch[k]*=.6;if(r<2)continue;
-      if(this.tv[k]>0&&r>3){const d=x[i*3]*G[k*4]+x[i*3+1]*G[k*4+1]+x[i*3+2]*G[k*4+2]-G[k*4+3],e=(p.gap||.011)-d;if(e>0&&e<.06){push(i,G[k*4],G[k*4+1],G[k*4+2],Math.min(e*.35,.003));tch[k]=1}else if(e>-.004)tch[k]=Math.max(tch[k],.5)}
+      if(this.tv[k]>0&&r>3){const d=x[i*3]*G[k*4]+x[i*3+1]*G[k*4+1]+x[i*3+2]*G[k*4+2]-G[k*4+3],e=this.th[k]-d;if(e>0&&e<.09){push(i,G[k*4],G[k*4+1],G[k*4+2],Math.min(e*.35,.003));tch[k]=1}else if(e>-.004)tch[k]=Math.max(tch[k],.5)}
       if(!this.strapOn)continue;const mid=k+1<T.length&&T[k+1][1]>r;
       for(let h=0;h<(mid?2:1);h++){const j=h?i+1:i;let X=x[i*3],Y=x[i*3+1],Z=x[i*3+2];if(h){X=(X+x[j*3])*.5;Y=(Y+x[j*3+1])*.5;Z=(Z+x[j*3+2])*.5}
         let sx=0,sy=0,sz=0,sw=0,bs=0;const add=(e,nx,ny,nz)=>{const w=e*e+1e-9;sx+=w*nx;sy+=w*ny;sz+=w*nz;sw+=w;if(e>bs)bs=e};
