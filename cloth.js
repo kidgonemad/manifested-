@@ -118,6 +118,8 @@ class Cloth{
     this.gear(dt);if(this.cR&&this.body&&this.held)this.reach();this.pairs();this.aim();this.t=(this.t||0)+dt;const wt=this.p.wind||1,air=this.calm?0:this.held?wt:0,ax=air*(.22*Math.sin(this.t*1.1)+.12*Math.sin(this.t*2.3+1))+(this.swx||0),az=air*(.20*Math.sin(this.t*.8+2)+.10*Math.sin(this.t*1.9))+(this.swz||0);
     const p0=this.p,g=this.grab,lie=!this.held&&!g, // cloth lying on the floor comes to rest
     damp=1-(p0.drag||1.1)*h,vm=.012/h*.9;
+    // once it has landed it goes to sleep: it eases to a full stop, and wakes the moment anything touches it
+    const busy=this.zipAt!==this.zipTo||this.off&&this.vel!==this.velTo;if(!lie||busy)this.rest=0;const nap=lie&&this.rest>.9?Math.max(0,1-(this.rest-.9)/1.3):1;if(lie&&nap===0&&this.rest>2.3)return;const was=lie&&nap<1?(this.x0||(this.x0=new Float32Array(n*3))):null;if(was)was.set(x);
     const solve=(e,l,m,al)=>{const A=al*i2;for(let k=0;k<m;k++){const a=e[2*k]*3,b=e[2*k+1]*3,wa=w[e[2*k]],wb=w[e[2*k+1]];let dx=x[a]-x[b],dy=x[a+1]-x[b+1],dz=x[a+2]-x[b+2];const L=Math.sqrt(dx*dx+dy*dy+dz*dz)+1e-9,s=-(L-l[k])/((wa+wb+A)*L);dx*=s;dy*=s;dz*=s;x[a]+=dx*wa;x[a+1]+=dy*wa;x[a+2]+=dz*wa;x[b]-=dx*wb;x[b+1]-=dy*wb;x[b+2]-=dz*wb}};
     for(let s=0;s<S;s++){
       for(let i=0;i<n;i++){const a=i*3;v[a]+=ax*h;v[a+1]-=9.81*h;v[a+2]+=az*h;let q=Math.hypot(v[a],v[a+1],v[a+2]);q=q>vm?vm/q*damp:lie&&q<.3?damp*.955:damp;for(let c=a;c<a+3;c++){v[c]*=q;o[c]=x[c];x[c]+=v[c]*h}}
@@ -137,6 +139,7 @@ class Cloth{
       for(let i=0;i<n;i++){const a=i*3;if(x[a+1]<.006){x[a+1]=.006;x[a]-=(x[a]-o[a])*.7;x[a+2]-=(x[a+2]-o[a+2])*.7}}
       const ih=1/h;for(let k=0;k<n*3;k++)v[k]=(x[k]-o[k])*ih}
     this.ease();
+    if(lie){let q=0;for(let k=0;k<this.p.ns*3;k++)q+=v[k]*v[k];q=Math.sqrt(q/this.p.ns);this.down=(this.down||0)+dt;if(q<.16||this.down>3.5)this.rest=(this.rest||0)+dt;else if(this.rest<.9)this.rest=0;if(was)for(let k=0;k<n*3;k++){x[k]=was[k]+(x[k]-was[k])*nap;o[k]=x[k];v[k]*=nap}}else this.down=0;
     // tug hard enough and it comes off the hook
     if(g&&this.held&&!g.tame){const a=g.i[0]*3,d=Math.hypot(g.t[0]+g.d[0]-x[a],g.t[1]+g.d[1]-x[a+1],g.t[2]+g.d[2]-x[a+2]);this.strain=d;const X=this.X;if(d>(p0.tug||.11)||Math.hypot(x[a]-X[a],x[a+1]-X[a+1]-this.lift,x[a+2]-X[a+2])>.42)this.drop()}
   }
