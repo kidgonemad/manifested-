@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Strap pocket pants</title>
-<meta name="claude:search" content="A clothing product page for the manifested strap pocket pants with live three.js cloth physics. The pants hang in the air on an invisible mannequin: pull the fabric, tug it off, drop it on the floor and pick it back up. Spin the view, switch between black wash and grey heather, take the pouch strap on and off and jump to close-ups. White, bare streetwear store look with a small bag.">
+<title>manifested</title>
+<meta name="claude:search" content="A bare white streetwear shop for manifested: a grid of eight product photos on white, each opening its own page with views, sizes and a bag. The strap pocket pants open in live three.js cloth physics, hanging on an invisible mannequin, so you can pull them, tug them off, drop them and pick them back up in black wash or grey heather.">
 <style>
 /* bare white store, near-black type, the garment is the only colour */
 :root{color-scheme:light;--bg:#fff;--ink:#111;--mute:#6a6a68;--line:#dcdcd9;--red:#7a0f0c}
@@ -23,26 +23,62 @@ p{margin:0}img{display:block;max-width:100%}
 
 <style>
 header{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;height:52px;padding-inline:max(16px,4vw);background:rgb(255 255 255/.92)}
-header b{font-weight:500;font-size:19px;letter-spacing:-.02em}header button{margin-right:-14px}
+header a{font-weight:500;font-size:19px;letter-spacing:-.02em;color:inherit;text-decoration:none;min-height:44px;display:flex;align-items:center}[hidden]{display:none!important}header button{margin-right:-14px}
 </style>
-<header><b>manifested</b><button id="bagbtn" type="button" aria-haspopup="dialog">Bag (<span id="bagn">0</span>)</button></header>
+<header><a href="#" id="home">manifested</a><button id="bagbtn" type="button" aria-haspopup="dialog">Bag (<span id="bagn">0</span>)</button></header>
 
 <style>
-#stage{position:relative;height:min(74svh,880px);min-height:440px;overflow:hidden;background:#fff}
+#grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 2px;padding:4px max(8px,1.5vw) 56px}
+#grid a{color:inherit;text-decoration:none;display:block;padding-bottom:22px}#grid span{position:relative;display:block;aspect-ratio:4/5}
+#grid img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#grid .b{opacity:0;background:#fff}
+#grid p{text-align:center;font-size:14px;line-height:1.35;padding-inline:6px}#grid small{display:block;font-size:14px;color:var(--mute)}
+@media(hover:hover){#grid a:hover .b{opacity:1}}
+@media(min-width:760px){#grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}#grid p{font-size:15px}}
+</style>
+<main id="grid" aria-label="Shop"></main>
+
+<style>
+#item{padding-bottom:40px}#pics{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;height:min(74svh,880px);min-height:420px}
+#pics img{flex:0 0 100%;width:100%;height:100%;object-fit:contain;scroll-snap-align:center}
+#shotnav{display:flex;gap:2px;justify-content:safe center;overflow-x:auto;scrollbar-width:none;border-block:1px solid var(--line)}#shotnav button{flex:none;color:var(--mute)}#shotnav button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-underline-offset:6px}
+.info2{display:grid;gap:20px;padding-block:26px 40px}.info2 h1{font-size:32px}.info2 .price{color:var(--mute);margin-top:4px}
+.buy{width:100%;background:var(--ink);color:#fff;min-height:54px}.buy:hover{background:#333}
+@media(min-width:820px){.info2{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:56px;padding-block:40px 64px}.info2 h1{font-size:44px}}
+</style>
+<main id="item" hidden>
+  <div id="pics" tabindex="0" aria-label="Photos"></div>
+  <nav id="shotnav" aria-label="Photo views"></nav>
+  <div class="info2 wrap">
+    <div><h1 id="iname"></h1><p class="price">Price not set</p></div>
+    <div><div class="opt"><span id="l5">Size</span><div class="seg" id="isize" role="group" aria-labelledby="l5"></div></div>
+      <button id="iadd" class="buy" type="button" style="margin-top:18px">Add to bag</button><p class="note" id="imsg" role="status"></p></div>
+  </div>
+</main>
+
+<main id="pants" hidden>
+<style>
+#stage{position:relative;height:min(68svh,820px);min-height:400px;overflow:hidden;background:#fff}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab;outline-offset:-3px}#cv:active{cursor:grabbing}
 #load{position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;color:var(--mute);pointer-events:none;transition:opacity .4s}
 #load i{display:block;width:180px;height:2px;background:var(--line);margin-inline:auto}#load i::after{content:"";display:block;height:100%;width:var(--p,0%);background:var(--ink)}
-#act{position:absolute;left:max(16px,4vw);right:16px;top:8px;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;pointer-events:none}#act button{pointer-events:auto;border:1px solid var(--ink);background:#fff}#act button[aria-pressed=true]{background:var(--ink);color:#fff}#act button:disabled{opacity:.35}#act p{color:var(--mute);font-size:14px;line-height:1.35;background:rgb(255 255 255/.86);padding:3px 6px;margin-left:-6px}
-#hint{position:absolute;left:0;right:0;bottom:10px;padding-inline:16px;text-shadow:0 0 4px #fff,0 0 4px #fff,0 0 8px #fff;text-align:center;color:var(--mute);font-size:14px;pointer-events:none;transition:opacity .4s}
+#act{display:grid;gap:10px;padding:8px max(16px,4vw) 12px;max-width:640px;margin-inline:auto}
+#act .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#act button{border:1px solid var(--ink);padding:0 4px}#act button[aria-pressed=true]{background:var(--ink);color:#fff}#act button:disabled{opacity:.35}
+#act p{color:var(--mute);font-size:14px;line-height:1.35;text-align:center;min-height:19px}
+#spinl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;min-height:44px}#spinl span{color:var(--mute)}
+#spin{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:linear-gradient(var(--ink),var(--ink)) center/100% 2px no-repeat;cursor:grab;touch-action:none}
+#spin::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--ink);border:4px solid #fff;box-shadow:0 0 0 1px var(--ink)}#spin::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--ink);border:4px solid #fff;box-shadow:0 0 0 1px var(--ink)}#spin:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 #views{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;justify-content:safe center;border-block:1px solid var(--line)}
 #views button{flex:none;color:var(--mute)}#views button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-underline-offset:6px}
 </style>
 <section id="stage" aria-label="3D view of the pants">
   <canvas id="cv" tabindex="0" aria-label="3D model of the pants with live cloth. Drag the cloth to pull it. Use the arrow keys to turn the view, plus and minus to zoom."></canvas>
   <div id="load"><span id="loadt">Loading the 3D pants</span><i></i></div>
-  <div id="act"><button id="drop" type="button">Drop</button><button id="body" type="button" aria-pressed="true">Mannequin</button><p id="tip" role="status">Invisible mannequin. Pull hard to tug them off.</p></div>
-  <div id="hint">Drag the cloth to pull it. Drag beside it to spin.</div>
 </section>
+<div id="act">
+  <label id="spinl"><span>Spin</span><input id="spin" type="range" min="-180" max="180" step="1" value="0" aria-label="Spin the view"></label>
+  <div class="row"><button id="body" type="button" aria-pressed="true">Filled out</button><button id="drop" type="button">Drop</button></div>
+  <p id="tip" role="status">Loading the pants.</p>
+</div>
 <nav id="views" aria-label="Jump to a view"></nav>
 
 <style>
@@ -84,6 +120,7 @@ footer{border-top:1px solid var(--line);padding-block:22px 34px;color:var(--mute
   <h2>What's on them</h2>
   <ul id="facts"></ul>
 </section>
+</main>
 <footer class="wrap"><span>manifested</span><a href="https://manifestedstudios.com" style="color:inherit">manifestedstudios.com</a></footer>
 
 <style>
@@ -98,10 +135,32 @@ dialog>div{padding:16px;display:grid;gap:14px}dialog .top{display:flex;justify-c
 {
 const $=id=>document.getElementById(id), still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const S={wash:'black',strap:'on',floor:'white',size:'M',view:'Front'};
-const SIZE_BYTES=/*BYTES*/{black:5570132,grey:5686435}/*END*/;
+const SIZE_BYTES=/*BYTES*/{black:6805575,grey:6919513}/*END*/;
 // target height, yaw, pitch, zoom (1 = whole garment)
 const LIFT=.2,VIEWS={Front:[.53,-.12,.05,1],Side:[.53,-1.35,.05,1],Back:[.53,Math.PI+.25,.05,1],Waist:[.88,-.1,.16,2.1],Strap:[.78,.55,.1,2],Knees:[.47,-.2,.03,2.1],Hem:[.13,-.55,.12,2.4]};
 const FACTS=[['Pouch strap','Twelve boxed pouches on one strap, clipped to loops at each side of the waist.','Strap'],['Two waistbands','A pair worn over a pair: wide rib bands with drawcords on both.','Waist'],['Open knees','Raw rolled edges over a waffle thermal layer.','Knees'],['Cargo pockets','One deep pocket on the outside of each leg, with a wide folded flap.','Side'],['Stacked hem','Long leg with a sewn cuff, torn open at the back.','Hem']];
+
+/* ---------- shop ---------- */
+const PANTS='strap-pocket-pants',SZ=['S','M','L','XL'];
+const ITEMS=[[PANTS,'Strap pocket pants',['Black','Grey']],['strapped-hoodie','Strapped zip hoodie',['Strapped','Loose','Back']],['leather-tee','Leather crop tee',['Front','Back']],['camo-shorts','Camo cargo shorts',['Front','Back']],
+  ['waffle-long-sleeve','Layered waffle long sleeve',['Front','Back']],['leather-leggings','Leather leggings',['Front','Back']],['strapped-hoodie-short','Strapped short-sleeve hoodie',['Front','Back']],['thorn-cuff','Thorn cuff',['Front','Three-quarter','Side','Top'],['One size']]];
+$('grid').innerHTML=ITEMS.map(([id,n,v],i)=>`<a href="#${id}"><span><img src="shop/${id}-1.jpg" alt="${n}, ${v[0].toLowerCase()}" width="1000" height="1250"${i>3?' loading="lazy"':''}><img class="b" src="shop/${id}-${id==='strapped-hoodie'?3:2}.jpg" alt="" width="1000" height="1250" loading="lazy"></span><p>${n}${i?'':'<small>Live 3D</small>'}</p></a>`).join('');
+let cur=null,gridY=0;
+const pic=k=>{const e=$('pics').children[k];$('pics').scrollTo({left:e.offsetLeft-$('pics').offsetLeft,behavior:still?'auto':'smooth'})};
+const mark=()=>{const k=Math.round($('pics').scrollLeft/$('pics').clientWidth);[...$('shotnav').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===k));return k};
+$('pics').addEventListener('scroll',mark,{passive:true});$('pics').addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();pic(Math.max(0,Math.min($('pics').children.length-1,mark()+d)))}});
+$('shotnav').addEventListener('click',e=>{const k=[...$('shotnav').children].indexOf(e.target);if(k>=0)pic(k)});
+function route(){
+  const it=ITEMS.find(q=>q[0]===location.hash.slice(1)),was=cur;cur=it?it[0]:null;if(!was&&cur&&!$('grid').hidden)gridY=scrollY;
+  $('grid').hidden=!!it;$('pants').hidden=cur!==PANTS;$('item').hidden=!it||cur===PANTS;document.title=it?it[1]+' | manifested':'manifested';
+  if(cur===PANTS&&boot){const b=boot;boot=null;b()}
+  else if(it&&cur!==PANTS){const[id,n,v,z=SZ]=it;$('iname').textContent=n;$('imsg').textContent='Preview store. Names, sizes and missing prices are placeholders.';
+    $('pics').innerHTML=v.map((a,i)=>`<img src="shop/${id}-${i+1}.jpg" alt="${n}, ${a.toLowerCase()}" width="1000" height="1250">`).join('');$('shotnav').innerHTML=v.map(a=>`<button type="button">${a}</button>`).join('');$('pics').scrollLeft=0;mark();
+    S.isize=z.includes('M')?'M':z[0];$('isize').innerHTML=z.map(a=>`<button type="button" aria-pressed="${a===S.isize}">${a}</button>`).join('')}
+  scrollTo(0,it?0:gridY)}
+$('isize').addEventListener('click',e=>{if(e.target.tagName!=='BUTTON')return;S.isize=e.target.textContent;[...$('isize').children].forEach(b=>b.setAttribute('aria-pressed',b===e.target))});
+$('iadd').onclick=()=>{const n=$('iname').textContent;bag.push([n,S.isize]);drawBag();$('imsg').textContent=`Added: ${n}, ${S.isize}.`};
+$('home').onclick=e=>{e.preventDefault();history.pushState(null,'',location.pathname+location.search);route()};
 
 /* ---------- page controls ---------- */
 const seg=(id,opts,on)=>{$(id).innerHTML=opts.map(([v,t])=>`<button type="button" id="${id}-${v}" data-v="${v}">${t}</button>`).join('');const paint=()=>$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S[id]));$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[id]=b.dataset.v;paint();on&&on()});paint()};
@@ -109,54 +168,78 @@ const paintViews=()=>$('views').querySelectorAll('button').forEach(b=>b.setAttri
 $('views').innerHTML=Object.keys(VIEWS).map(v=>`<button type="button">${v}</button>`).join('');
 $('facts').innerHTML=FACTS.map(([a,b,v])=>`<li><b>${a}</b>${b}<br><button type="button" data-view="${v}">See it on the model</button></li>`).join('');
 const bag=[];
-const drawBag=()=>{$('bagn').textContent=bag.length;$('bagl').innerHTML=bag.map((b,i)=>`<li><span>Strap pocket pants<br><span style="color:var(--mute)">${b}</span></span><button type="button" data-i="${i}">Remove</button></li>`).join('');$('bagm').textContent=bag.length?'Checkout is off in this preview.':'Nothing in here yet.'};
+const drawBag=()=>{$('bagn').textContent=bag.length;$('bagl').innerHTML=bag.map((b,i)=>`<li><span>${b[0]}<br><span style="color:var(--mute)">${b[1]}</span></span><button type="button" data-i="${i}">Remove</button></li>`).join('');$('bagm').textContent=bag.length?'Checkout is off in this preview.':'Nothing in here yet.'};
 $('bagl').addEventListener('click',e=>{const i=e.target.dataset.i;if(i!==undefined){bag.splice(+i,1);drawBag()}});
 $('bagbtn').onclick=()=>$('bag').showModal();$('bagx').onclick=()=>$('bag').close();$('bag').addEventListener('click',e=>{if(e.target===$('bag'))$('bag').close()});
 const NAMES={black:'Black wash',grey:'Grey heather'};
-$('add').onclick=()=>{bag.push(`${NAMES[S.wash]}, ${S.size}, strap ${S.strap}`);drawBag();$('msg').textContent=`Added: ${NAMES[S.wash]}, size ${S.size}, strap ${S.strap}.`};
+$('add').onclick=()=>{bag.push(['Strap pocket pants',`${NAMES[S.wash]}, ${S.size}, strap ${S.strap}`]);drawBag();$('msg').textContent=`Added: ${NAMES[S.wash]}, size ${S.size}, strap ${S.strap}.`};
 drawBag();
 
 /* ---------- 3D viewer ----------
    Each .bin is gzip: [uint32 header length][JSON header][planar delta-coded arrays].
    Light was path traced in Blender and stored per vertex, once with the strap and once without.
    cloth.js moves a coarse cage; the vertex shader hangs every detailed vertex on three cage points. */
+let boot=()=>{
 const cv=$('cv'), T=THREE;
 let R; try{R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:false,powerPreference:'high-performance'})}catch(e){$('loadt').textContent='This browser can\'t show 3D.'}
 if(R){
-R.setPixelRatio(Math.min(devicePixelRatio||1,2)); R.toneMapping=T.NoToneMapping; R.outputColorSpace=T.LinearSRGBColorSpace;
+let ratio=Math.min(devicePixelRatio||1,3);R.setPixelRatio(ratio); R.toneMapping=T.NoToneMapping; R.outputColorSpace=T.LinearSRGBColorSpace;
 const scene=new T.Scene(), cam=new T.PerspectiveCamera(20,1,.1,30), tl=new T.TextureLoader();
-const tex=(f,rep)=>{const t=tl.load(f,()=>{dirty=3});t.colorSpace=T.NoColorSpace;if(rep){t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy())}return t};
+const tex=(f,rep)=>{const t=tl.load(f,()=>{dirty=3});t.colorSpace=T.NoColorSpace;if(rep){t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(12,R.capabilities.getMaxAnisotropy())}return t};
 let dirty=3;
 const TONE=`
 vec3 tone(vec3 c,float ex){ // filmic curve close to the Blender renders, output in sRGB
   c*=ex; c=max(vec3(0.),c-.0016); c=(c*(6.2*c+.5))/(c*(6.2*c+1.7)+.06); c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.86);return mix(c,smoothstep(0.,1.,c),.12);
 }`;
-const uni={on:{value:1},ex:{value:1},loose:{value:0}};
-const mat=(tile,o={})=>new T.ShaderMaterial({side:T.DoubleSide,defines:{...(tile?{TILE:1}:{}),...(o.metal?{METAL:1}:{}),...(o.hole?{HOLE:1}:{})},
- uniforms:{on:uni.on,ex:uni.ex,loose:uni.loose,lo:o.lo,hi:o.hi,bp:o.bp,bq:o.bq,br:o.br,map:{value:tile||null},back:{value:o.back||new T.Color(.4,.4,.4)},rim:{value:o.rim||0},push:{value:o.push||0}},
- vertexShader:`uniform float push;attribute vec3 nrm;attribute vec3 cOn;attribute vec3 cOff;attribute vec2 st;attribute vec3 bi;attribute vec2 bw;uniform vec3 lo,hi;uniform float on,loose;uniform highp sampler2D bp,bq,br;varying vec3 vC,vN,vV;varying vec2 vS;varying float vA;
+const uni={on:{value:1},ex:{value:1},loose:{value:0}},meso=tex('t_meso.webp',true);
+const mat=(tile,o={})=>new T.ShaderMaterial({side:T.DoubleSide,defines:{...(tile?{TILE:1}:{}),...(o.soft?{SOFT:1}:{}),...(o.pouch?{POUCH:1}:{}),...(o.metal?{METAL:1}:{}),...(o.hole?{HOLE:1}:{})},
+ uniforms:{on:uni.on,ex:uni.ex,loose:uni.loose,lo:o.lo,hi:o.hi,bp:o.bp,bq:o.bq,br:o.br,map:{value:tile||null},meso:{value:meso},relief:{value:o.relief||0},fleck:{value:o.fleck||0},sheen:{value:o.sheen||0},back:{value:o.back||new T.Color(.4,.4,.4)},rim:{value:o.rim||0},push:{value:o.push||0},thin:{value:o.thin||0}},
+ vertexShader:`uniform float push,thin;attribute vec3 nrm;attribute vec3 cOn;attribute vec3 cOff;attribute vec2 st;attribute vec3 bi;attribute vec2 bw;uniform vec3 lo,hi;uniform float on,loose;uniform highp sampler2D bp,bq,br;varying vec3 vC,vN,vV;varying vec2 vS,vM;varying float vA;
  vec3 rot(vec4 q,vec3 v){vec3 t=2.*cross(q.xyz,v);return v+q.w*t+cross(q.xyz,t);}
  float lit(vec3 n){return .42+.22*n.y+.62*max(0.,dot(n,vec3(-.60,.52,.61)))+.34*max(0.,dot(n,vec3(-.52,.42,-.74)))+.30*max(0.,dot(n,vec3(.64,.50,-.58)))+.14*max(0.,dot(n,vec3(.75,.2,.62)));}
  void main(){vec3 b=lo+position*(hi-lo);vec3 X=vec3(b.x,b.z,-b.y),N=normalize(vec3(nrm.x,nrm.z,-nrm.y)),w=vec3(1.-bw.x-bw.y,bw),p=vec3(0.),n=vec3(0.);
   for(int k=0;k<3;k++){float wk=w[k];if(wk<.002)continue;int i=int(bi[k]+.5);ivec2 c=ivec2(i%64,i/64);vec4 q=texelFetch(bq,c,0);p+=wk*(rot(q,X-texelFetch(br,c,0).xyz)+texelFetch(bp,c,0).xyz);n+=wk*rot(q,N);}
-  n=normalize(n);p.y=max(p.y,.002+.004*fract(X.x*37.+X.y*51.));
+  n=normalize(n);p-=n*thin*smoothstep(.95,.88,X.y);p.y=max(p.y,.002+.004*fract(X.x*37.+X.y*51.));
   vec3 a=cOn*cOn*1.6,f=cOff*cOff*1.6;float r=clamp(lit(n)/lit(N),.32,1.7);vC=mix(f,a,on)*r;vA=mix(1.,.45+.55*smoothstep(0.,.16,p.y),loose);
-  vN=n;vV=cameraPosition-p;vS=st/384.;vec4 e=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*e;e.z-=push;vec4 z=projectionMatrix*e;gl_Position.z=z.z/z.w*gl_Position.w;}`,
- fragmentShader:`uniform float ex,rim;uniform vec3 back;uniform sampler2D map;varying vec3 vC,vN,vV;varying vec2 vS;varying float vA;${TONE}
- void main(){vec3 n=normalize(vN),v=normalize(vV);vec3 c=vC;
- #ifdef METAL
-  vec3 r=reflect(-v,n);float s=smoothstep(.1,.5,r.y)*.8+smoothstep(.7,.95,-r.x*.7+r.z*.5)*1.4+.10;c=vec3(.30,.31,.33)*s;
+  vN=n;vV=cameraPosition-p;vS=st/384.;vM=vS*.2609;
+ #ifdef POUCH
+  vM+=fract(vec2(bi.x*.3819,bi.x*.7243));
  #endif
- #ifdef HOLE
-  c=vec3(.055,.053,.05);
+  vec4 e=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*e;e.z-=push;vec4 z=projectionMatrix*e;gl_Position.z=z.z/z.w*gl_Position.w;}`,
+ fragmentShader:`uniform float ex,rim,relief,fleck,sheen;uniform vec3 back;uniform sampler2D map,meso;varying vec3 vC,vN,vV;varying vec2 vS,vM;varying float vA;${TONE}
+ const vec3 KEY=vec3(-.599,.519,.609);
+ float box(vec3 r,vec3 d,vec3 u,vec2 s){float z=dot(r,d);if(z<.05)return 0.;vec3 k=normalize(cross(u,d));vec2 q=abs(vec2(dot(r,k),dot(r,cross(d,k)))/z)/s;return smoothstep(1.12,.9,max(q.x,q.y));}
+ void main(){vec3 n=normalize(vN),v=normalize(vV);if(!gl_FrontFacing)n=-n;vec3 c=vC;float fz=1.;
+ #ifdef METAL
+  vec3 r=reflect(-v,n);float sh=clamp(dot(vC,vec3(.33))*22.,.25,1.);
+  float s=.020+.10*smoothstep(-.2,1.,r.y)+2.3*box(r,normalize(vec3(-.6,.62,.5)),vec3(0,1,0),vec2(.42,.30))+.9*box(r,normalize(vec3(.8,.25,.45)),vec3(0,1,0),vec2(.10,.85))+.5*box(r,normalize(vec3(.1,.95,-.3)),vec3(0,0,1),vec2(.7,.3));
+  c=vec3(.33,.345,.37)*s*sh*(.75+.9*pow(1.-max(dot(n,v),0.),4.));
  #endif
  #ifdef TILE
-  c*=texture2D(map,vS).rgb*2.;
+  vec2 dx=dFdx(vS),dy=dFdy(vS);float fw=max(length(dx),length(dy))*6.,mi=1.-smoothstep(.035,.11,fw),H=texture2D(map,vS,-.6).r,g=H*2.;
+  vec3 px=dFdx(vV),py=dFdy(vV);float dt=dx.x*dy.y-dx.y*dy.x;vec3 B1=vec3(0.),nd=n;
+  vec3 M=texture2D(meso,vM,-.4).rgb,M2=texture2D(meso,vM*.377+.31).rgb;
+  float sg=dt<0.?-1.:1.;vec3 tu=-normalize(px*dy.y-py*dx.y)*sg,tv=-normalize(py*dx.x-px*dy.x)*sg;
+  if(abs(dt)>1e-12){const float E=1.4/1024.;vec2 sl=vec2(texture2D(map,vS+vec2(E,0.),-.6).r-H,texture2D(map,vS+vec2(0.,E),-.6).r-H)*relief*(.35+.65*mi);
+   #ifdef SOFT
+   const float F=2./1024.;sl+=vec2(texture2D(meso,vM+vec2(F,0.)).g-M.g,texture2D(meso,vM+vec2(0.,F)).g-M.g)*relief*.55;
+   #endif
+   nd=normalize(n-tu*sl.x-tv*sl.y);}
+  c*=mix(g,g*g*.5+.5,mi*.35)*max(1.+.75*dot(KEY,nd),.15)/max(1.+.75*dot(KEY,n),.15);
+  #ifdef SOFT
+  c*=1.+fleck*((M.b-.5)*1.05+(M2.b-.5)*.75+(M.r-.5)*1.5+(M2.r-.5)*1.7);
+  #endif
+  float nv=max(dot(nd,v),.02),nl=max(dot(nd,KEY),0.);vec3 hv=normalize(KEY+v);float nh=max(dot(nd,hv),0.),s2=max(1.-nh*nh,.0079);
+  float D=(2.+1./.42)*pow(s2,.5/.42)/6.2832,V=1./(4.*(nl+nv-nl*nv)+1e-3);
+  c+=vC*sheen*(D*V*nl*3.+.9*pow(1.-nv,4.))*(.55+.9*H);fz=.4+1.2*H;
  #endif
-  if(!gl_FrontFacing)c*=back;else c+=vC*rim*pow(1.-abs(dot(n,v)),3.);
+ #ifdef HOLE
+  c=vC;
+ #endif
+  if(!gl_FrontFacing)c*=back;else c+=vC*rim*pow(1.-abs(dot(n,v)),3.)*fz;
   gl_FragColor=vec4(tone(c*vA,ex),1.);}`});
 const tiles={};
-const tileOf=(n,w)=>{const k=n==='fleece'?'fleece_'+w:n;return tiles[k]||(tiles[k]=tex('t_'+k+'.jpg',true))};
+const tileOf=(n,w)=>{const k=n==='fleece'?'fleece_'+w:n;return tiles[k]||(tiles[k]=tex('t_'+k+'.webp',true))};
 
 /* floor: the shadow is drawn live, looking up from the ground at the physics cage */
 const conc=tex('concrete.jpg',true),FL=1.9;
@@ -187,8 +270,8 @@ function build(w,buf){
   const hl=new DataView(buf).getUint32(0,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,hl))),B=4+hl,G=new T.Group(),mats={};
   const lo={value:new T.Vector3(...H.lo)},hi={value:new T.Vector3(...H.hi)};
   const sim=new Cloth(H,buf,B),dt=a=>{const t=new T.DataTexture(a,sim.W,sim.Hh,T.RGBAFormat,T.FloatType);t.needsUpdate=true;return t},bp={value:dt(sim.tp)},bq={value:dt(sim.tq)},br={value:dt(sim.tr)};
-  sim.push=()=>{sim.skin();bp.value.needsUpdate=true;bq.value.needsUpdate=true;cg.attributes.position.needsUpdate=true};
-  const cg=new T.BufferGeometry();cg.setAttribute('position',new T.BufferAttribute(sim.x,3));cg.setIndex(new T.BufferAttribute(sim.f,1));sim.cage=new T.Mesh(cg,shMat);sim.cage.frustumCulled=false;sim.cage.visible=false;shScene.add(sim.cage);sim.onstate=state;sim.calm=still;sims[w]=sim;
+  sim.settle=n=>{const c=sim.calm;sim.calm=true;for(let i=0;i<n;i++)sim.step(1/60);sim.calm=c;sim.push()};sim.push=()=>{sim.skin();bp.value.needsUpdate=true;bq.value.needsUpdate=true;cg.attributes.position.needsUpdate=true};
+  const cg=new T.BufferGeometry();cg.setAttribute('position',new T.BufferAttribute(sim.x,3));cg.setIndex(new T.BufferAttribute(sim.f,1));sim.place(LIFT);sim.cage=new T.Mesh(cg,shMat);sim.cage.frustumCulled=false;sim.cage.visible=false;shScene.add(sim.cage);sim.onstate=state;sim.calm=still;sims[w]=sim;
   for(const p of H.parts){
     const g=new T.BufferGeometry(),n=p.n;
     g.setAttribute('position',new T.BufferAttribute(undelta(buf,B+p.p,n,3,Uint16Array),3,true));
@@ -199,8 +282,7 @@ function build(w,buf){
     if(p.uv>=0)g.setAttribute('st',new T.BufferAttribute(undelta(buf,B+p.uv,n,2,Int16Array),2,false));
     const ix=new Int32Array(buf,B+p.ix,p.i),I=new Uint32Array(p.i);let s=0;for(let i=0;i<p.i;i++){s+=ix[i];I[i]=s}
     g.setIndex(new T.BufferAttribute(I,1));
-    const k=p.mat,push=p.name==='inner_layer'?.03:p.group==='strap'||p.group==='on'||p.group==='off'?-.012:p.name==='shell'||p.name.startsWith('cargo')?0:-.004,mk=k+push;mats[mk]=mats[mk]||mat(p.tile?tileOf(p.tile,w):null,{lo,hi,bp,bq,br,push,metal:k==='gunmetal',hole:k==='hole'&&w==='grey',rim:p.tile?(w==='black'?.9:.35):0,back:w==='grey'?new T.Color(.62,.56,.48):new T.Color(.36,.36,.38)});
-    if(p.name==='strap_pouches'){const q=g.attributes.position.array,b=g.attributes.bi.array,W=new Float32Array(n*3),J=new Uint16Array(n);for(let i=0;i<n;i++){J[i]=b[i*3];const a=H.lo.map((l,c)=>l+q[i*3+c]/65535*(H.hi[c]-l));W[i*3]=a[0];W[i*3+1]=a[2];W[i*3+2]=-a[1]}sim.pads(W,J)}
+    const k=p.mat+(p.name==='strap_pouches'?'~':''),push=p.name==='inner_layer'?.03:p.name==='inner_waist'?.004:p.group==='strap'||p.group==='on'||p.group==='off'?(p.group==='strap'?-.012:-.013):p.name==='shell'||p.name.startsWith('cargo')?0:-.004,mk=k+push;mats[mk]=mats[mk]||mat(p.tile?tileOf(p.tile,w):null,{lo,hi,bp,bq,br,push,thin:p.name==='inner_layer'?.007:0,metal:p.mat==='gunmetal',hole:p.mat==='hole'&&w==='grey',soft:p.tile==='fleece'||p.tile==='rib',pouch:p.name==='strap_pouches',relief:{fleece:2.6,rib:2.6,welt:2.4,waffle:1.6,twill:2.2,tape:2.0}[p.tile]||0,fleck:p.tile==='fleece'?(w==='black'?.62:.42):.25,sheen:w==='black'?.55:.22,rim:p.tile?(w==='black'?.9:.35):0,back:w==='grey'?new T.Color(.62,.56,.48):new T.Color(.36,.36,.38)});
     const m=new T.Mesh(g,mats[mk]);m.frustumCulled=false;m.userData.g=p.group;G.add(m);
   }
   return G;
@@ -213,10 +295,10 @@ async function show(){
       $('load').style.opacity=0;$('tip').textContent='That wash didn\'t load. Check the connection and try again.';const o=w==='black'?'grey':'black';if(S.wash===w&&sets[o])$('wash-'+o).click();return}}
   if(S.wash!==w)return; $('load').style.opacity=0;
   for(const k in sets){sets[k].visible=k===w;sims[k].cage.visible=k===w}
-  if(sim&&sim!==sims[w]){const a=sims[w];a.held=sim.held;a.body=sim.body;a.x.set(a.held?a.x:drop0(a,sim));a.o.set(a.x);a.v.fill(0)}
-  sim=sims[w];uni.ex.value=w==='black'?EX.black:EX.grey;state();strap();
+  if(sim&&sim!==sims[w]){const a=sims[w];a.held=sim.held;a.body=sim.body;a.place(LIFT)}const first=!sim||sim!==sims[w];
+  sim=sims[w];uni.ex.value=w==='black'?EX.black:EX.grey;state();strap();if(first&&sim.held)sim.settle(70);if(!booted){booted=true;goView('Front');Object.assign(C,G);spin=!still}
 }
-const EX={black:1.05,grey:1.1};let sim=null;const drop0=a=>a.x;
+let booted=false;const EX={black:1.05,grey:1.1};let sim=null;
 function strap(){const on=S.strap==='on';for(const k in sims)sims[k].strapOn=on;uni.on.value=on?1:0;for(const k in sets)for(const m of sets[k].children){const g=m.userData.g;m.visible=g==='main'||(g==='off')!==on}dirty=3}
 const bgW=new T.Color(1,1,1),bgC=new T.Color('#dededb').convertLinearToSRGB();bgC.setRGB(.87,.87,.86);
 function ground(){const c=S.floor==='concrete';fu.k.value=c?1:0;fu.bg.value.copy(c?bgC:bgW);R.setClearColor(fu.bg.value,1);$('stage').style.background=c?'#dededb':'#fff';dirty=3}
@@ -226,7 +308,7 @@ const C={h:.53+LIFT,y:-.4,p:.05,z:1,x:0,k:0},G={...C};let spin=!still,vel=0;
 const goView=v=>{const q=VIEWS[v];S.view=v;paintViews();G.h=q[0]+LIFT;G.p=q[2];G.z=q[3];const t=Math.PI*2;G.y=q[1]+Math.round((C.y-q[1])/t)*t;spin=false;vel=0;if(still)Object.assign(C,G);dirty=3};
 $('views').addEventListener('click',e=>{if(e.target.tagName==='BUTTON')goView(e.target.textContent)});
 $('facts').addEventListener('click',e=>{const v=e.target.dataset.view;if(!v)return;if(v==='Strap'&&S.strap==='off')$('strap-on').click();goView(v);$('stage').scrollIntoView({behavior:still?'auto':'smooth',block:'start'})});
-const free=()=>{spin=false;$('hint').style.opacity=0;if(S.view){S.view='';paintViews()}};
+const free=()=>{spin=false;if(S.view){S.view='';paintViews()}};
 const P=new Map();let pd=0;
 const ray=new T.Raycaster(),nd=new T.Vector2(),plane=new T.Plane(),hit=new T.Vector3();
 const aim=e=>{const r=cv.getBoundingClientRect();nd.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(nd,cam)};
@@ -235,7 +317,7 @@ let hand=null;
 // a finger on the cloth grabs it; a finger beside it scrolls the page or spins the view
 cv.addEventListener('touchstart',e=>{if(e.touches.length>1||over(e.touches[0])>=0)e.preventDefault()},{passive:false});
 cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}
-  if(!hand&&!P.size){const i=over(e);if(i>=0){hand=e.pointerId;spin=false;$('hint').style.opacity=0;const x=sim.x;plane.setFromNormalAndCoplanarPoint(cam.getWorldDirection(hit).negate(),new T.Vector3(x[i*3],x[i*3+1],x[i*3+2]));ray.ray.intersectPlane(plane,hit);sim.take(i,[hit.x,hit.y,hit.z]);cv.style.cursor='grabbing';return}}
+  if(!hand&&!P.size){const i=over(e);if(i>=0){hand=e.pointerId;spin=false;const x=sim.x;plane.setFromNormalAndCoplanarPoint(cam.getWorldDirection(hit).negate(),new T.Vector3(x[i*3],x[i*3+1],x[i*3+2]));ray.ray.intersectPlane(plane,hit);sim.take(i,[hit.x,hit.y,hit.z]);cv.style.cursor='grabbing';return}}
   P.set(e.pointerId,[e.clientX,e.clientY]);vel=0;pd=0});
 cv.addEventListener('pointermove',e=>{
   if(e.pointerId===hand){aim(e);if(sim.grab&&ray.ray.intersectPlane(plane,hit)){const t=sim.grab.t;t[0]=Math.max(-1.1,Math.min(1.1,hit.x));t[1]=Math.max(.02,Math.min(1.6,hit.y));t[2]=Math.max(-1.1,Math.min(1.1,hit.z))}return}
@@ -243,11 +325,16 @@ cv.addEventListener('pointermove',e=>{
   const dx=e.clientX-o[0],dy=e.clientY-o[1];P.set(e.pointerId,[e.clientX,e.clientY]);free();
   if(P.size===1){const k=5.2/Math.min(cv.clientWidth,900)/Math.sqrt(C.z);G.y-=dx*k;vel=-dx*k;if(e.pointerType==='mouse')G.p=Math.max(-.12,Math.min(1.1,G.p+dy*k*.6))}
   else{const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoom(d/pd);pd=d}dirty=3});
-const up=e=>{if(e.pointerId===hand){hand=null;if(sim&&sim.grab){const i=sim.grab.i[0]*3,x=sim.x,X=sim.X;sim.grab=null;/* waistband lifted back to where it hung: hook it on */if(!sim.held&&X[i+1]>.95&&x[i+1]>.98){sim.body=S.body;sim.hang();state()}}cv.style.cursor=''}P.delete(e.pointerId);pd=0};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-function state(){if(!sim)return;const h=sim.held;if(!h){$('hint').style.opacity=0;spin=false;if(S.view){S.view='';paintViews();G.z=Math.min(G.z,1);G.p=Math.max(G.p,.22)}}$('drop').textContent=h?'Drop':'Hang back up';$('body').setAttribute('aria-pressed',sim.body);$('body').disabled=!h;$('tip').textContent=h?(sim.body?'Invisible mannequin. Pull hard to tug them off.':'Hung by the waist. Pull hard to tug them off.'):'Pick them up. Lift the waistband high to hang them.'}
-$('drop').onclick=()=>{if(!sim)return;if(sim.held)sim.drop();else{sim.body=S.body;sim.hang();G.p=.05;G.h=.53+LIFT}state()};
-S.body=true;$('body').onclick=()=>{if(!sim||!sim.held)return;S.body=!sim.body;if(S.body){sim.body=true;sim.hang()}else sim.body=false;state()};
-const zoom=f=>{G.z=Math.max(.8,Math.min(4.5,G.z*f));dirty=3};
+const up=e=>{if(e.pointerId===hand){hand=null;if(sim&&sim.grab){const i=sim.grab.i[0]*3,x=sim.x,X=sim.X;sim.grab=null;/* waistband lifted back to where it hung: hook it on */if(!sim.held&&X[i+1]>.95&&x[i+1]>.98){sim.body=S.full;sim.hang();state()}}cv.style.cursor=''}P.delete(e.pointerId);pd=0};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+S.full=true;const home=()=>[.53+LIFT,1];
+function state(){if(!sim)return;const h=sim.held;if(!h){spin=false;if(S.view){S.view='';paintViews();G.z=Math.min(G.z,1);G.p=Math.max(G.p,.22)}}
+  $('drop').textContent=h?'Drop':'Pick up';$('body').setAttribute('aria-pressed',sim.body||!h&&S.full);$('body').disabled=!h;
+  $('tip').textContent=h?'Drag the cloth to pull it, drag beside it to spin. Pull hard to tug them off.':'Pick them up. Lift the waistband high to hang them.';dirty=3}
+$('drop').onclick=()=>{if(!sim)return;if(sim.held)sim.drop();else{sim.body=S.full;sim.hang();G.p=.05;[G.h,G.z]=home()}state()};
+$('body').onclick=()=>{if(!sim||!sim.held)return;S.full=!sim.body;if(S.full){sim.body=true;sim.hang()}else sim.body=false;state()};
+$('spin').addEventListener('input',e=>{free();vel=0;const y=-e.target.value*Math.PI/180,t=Math.PI*2;G.y=C.y=y+Math.round((C.y-y)/t)*t;dirty=3});
+const spinSet=()=>{const e=$('spin');if(document.activeElement===e&&e.matches(':active'))return;let d=Math.round(-C.y*180/Math.PI);d=((d+180)%360+360)%360-180;if(+e.value!==d)e.value=d};
+const zoom=f=>{G.z=Math.max(.7,Math.min(5,G.z*f));dirty=3};
 cv.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();free();zoom(Math.exp(-e.deltaY*.01))},{passive:false});
 cv.addEventListener('dblclick',()=>{free();G.z=G.z>1.4?1:2.2;dirty=3});
 cv.addEventListener('keydown',e=>{const k={ArrowLeft:()=>G.y-=.25,ArrowRight:()=>G.y+=.25,ArrowUp:()=>G.h=Math.min(1,G.h+.06),ArrowDown:()=>G.h=Math.max(.08,G.h-.06),'+':()=>zoom(1.2),'=':()=>zoom(1.2),'-':()=>zoom(1/1.2)}[e.key];if(k){e.preventDefault();free();k();dirty=3}});
@@ -255,25 +342,30 @@ const size=()=>{const w=cv.clientWidth,h=cv.clientHeight;R.setSize(w,h,false);ca
 const ro=new ResizeObserver(size);ro.observe(cv);
 let seen=true;const io=new IntersectionObserver(e=>{seen=e[0].isIntersecting});io.observe(cv);
 let last=0,acc=0,ms=6;
-function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000);last=t;if(!seen)return;
+let hold=false;
+function frame(t){requestAnimationFrame(frame);if(hold)return;const dt=Math.min(.05,(t-last)/1000);last=t;if(!seen)return;
   if(sim){acc=Math.min(acc+dt,.034);let k=0;while(acc>=1/60&&k<2){const t0=performance.now();sim.step(1/60);ms=ms*.95+(performance.now()-t0)*.05;acc-=1/60;k++}
     if(k){sim.push();dirty=2}if(ms>11&&sim.sub>5){sim.sub--;ms=8}
     uni.loose.value+=((sim.held?0:1)-uni.loose.value)*Math.min(1,dt*3);
-    if(!sim.held){let a=0,b=0,c=0,n=0;for(let i=0;i<sim.ns*3;i+=12){a+=sim.x[i];b+=sim.x[i+1];c+=sim.x[i+2];n++}if(!sim.grab){G.x=a/n;G.k=c/n;G.h=Math.max(.36,Math.min(.75,b/n+.12))}}else if(G.x||G.k){G.x=G.k=0;if(C.z<1.3)G.h=.53+LIFT}}
+    if(!sim.held){let a=0,b=0,c=0,n=0;for(let i=0;i<sim.ns*3;i+=12){a+=sim.x[i];b+=sim.x[i+1];c+=sim.x[i+2];n++}if(!sim.grab){G.x=a/n;G.k=c/n;G.h=Math.max(.36,Math.min(.75,b/n+.12))}}else if(G.x||G.k){G.x=G.k=0;if(C.z<1.3)[G.h,G.z]=home()}}
+  spinSet();
   if(spin&&sets[S.wash]){G.y+=dt*.28;dirty=2}
   if(!P.size&&Math.abs(vel)>1e-4){G.y+=vel;vel*=.93;dirty=2}
   const k=1-Math.exp(-dt*9);let mv=0;for(const q in C){const d=G[q]-C[q];mv+=Math.abs(d);C[q]+=d*k}
   if(mv>1e-4)dirty=2;if(dirty<=0)return;dirty--;
-  const tn=Math.tan(cam.fov*Math.PI/360),d=Math.max(1.36/2/tn,1.02/2/tn/cam.aspect)/C.z,cp=Math.cos(C.p);
+  draw()}
+function draw(){const tn=Math.tan(cam.fov*Math.PI/360),d=Math.max(1.36/2/tn,1.02/2/tn/cam.aspect)/C.z,cp=Math.cos(C.p);
   cam.position.set(C.x+Math.sin(C.y)*cp*d,C.h+Math.sin(C.p)*d,C.k+Math.cos(C.y)*cp*d);cam.lookAt(C.x,C.h,C.k);cam.updateMatrixWorld();if(sim)shadow();R.render(scene,cam)}
 requestAnimationFrame(frame);
 seg('wash',[['black','Black wash'],['grey','Grey heather']],show);
 seg('strap',[['on','On'],['off','Off']],strap);
 seg('floor',[['white','White'],['concrete','Concrete']],ground);
-ground();paintViews();show().then(()=>want('grey')).catch(()=>{});
-window.__v={S,sets,get sim(){return sim},set dirty(v){dirty=v}}; // handy in the console
+ground();paintViews();show();
+window.__v={S,sets,C,G,cam,R,uni,draw,size,set hold(v){hold=v},get sim(){return sim},set dirty(v){dirty=v}}; // handy in the console
 }else{seg('wash',[['black','Black wash'],['grey','Grey heather']]);seg('strap',[['on','On'],['off','Off']]);seg('floor',[['white','White'],['concrete','Concrete']])}
-seg('size',['S','M','L','XL'].map(s=>[s,s]));
+};
+seg('size',SZ.map(s=>[s,s]));
+addEventListener('hashchange',route);addEventListener('popstate',route);route();
 }
 </script>
 </body>
