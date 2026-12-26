@@ -21,13 +21,14 @@ Name, price and sizes are placeholders, and the bag doesn't check out.
 
 ## Grey version
 
-`grey.html` shows the same pants in grey heather on the pixelvault.fit home page design, whose code is used with the owners' permission. It has a slider (strap on, strap off), a scan window that shows the cloth mesh, a shop sheet and a playground for pulling and dropping the pants. It shares `cloth.js`, `grey.bin` and the fabric textures with `index.html`.
+`grey.html` shows the same pants in grey heather on the pixelvault.fit home page design, whose code is used with the owners' permission. Home is a slider (strap on, strap off) with a scan window that shows the cloth mesh. Shop is an endless wall you drag, and a product page with photos, size guide and materials. Playground is a wheel or row of photos, plus the live cloth to pull and drop. Every photo is a still the page takes of the 3D pants while it loads, so a new model file updates all of them. It shares `cloth.js`, `grey.bin` and the fabric textures with `index.html`.
 
 | File | What it is |
 | --- | --- |
 | `grey.html` | Markup, styles and all text |
-| `grey.js` | Slider, pants, shop, playground, sound |
-| `grey-shaders.js` | Shaders: pants, slide, edge blur, colour split, dither, glitch, curtain |
+| `grey.js` | Renderer, pants, home slider, live cloth, routes, sound |
+| `grey-pages.js` | Shop and Playground. Photo cameras are in `PHOTOS` and `SLIDES`, measurements in `cm` |
+| `grey-shaders.js` | Shaders: pants, slider, wall, photo cards, edge blur, colour split, dither, glitch, ripple, curtain |
 | `dotgothic16-latin.woff2` | DotGothic16 (SIL Open Font License) |
 
 Pattern drafted with [GarmentCode](https://github.com/maria-korosteleva/GarmentCode), built and lit in Blender, shown with [three.js](https://threejs.org). The invisible mannequin's shape comes from GarmentCode's average body model.
