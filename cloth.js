@@ -22,7 +22,7 @@ class Cloth{
     for(let i=0;i<p.bones;i++)for(let k=0;k<3;k++)this.tr[i*4+k]=X[i*3+k];
     const deg=new Uint8Array(p.n);this.adj=new Int32Array(p.n*12).fill(-1);for(let k=0;k<p.ne;k++)for(const[i,j]of[[this.e[2*k],this.e[2*k+1]],[this.e[2*k+1],this.e[2*k]]])if(deg[i]<12)this.adj[i*12+deg[i]++]=j;
     this.head=new Int32Array(1<<14);this.next=new Int32Array(p.n);this.pa=new Uint16Array(p.n*48);this.pd=new Float32Array(p.n*24);this.np=0;
-    this.q=new Float32Array(p.bones*4);this.over(H,buf,B);this.form(p.form||FORM);this.skin();
+    this.q=new Float32Array(p.bones*4);this.over(H,buf,B);this.form(p.form||FORM);this.rig();this.skin();
   }
   normals(x){const N=this.N,f=this.f;N.fill(0);for(let k=0;k<f.length;k+=3){const a=f[k]*3,b=f[k+1]*3,c=f[k+2]*3,ux=x[b]-x[a],uy=x[b+1]-x[a+1],uz=x[b+2]-x[a+2],vx=x[c]-x[a],vy=x[c+1]-x[a+1],vz=x[c+2]-x[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;for(const i of[a,b,c]){N[i]+=nx;N[i+1]+=ny;N[i+2]+=nz}}}
   frames(x,R){this.normals(x);const N=this.N,ns=this.p.ns+this.p.nt;
@@ -61,10 +61,10 @@ class Cloth{
   over(H,buf,B){const p=this.p,m=p.pouch.length;this.pm=m;{const raw=new Int8Array(buf,B+p.ph,m*252),Q=this.ph=new Float32Array(m*252);for(let g=0;g<m;g++){let A=Float32Array.from(raw.subarray(g*252,g*252+252),q=>q<=-90?-99:q);for(let it=0;it<14;it++){const D=A.slice();for(let a=0;a<14;a++)for(let c=0;c<18;c++)for(let u=-1;u<2;u++)for(let v=-1;v<2;v++){const e=a+u,f=c+v;if(e<0||f<0||e>13||f>17)continue;const h=A[e*18+f]-15*Math.hypot(u,v);if(h>D[a*18+c])D[a*18+c]=h}A=D}
       for(let it=0;it<2;it++){const D=A.slice();for(let a=0;a<14;a++)for(let c=0;c<18;c++){let s=0,w=0;for(let u=-1;u<2;u++)for(let v=-1;v<2;v++){const e=a+u,f=c+v,k=(u?1:2)*(v?1:2);if(e<0||f<0||e>13||f>17)continue;s+=k*A[e*18+f];w+=k}D[a*18+c]=Math.max(A[a*18+c]-2,s/w)}A=D}Q.set(A.map(h=>h*.001),g*252)}}const F=(o,n)=>new Float32Array(buf,B+o,n),k=p.ns_pad;
     this.sp=F(p.sp,k*3);this.so=F(p.so,k*3);this.su=F(p.su,k*3);this.sb=new Uint16Array(buf,B+p.sb,k*3);this.sw=F(p.sw,k*3);this.sq=new Float32Array(k*9);
-    this.tie=[];for(const[o,n]of p.chains)for(let i=o;i<o+n;i++)this.tie.push([i,i-o]);this.tv=new Int32Array(this.tie.length).fill(-1);this.tn=new Float32Array(this.tie.length*4);this.td=new Float32Array(this.tie.length*3);
+    this.tie=[];for(const[o,n]of p.chains)for(let i=o;i<o+n;i++)this.tie.push([i,i-o]);if(p.flap){const root=new Set(p.velcro.filter(q=>q[3]===0).map(q=>q[0]));for(let i=p.ns;i<p.ns+p.nt;i++)this.tie.push([i,root.has(i)?2:9])}this.tv=new Int32Array(this.tie.length).fill(-1);this.tn=new Float32Array(this.tie.length*4);this.td=new Float32Array(this.tie.length*3);
     // lining vertices that sit under the outer cloth, and the outer vertex each one hides behind
     const X=this.X,ns=p.ns;this.normals(X);const N=this.N;this.tk=[];this.tl=[];this.ti=[];
-    for(let i=ns;i<ns+p.nt;i++){if(X[i*3+1]>.915)continue;let b=0,bd=9;for(let j=0;j<ns;j++){const d=(X[i*3]-X[j*3])**2+(X[i*3+1]-X[j*3+1])**2+(X[i*3+2]-X[j*3+2])**2;if(d<bd){bd=d;b=j}}
+    if(!p.flap)for(let i=ns;i<ns+p.nt;i++){if(X[i*3+1]>.915)continue;let b=0,bd=9;for(let j=0;j<ns;j++){const d=(X[i*3]-X[j*3])**2+(X[i*3+1]-X[j*3+1])**2+(X[i*3+2]-X[j*3+2])**2;if(d<bd){bd=d;b=j}}
       const l=Math.hypot(N[b*3],N[b*3+1],N[b*3+2]),d=((X[i*3]-X[b*3])*N[b*3]+(X[i*3+1]-X[b*3+1])*N[b*3+1]+(X[i*3+2]-X[b*3+2])*N[b*3+2])/l;if(d<.004){this.ti.push(i);this.tk.push(b);this.tl.push(-.005)}}
     this.n1=new Float32Array(ns*3)}
   aim(){ // once per step: outer-cloth normals, nearest vertices, strap patches in their current place
@@ -96,19 +96,33 @@ class Cloth{
           if(e<=0||e>.06)continue;const O=this.turn(b,g.o[0],0,g.o[2],1);add(e,O[0],O[1],O[2])}
         if(!sw)continue;const l=Math.hypot(sx,sy,sz)||1,c=Math.min(bs*.35,.003);sx/=l;sy/=l;sz/=l;push(i,sx,sy,sz,c);if(h)push(j,sx,sy,sz,c);tch[k]=1;if(h)tch[k+1]=1}}
     for(let k=0;k<T.length;k++){const f=tch[k]*.30;if(f<.01)continue;const a=T[k][0]*3,q=1/this.sub;for(let c=0;c<3;c++)x[a+c]-=(x[a+c]-o[a+c]-V[k*3+c]*q)*f}}
+  /* Zip and velcro. The zip is a list of point pairs from top to bottom: pairs below the slider are held together.
+     Velcro is a set of short links; they let go from the loose end first, or one by one when pulled hard. */
+  rig(){const p=this.p,X=this.X;this.zipAt=this.zipTo=0;this.vel=this.velTo=0;this.held0=null;if(p.velcro&&p.velcro.length){this.off=new Uint8Array(p.velcro.length)}
+    if(p.zip){const Z=p.zip,n=Z.length;let L=[0];for(let k=1;k<n;k++){const a=Z[k][0]*3,b=Z[k-1][0]*3;L.push(L[k-1]+Math.hypot(X[a]-X[b],X[a+1]-X[b+1],X[a+2]-X[b+2]))}this.zs=L.map(v=>v/L[n-1]);
+      const left=new Set(Z.map(q=>q[0])),right=new Set(Z.map(q=>q[1]));this.lap=[];for(let i=0;i<p.ns;i++){let bd=9,bk=0;for(let k=0;k<n;k++){const a=Z[k][0]*3,d=Math.hypot(X[i*3]-X[a],X[i*3+1]-X[a+1],X[i*3+2]-X[a+2]);if(d<bd){bd=d;bk=k}}if(bd>.11)continue;const s=left.has(i)?-1:right.has(i)?1:X[i*3]<X[Z[bk][0]*3]?-1:1;if(X[i*3+2]<X[Z[bk][0]*3+2]-.09)continue;this.lap.push([i,s,1-bd/.11,this.zs[bk]])}}}
+  gear(dt){const p=this.p;if(p.zip)this.zipAt+=Math.max(-dt*1.1,Math.min(dt*1.1,this.zipTo-this.zipAt));if(this.off){const v=this.vel;this.vel+=Math.max(-dt*1.4,Math.min(dt*1.1,this.velTo-this.vel));if(this.vel<v||this.vel===0&&this.velTo===0&&v>0)this.off.fill(0)}}
+  fasten(h){const p=this.p,x=this.x;
+    if(p.zip)p.zip.forEach(([a,b],k)=>{if(this.zs[k]<this.zipAt-1e-4)return;a*=3;b*=3;for(let c=0;c<3;c++){const m=(x[a+c]+x[b+c])*.5;x[a+c]+=(m-x[a+c])*.8;x[b+c]+=(m-x[b+c])*.8}});
+    if(this.off){const V=p.velcro,o=1.02-this.vel*1.04;for(let k=0;k<V.length;k++){const q=V[k],root=q[3]===0;if(!root&&(this.off[k]||q[3]>o))continue;const a=q[0]*3,b=q[1]*3;let dx=x[a]-x[b],dy=x[a+1]-x[b+1],dz=x[a+2]-x[b+2];const L=Math.sqrt(dx*dx+dy*dy+dz*dz)+1e-9,e=L-q[2];if(!root&&this.grab&&e>.020){this.off[k]=1;continue}const s=-Math.max(-.004,Math.min(.004,e*.35))/L;dx*=s;dy*=s;dz*=s;x[a]+=dx*.8;x[a+1]+=dy*.8;x[a+2]+=dz*.8;x[b]-=dx*.2;x[b+1]-=dy*.2;x[b+2]-=dz*.2}}}
+  stuck(){if(!this.off)return true;const V=this.p.velcro;let n=0,m=0;V.forEach((q,k)=>{if(q[3]>0){m++;if(!this.off[k])n++}});return this.velTo<.5&&n>m*.5}
+  pull(){ // where the zip slider sits now: place, direction down the zip, outward
+    const p=this.p,Z=p.zip,s=this.zipAt,P=this.tp,N=this.N;let k=1;while(k<Z.length-1&&this.zs[k]<s)k++;const t=Math.max(0,Math.min(1,(s-this.zs[k-1])/(this.zs[k]-this.zs[k-1]))),m=j=>[0,1,2].map(c=>(P[Z[j][0]*4+c]+P[Z[j][1]*4+c])/2),a=m(k-1),b=m(k),g=m(Math.min(Z.length-1,k+1)),n=[0,1,2].map(c=>N[Z[k][0]*3+c]+N[Z[k][1]*3+c]);const at=a.map((v,c)=>v+(b[c]-v)*t),d=g.map((v,c)=>v-a[c]);return{at,d,n}}
   step(dt){
     const x=this.x,o=this.o,v=this.v,w=this.w,n=this.n,S=this.sub,h=dt/S,i2=1/(h*h),X=this.X;
     if(this.tween>0){ // hang back up: glide home, then let gravity take over
       this.tween=Math.max(0,this.tween-dt/.9);const k=1-Math.exp(-dt*9);for(let i=0;i<n;i++)for(let c=0;c<3;c++){const t=X[i*3+c]+(c===1?this.lift:0);x[i*3+c]+=(t-x[i*3+c])*k}
       o.set(x);v.fill(0);if(!this.tween){for(let i=0;i<n;i++)for(let c=0;c<3;c++)x[i*3+c]=X[i*3+c]+(c===1?this.lift:0);o.set(x)}return}
-    if(this.cR&&this.body&&this.held)this.reach();this.pairs();this.aim();this.t=(this.t||0)+dt;const air=this.calm?0:this.held?1:0,ax=air*(.22*Math.sin(this.t*1.1)+.12*Math.sin(this.t*2.3+1)),az=air*(.20*Math.sin(this.t*.8+2)+.10*Math.sin(this.t*1.9));
+    this.gear(dt);if(this.cR&&this.body&&this.held)this.reach();this.pairs();this.aim();this.t=(this.t||0)+dt;const air=this.calm?0:this.held?1:0,ax=air*(.22*Math.sin(this.t*1.1)+.12*Math.sin(this.t*2.3+1)),az=air*(.20*Math.sin(this.t*.8+2)+.10*Math.sin(this.t*1.9));
     const p0=this.p,g=this.grab,damp=1-(p0.drag||1.1)*h,vm=.012/h*.9;
     const solve=(e,l,m,al)=>{const A=al*i2;for(let k=0;k<m;k++){const a=e[2*k]*3,b=e[2*k+1]*3,wa=w[e[2*k]],wb=w[e[2*k+1]];let dx=x[a]-x[b],dy=x[a+1]-x[b+1],dz=x[a+2]-x[b+2];const L=Math.sqrt(dx*dx+dy*dy+dz*dz)+1e-9,s=-(L-l[k])/((wa+wb+A)*L);dx*=s;dy*=s;dz*=s;x[a]+=dx*wa;x[a+1]+=dy*wa;x[a+2]+=dz*wa;x[b]-=dx*wb;x[b+1]-=dy*wb;x[b+2]-=dz*wb}};
     for(let s=0;s<S;s++){
       for(let i=0;i<n;i++){const a=i*3;v[a]+=ax*h;v[a+1]-=9.81*h;v[a+2]+=az*h;let q=Math.hypot(v[a],v[a+1],v[a+2]);q=q>vm?vm/q*damp:damp;for(let c=a;c<a+3;c++){v[c]*=q;o[c]=x[c];x[c]+=v[c]*h}}
+      if(p0.zip&&this.zipAt>0&&this.held)for(const[i,s1,f,z]of this.lap)if(z<this.zipAt){const k=f*Math.min(1,(this.zipAt-z)*6)*(p0.part||9)*h*h;x[i*3]+=s1*k;x[i*3+2]-=k*.25}
       solve(this.e,this.el,this.el.length,p0.sk||2e-9);solve(this.b,this.bl,this.bl.length,p0.bk||6e-6);solve(this.l,this.ll,this.ll.length,0);
       for(const[a0,k]of this.p.chains)for(let i=a0;i<a0+k-1;i++){const a=i*3,b=a+3;let dx=x[a]-x[b],dy=x[a+1]-x[b+1],dz=x[a+2]-x[b+2];const r=Math.hypot(X[a]-X[b],X[a+1]-X[b+1],X[a+2]-X[b+2]),L=Math.hypot(dx,dy,dz)+1e-9,q=-(L-r)/L*.5;dx*=q;dy*=q;dz*=q;x[a]+=dx;x[a+1]+=dy;x[a+2]+=dz;x[b]-=dx;x[b+1]-=dy;x[b+2]-=dz}
       for(const[a0,k,g0]of this.p.chains)if(!g0)for(let i=a0;i<a0+k-2;i++){const a=i*3,b=a+6;let dx=x[a]-x[b],dy=x[a+1]-x[b+1],dz=x[a+2]-x[b+2];const r=Math.hypot(X[a]-X[b],X[a+1]-X[b+1],X[a+2]-X[b+2])*.985,L=Math.hypot(dx,dy,dz)+1e-9;if(L>r)continue;const q=(r-L)/L*.12;dx*=q;dy*=q;dz*=q;x[a]+=dx;x[a+1]+=dy;x[a+2]+=dz;x[b]-=dx;x[b+1]-=dy;x[b+2]-=dz}
+      this.fasten(h);
       if(this.held)for(const i of this.pin)for(let c=0;c<3;c++)x[i*3+c]+=(X[i*3+c]+(c===1?this.lift:0)-x[i*3+c])*.5;
       if(g)for(let k=0;k<g.i.length;k++){const a=g.i[k]*3;for(let c=0;c<3;c++)x[a+c]+=(g.t[c]+g.d[k*3+c]-x[a+c])*.35}
       const pa=this.pa,pd=this.pd;for(let k=0;k<this.np;k++){const a=pa[2*k]*3,b=pa[2*k+1]*3;let dx=x[a]-x[b],dy=x[a+1]-x[b+1],dz=x[a+2]-x[b+2];const L2=dx*dx+dy*dy+dz*dz,r=pd[k];if(L2>=r*r||L2<1e-12)continue;const L=Math.sqrt(L2),q=Math.min((r-L)*.5,.0016)/L;dx*=q;dy*=q;dz*=q;x[a]+=dx;x[a+1]+=dy;x[a+2]+=dz;x[b]-=dx;x[b+1]-=dy;x[b+2]-=dz;
@@ -125,7 +139,7 @@ class Cloth{
   }
   /* The invisible body: a few tapered capsules for hips and legs. Cloth rests on them. */
   form(list){const m=list.length;this.c1=new Float32Array(m*6);this.cR=new Float32Array(m*2);list.forEach((q,k)=>{this.c1.set(q.slice(0,6),k*6);this.cR.set(q.slice(6),k*2)});this.near=new Uint8Array((this.p.ns+this.p.nt)*3)}
-  place(l){const X=this.X,x=this.x;if(l!==undefined)this.lift=l;for(let i=0;i<this.n*3;i++)x[i]=X[i]+(i%3===1?this.lift:0);this.o.set(x);this.v.fill(0);this.ty=this.xp=null;this.tween=0}
+  place(l){if(this.off){this.off.fill(0)}const X=this.X,x=this.x;if(l!==undefined)this.lift=l;for(let i=0;i<this.n*3;i++)x[i]=X[i]+(i%3===1?this.lift:0);this.o.set(x);this.v.fill(0);this.ty=this.xp=null;this.tween=0}
   reach(){const p=this.p,x=this.x,L=this.lift,C=this.c1,N=this.near,m=this.cR.length/2;for(let i=0;i<p.ns+p.nt;i++){let a=9,b=9,c=9,ia=0,ib=0,ic=0;const X=x[i*3],Y=x[i*3+1]-L,Z=x[i*3+2];for(let k=0;k<m;k++){const d=this.cone(C,k,X,Y,Z);if(d<a){c=b;ic=ib;b=a;ib=ia;a=d;ia=k}else if(d<b){c=b;ic=ib;b=d;ib=k}else if(d<c){c=d;ic=k}}N[i*3]=a>.10?255:ia;N[i*3+1]=ib;N[i*3+2]=ic}}
   cone(C,k,X,Y,Z){const o=k*6,ax=C[o],ay=C[o+1],az=C[o+2],bx=C[o+3]-ax,by=C[o+4]-ay,bz=C[o+5]-az,px=X-ax,py=Y-ay,pz=Z-az,L2=bx*bx+by*by+bz*bz,ra=this.cR[k*2],rb=this.cR[k*2+1];let t=L2>1e-10?(px*bx+py*by+pz*bz)/L2:0;
     if(L2>1e-10&&ra!==rb){const L=Math.sqrt(L2),qx=px-bx*t,qy=py-by*t,qz=pz-bz*t,s=(ra-rb)/L;t-=Math.sqrt(qx*qx+qy*qy+qz*qz)*s/Math.sqrt(Math.max(.05,1-s*s))/L}
@@ -134,5 +148,5 @@ class Cloth{
   hang(){this.held=true;this.tween=1;this.grab=null;this.onstate&&this.onstate()}
   pick(ro,rd){ // nearest cage vertex to the pointer ray, front-most first
     let b=-1,bs=1e9;const x=this.x;for(let i=0;i<this.p.ns+this.p.nt;i++){const dx=x[i*3]-ro.x,dy=x[i*3+1]-ro.y,dz=x[i*3+2]-ro.z,t=dx*rd.x+dy*rd.y+dz*rd.z,d=Math.hypot(dx-t*rd.x,dy-t*rd.y,dz-t*rd.z);if(d<.032){const s=t+d*2;if(s<bs){bs=s;b=i}}}return b}
-  take(i,pt){const x=this.x,L=[];for(let j=0;j<this.p.ns+this.p.nt;j++){const d=Math.hypot(x[j*3]-x[i*3],x[j*3+1]-x[i*3+1],x[j*3+2]-x[i*3+2]);if(d<.05)L.push([d,j])}L.sort((a,b)=>a[0]-b[0]);const I=L.map(q=>q[1]),D=[];for(const j of I)D.push(x[j*3]-pt[0],x[j*3+1]-pt[1],x[j*3+2]-pt[2]);this.grab={i:I,d:D,t:pt.slice()}}
+  take(i,pt){const x=this.x,L=[],fl=this.p.flap&&i>=this.p.ns;for(let j=fl?this.p.ns:0;j<this.p.ns+this.p.nt;j++){const d=Math.hypot(x[j*3]-x[i*3],x[j*3+1]-x[i*3+1],x[j*3+2]-x[i*3+2]);if(d<.05)L.push([d,j])}L.sort((a,b)=>a[0]-b[0]);const I=L.map(q=>q[1]),D=[];for(const j of I)D.push(x[j*3]-pt[0],x[j*3+1]-pt[1],x[j*3+2]-pt[2]);this.grab={i:I,d:D,t:pt.slice()}}
 }

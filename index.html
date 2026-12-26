@@ -53,11 +53,11 @@ header a{font-weight:500;font-size:19px;letter-spacing:-.02em;color:inherit;text
 #load{position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;color:var(--mute);pointer-events:none;transition:opacity .4s}
 #load i{display:block;width:180px;height:2px;background:var(--line);margin-inline:auto}#load i::after{content:"";display:block;height:100%;width:var(--p,0%);background:var(--ink)}
 #act{display:grid;gap:10px;padding:8px max(16px,4vw) 12px;max-width:640px;margin-inline:auto}
-#act .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#act button{border:1px solid var(--ink);padding:0 4px}#act button[aria-pressed=true]{background:var(--ink);color:#fff}#act button:disabled{opacity:.35}
+#act .row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}#act button{border:1px solid var(--ink);padding:0 4px}#act button[aria-pressed=true]{background:var(--ink);color:#fff}#act button:disabled{opacity:.35}
 #act p{color:var(--mute);font-size:14px;line-height:1.35;text-align:center;min-height:19px}
-#spinl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;min-height:44px}#spinl span{color:var(--mute)}
-#spin{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:linear-gradient(var(--ink),var(--ink)) center/100% 2px no-repeat;cursor:grab;touch-action:none}
-#spin::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--ink);border:4px solid #fff;box-shadow:0 0 0 1px var(--ink)}#spin::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--ink);border:4px solid #fff;box-shadow:0 0 0 1px var(--ink)}#spin:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#act .sl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;min-height:44px}#act .sl span{min-width:34px;color:var(--mute)}
+#act input{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:linear-gradient(var(--ink),var(--ink)) center/100% 2px no-repeat;cursor:grab;touch-action:none}
+#act input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--ink);border:4px solid #fff;box-shadow:0 0 0 1px var(--ink)}#act input::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--ink);border:4px solid #fff;box-shadow:0 0 0 1px var(--ink)}#act input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 #views{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;justify-content:safe center;border-block:1px solid var(--line)}
 #views button{flex:none;color:var(--mute)}#views button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-underline-offset:6px}
 </style>
@@ -66,8 +66,9 @@ header a{font-weight:500;font-size:19px;letter-spacing:-.02em;color:inherit;text
   <div id="load"><span id="loadt">Loading the 3D model</span><i></i></div>
 </section>
 <div id="act">
-  <label id="spinl"><span>Spin</span><input id="spin" type="range" min="-180" max="180" step="1" value="0" aria-label="Spin the view"></label>
-  <div class="row"><button id="body" type="button" aria-pressed="true">Filled out</button><button id="drop" type="button">Drop</button></div>
+  <label id="spinl" class="sl"><span>Spin</span><input id="spin" type="range" min="-180" max="180" step="1" value="0" aria-label="Spin the view"></label>
+  <label id="zipl" class="sl" hidden><span>Zip</span><input id="zip" type="range" min="0" max="100" step="1" value="0" aria-label="Unzip"></label>
+  <div class="row"><button id="body" type="button" aria-pressed="true">Filled out</button><button id="drop" type="button">Drop</button><button id="velcro" type="button" hidden>Undo velcro</button></div>
   <p id="tip" role="status">Loading.</p>
 </div>
 <nav id="views" aria-label="Jump to a view"></nav>
@@ -197,7 +198,7 @@ vec3 tone(vec3 c,float ex){ // filmic curve close to the Blender renders, output
   c*=ex; c=max(vec3(0.),c-.0016); c=(c*(6.2*c+.5))/(c*(6.2*c+1.7)+.06); c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.86);return mix(c,smoothstep(0.,1.,c),.12);
 }`;
 const uni={on:{value:1},ex:{value:1},loose:{value:0}},meso=tex('t_meso.webp',true);
-const mat=(tile,o={})=>new T.ShaderMaterial({side:T.DoubleSide,defines:{...(tile?{TILE:1}:{}),...(o.soft?{SOFT:1}:{}),...(o.pouch?{POUCH:1}:{}),...(o.metal?{METAL:1}:{}),...(o.hole?{HOLE:1}:{})},
+const mat=(tile,o={})=>new T.ShaderMaterial({side:T.DoubleSide,defines:{...(tile?{TILE:1}:{}),...(o.soft?{SOFT:1}:{}),...(o.pouch?{POUCH:1}:{}),...(o.metal?{METAL:1}:{}),...(o.silver?{SILVER:1}:{}),...(o.hole?{HOLE:1}:{})},
  uniforms:{on:uni.on,ex:uni.ex,loose:uni.loose,lo:o.lo,hi:o.hi,bp:o.bp,bq:o.bq,br:o.br,map:{value:tile||null},meso:{value:meso},fab:{value:o.fab||null},relief:{value:o.relief||0},fleck:{value:o.fleck||0},sheen:{value:o.sheen||0},back:{value:o.back||new T.Color(.4,.4,.4)},rim:{value:o.rim||0},push:{value:o.push||0},thin:{value:o.thin||0}},
  vertexShader:`uniform float push,thin;attribute vec3 nrm;attribute vec3 cOn;attribute vec3 cOff;attribute vec2 st;attribute vec3 bi;attribute vec2 bw;uniform vec3 lo,hi;uniform float on,loose;uniform highp sampler2D bp,bq,br;varying vec3 vC,vN,vV;varying vec2 vS,vM;varying float vA;
  vec3 rot(vec4 q,vec3 v){vec3 t=2.*cross(q.xyz,v);return v+q.w*t+cross(q.xyz,t);}
@@ -219,6 +220,9 @@ const mat=(tile,o={})=>new T.ShaderMaterial({side:T.DoubleSide,defines:{...(tile
   vec3 r=reflect(-v,n);float sh=clamp(dot(vC,vec3(.33))*22.,.25,1.);
   float s=.020+.10*smoothstep(-.2,1.,r.y)+2.3*box(r,normalize(vec3(-.6,.62,.5)),vec3(0,1,0),vec2(.42,.30))+.9*box(r,normalize(vec3(.8,.25,.45)),vec3(0,1,0),vec2(.10,.85))+.5*box(r,normalize(vec3(.1,.95,-.3)),vec3(0,0,1),vec2(.7,.3));
   c=vec3(.33,.345,.37)*s*sh*(.75+.9*pow(1.-max(dot(n,v),0.),4.));
+  #ifdef SILVER
+  c=c*1.5+.05;
+  #endif
  #endif
  #ifdef TILE
   vec2 dx=dFdx(vS),dy=dFdy(vS);float fw=max(length(dx),length(dy))*6.,mi=1.-smoothstep(.035,.11,fw),H=texture2D(map,vS,-.6).r,g=H*2.;
@@ -312,8 +316,8 @@ function build(w,buf){
     if(p.uv>=0)g.setAttribute('st',new T.BufferAttribute(undelta(buf,B+p.uv,n,2,Int16Array),2,false));
     const ix=new Int32Array(buf,B+p.ix,p.i),I=new Uint32Array(p.i);let s=0;for(let i=0;i<p.i;i++){s+=ix[i];I[i]=s}
     g.setIndex(new T.BufferAttribute(I,1));
-    if(p.mat==='photo'){g.setAttribute('ph',new T.BufferAttribute(undelta(buf,B+p.ph,n,2,Uint16Array),2,true));g.setAttribute('pi',new T.BufferAttribute(undelta(buf,B+p.pi,n,2,Uint16Array),2,true));const q=f=>tiles[f]||(tiles[f]=tex(f,false));const m=new T.Mesh(g,photoMat({lo,hi,bp,bq,br,tile:p.tile?tileOf(p.tile,'grey'):null,relief:p.tile?1.6:0,leather:H.kind==='leather'&&p.photo<2,gloss:H.phys.gloss,photo:q(`m/${w}-${p.photo+1}.webp`),inner:q(`m/${w}-1.webp`)}));m.frustumCulled=false;m.userData.g='main';G.add(m);continue}
-    const k=p.mat+(p.name==='strap_pouches'?'~':''),push=p.name==='inner_layer'?.03:p.name==='inner_waist'?.004:p.group==='strap'||p.group==='on'||p.group==='off'?(p.group==='strap'?-.012:-.013):p.name==='shell'||p.name.startsWith('cargo')?0:-.004,mk=k+push;mats[mk]=mats[mk]||mat(p.tile?tileOf(p.tile,w):null,{lo,hi,bp,bq,br,push,thin:p.name==='inner_layer'?.007:0,metal:p.mat==='gunmetal',hole:p.mat==='hole'&&w==='grey',soft:p.tile==='fleece'||p.tile==='rib',pouch:p.name==='strap_pouches',relief:{fleece:2.6,rib:2.6,welt:2.4,waffle:1.6,twill:2.2,tape:2.0}[p.tile]||0,fleck:p.tile==='fleece'?(w==='black'?1.6:1.15):.7,fab:p.tile==='fleece'||p.tile==='rib'?tex2('f_'+(w==='grey'?'grey':/leg|plain/.test(p.mat)&&!/top/.test(p.mat)?'black_leg':'black_top')+'.webp'):null,sheen:w==='black'?.55:.22,rim:p.tile?(w==='black'?.9:.35):0,back:w==='grey'?new T.Color(.62,.56,.48):new T.Color(.36,.36,.38)});
+    if(p.mat==='photo'){g.setAttribute('ph',new T.BufferAttribute(undelta(buf,B+p.ph,n,2,Uint16Array),2,true));g.setAttribute('pi',new T.BufferAttribute(undelta(buf,B+p.pi,n,2,Uint16Array),2,true));const q=f=>tiles[f]||(tiles[f]=tex(f,false));const m=new T.Mesh(g,photoMat({lo,hi,bp,bq,br,tile:p.tile?tileOf(p.tile,'grey'):null,relief:p.tile?1.6:0,leather:H.kind==='leather'&&p.photo<2,gloss:H.phys.gloss,photo:q(`m/${w}-${p.photo+1}.webp`),inner:q(`m/${w}-${p.photo===2?1:H.inner||1}.webp`)}));m.frustumCulled=false;m.userData.g='main';G.add(m);continue}
+    const k=p.mat+(p.name==='strap_pouches'?'~':''),push=p.name==='inner_layer'?.03:p.name==='inner_waist'?.004:p.group==='strap'||p.group==='on'||p.group==='off'?(p.group==='strap'?-.012:-.013):p.name==='shell'||p.name.startsWith('cargo')?0:-.004,mk=k+push;mats[mk]=mats[mk]||mat(p.tile?tileOf(p.tile,w):null,{lo,hi,bp,bq,br,push,thin:p.name==='inner_layer'?.007:0,metal:p.mat==='gunmetal'||p.mat==='silver',silver:p.mat==='silver',hole:p.mat==='hole'&&w==='grey',soft:p.tile==='fleece'||p.tile==='rib',pouch:p.name==='strap_pouches',relief:{fleece:2.6,rib:2.6,welt:2.4,waffle:1.6,twill:2.2,tape:2.0}[p.tile]||0,fleck:p.tile==='fleece'?(w==='black'?1.6:1.15):.7,fab:p.tile==='fleece'||p.tile==='rib'?tex2('f_'+(w==='grey'?'grey':/leg|plain/.test(p.mat)&&!/top/.test(p.mat)?'black_leg':'black_top')+'.webp'):null,sheen:w==='black'?.55:.22,rim:p.tile?(w==='black'?.9:.35):0,back:w==='grey'?new T.Color(.62,.56,.48):new T.Color(.36,.36,.38)});
     const m=new T.Mesh(g,mats[mk]);m.frustumCulled=false;m.userData.g=p.group;G.add(m);
   }
   return G;
@@ -347,25 +351,38 @@ const aim=e=>{const r=cv.getBoundingClientRect();nd.set((e.clientX-r.left)/r.wid
 const over=e=>{if(!sim||sim.tween)return -1;aim(e);return sim.pick(ray.ray.origin,ray.ray.direction)};
 let hand=null;
 // a finger on the cloth grabs it; a finger beside it scrolls the page or spins the view
-cv.addEventListener('touchstart',e=>{if(e.touches.length>1||over(e.touches[0])>=0)e.preventDefault()},{passive:false});
+cv.addEventListener('touchstart',e=>{if(e.touches.length>1||near(e.touches[0],30)||over(e.touches[0])>=0)e.preventDefault()},{passive:false});
 cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  if(!hand&&!P.size&&near(e,30)){zipHand=e.pointerId;spin=false;zipTo(e);cv.style.cursor='grabbing';return}
   if(!hand&&!P.size){const i=over(e);if(i>=0){hand=e.pointerId;spin=false;const x=sim.x;plane.setFromNormalAndCoplanarPoint(cam.getWorldDirection(hit).negate(),new T.Vector3(x[i*3],x[i*3+1],x[i*3+2]));ray.ray.intersectPlane(plane,hit);sim.take(i,[hit.x,hit.y,hit.z]);cv.style.cursor='grabbing';return}}
   P.set(e.pointerId,[e.clientX,e.clientY]);vel=0;pd=0});
 cv.addEventListener('pointermove',e=>{
+  if(zipHand&&e.pointerId===zipHand){zipTo(e);return}
   if(e.pointerId===hand){aim(e);if(sim.grab&&ray.ray.intersectPlane(plane,hit)){const t=sim.grab.t;t[0]=Math.max(-1.1,Math.min(1.1,hit.x));t[1]=Math.max(.02,Math.min(1.6,hit.y));t[2]=Math.max(-1.1,Math.min(1.1,hit.z))}return}
   const o=P.get(e.pointerId);if(!o){if(e.pointerType==='mouse')cv.style.cursor=over(e)>=0?'grab':'ew-resize';return}
   const dx=e.clientX-o[0],dy=e.clientY-o[1];P.set(e.pointerId,[e.clientX,e.clientY]);free();
   if(P.size===1){const k=5.2/Math.min(cv.clientWidth,900)/Math.sqrt(C.z);G.y-=dx*k;vel=-dx*k;if(e.pointerType==='mouse')G.p=Math.max(-.12,Math.min(1.1,G.p+dy*k*.6))}
   else{const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoom(d/pd);pd=d}dirty=3});
-const up=e=>{if(e.pointerId===hand){hand=null;if(sim&&sim.grab){const i=sim.grab.i[0]*3,x=sim.x,X=sim.X;sim.grab=null;/* waistband lifted back to where it hung: hook it on */if(!sim.held&&X[i+1]>.86*sim.top&&x[i+1]>.9*sim.top){sim.body=S.full;sim.hang();state()}}cv.style.cursor=''}P.delete(e.pointerId);pd=0};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+const up=e=>{if(zipHand&&e.pointerId===zipHand){zipHand=false;cv.style.cursor='';return}if(e.pointerId===hand){hand=null;if(sim&&sim.grab){if(sim.off)setTimeout(state,0);const i=sim.grab.i[0]*3,x=sim.x,X=sim.X;sim.grab=null;/* waistband lifted back to where it hung: hook it on */if(!sim.held&&X[i+1]>.86*sim.top&&x[i+1]>.9*sim.top){sim.body=S.full;sim.hang();state()}}cv.style.cursor=''}P.delete(e.pointerId);pd=0};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 S.full=true;const fitZ=()=>cur===PANTS||!sim?1:Math.min(1.36/(sim.top*1.32),1.02/(sim.span[0]*1.18)),lift=()=>sim?sim.base:.2,home=()=>cur===PANTS||!sim?[.53+lift(),1]:[sim.top*.5+lift(),fitZ()];
 function state(){if(!sim)return;const h=sim.held;if(!h){spin=false;if(S.view){S.view='';paintViews();G.z=Math.min(G.z,fitZ());G.p=Math.max(G.p,.22)}}
-  $('drop').textContent=h?'Drop':'Pick up';$('body').setAttribute('aria-pressed',sim.body||!h&&S.full);$('body').disabled=!h;
-  $('tip').textContent=h?`Drag the cloth to pull it, drag beside it to spin. Pull hard to tug ${MANY.test(cur)?'them':'it'} off.`:MANY.test(cur)?'Pick them up. Lift the waistband high to hang them.':'Pick it up. Lift it high by the shoulders to hang it.';dirty=3}
+  $('drop').textContent=h?'Drop':'Pick up';$('body').setAttribute('aria-pressed',sim.body||!h&&S.full);$('body').disabled=!h;$('zipl').hidden=!sim.p.zip;$('velcro').hidden=!sim.off;$('velcro').textContent=sim.stuck()?'Undo velcro':'Close velcro';
+  $('tip').textContent=h?sim.p.zip?'Drag the zip down, or peel the straps off. Pull hard to tug it off.':`Drag the cloth to pull it, drag beside it to spin. Pull hard to tug ${MANY.test(cur)?'them':'it'} off.`:MANY.test(cur)?'Pick them up. Lift the waistband high to hang them.':'Pick it up. Lift it high by the shoulders to hang it.';dirty=3}
 $('drop').onclick=()=>{if(!sim)return;if(sim.held)sim.drop();else{sim.body=S.full;sim.hang();G.p=.05;[G.h,G.z]=home()}state()};
 $('body').onclick=()=>{if(!sim||!sim.held)return;S.full=!sim.body;if(S.full){sim.body=true;sim.hang()}else sim.body=false;state()};
 $('spin').addEventListener('input',e=>{free();vel=0;const y=-e.target.value*Math.PI/180,t=Math.PI*2;G.y=C.y=y+Math.round((C.y-y)/t)*t;dirty=3});
 const spinSet=()=>{const e=$('spin');if(document.activeElement===e&&e.matches(':active'))return;let d=Math.round(-C.y*180/Math.PI);d=((d+180)%360+360)%360-180;if(+e.value!==d)e.value=d};
+/* zip pull: a small metal slider that rides the zip */
+const pullM=new T.ShaderMaterial({uniforms:{ex:uni.ex},vertexShader:`varying vec3 vN,vV;void main(){vec4 p=modelMatrix*vec4(position,1.);vN=normalize(mat3(modelMatrix)*normal);vV=cameraPosition-p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
+ fragmentShader:`varying vec3 vN,vV;void main(){vec3 n=normalize(vN),v=normalize(vV),r=reflect(-v,n);float s=.10+.35*smoothstep(-.3,1.,r.y)+.9*smoothstep(.55,.85,dot(r,normalize(vec3(-.6,.55,.55))))+.35*smoothstep(.7,.95,dot(r,normalize(vec3(.8,.2,.5))))+.25*pow(1.-max(dot(n,v),0.),3.);gl_FragColor=vec4(pow(vec3(.62,.63,.65)*s,vec3(.4545)),1.);}`});
+const pull=new T.Group(),tab=new T.Group();{const b=(w,h,d,x,y,z,p,q=0)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),pullM);m.position.set(x,y,z);m.rotation.x=q;p.add(m)};b(.0105,.0105,.0030,0,0,.0040,pull);b(.0070,.0060,.0022,0,-.0078,.0036,pull);b(.0032,.0100,.0026,0,0,.0066,pull);
+ const ring=new T.Mesh(new T.TorusGeometry(.0036,.0009,8,20),pullM);ring.position.set(0,-.0035,.0004);tab.add(ring);b(.0078,.0135,.0016,0,-.0140,0,tab);b(.0092,.0040,.0026,0,-.0215,0,tab);tab.position.set(0,-.001,.0082);pull.add(tab)}
+pull.visible=false;scene.add(pull);const PX=new T.Vector3(),PY=new T.Vector3(),PZ=new T.Vector3(),PM=new T.Matrix4();let swing=0;
+const ride=()=>{const on=!!(sim&&sim.p.zip);pull.visible=on;if(!on)return;const q=sim.pull();PY.set(-q.d[0],-q.d[1],-q.d[2]).normalize();PZ.set(...q.n).normalize();PX.crossVectors(PY,PZ).normalize();PZ.crossVectors(PX,PY);PM.makeBasis(PX,PY,PZ);pull.quaternion.setFromRotationMatrix(PM);pull.position.set(...q.at);swing+=((zipHand?.55:.10)-swing)*.2;tab.rotation.x=-swing;const e=$('zip');if(!zipHand&&document.activeElement!==e)e.value=Math.round(sim.zipTo*100)};
+let zipHand=false;const near=(e,r)=>{if(!pull.visible)return false;hit.copy(pull.position).project(cam);const b=cv.getBoundingClientRect(),x=(hit.x+1)/2*b.width+b.left,y=(1-hit.y)/2*b.height+b.top;return hit.z<1&&PZ.dot(PX.copy(cam.position).sub(pull.position))>0&&Math.hypot(e.clientX-x,e.clientY-y)<r};
+const zipTo=e=>{const b=cv.getBoundingClientRect(),Z=sim.p.zip;let m=1e9,s=0;Z.forEach(([i,j],k)=>{hit.set((sim.tp[i*4]+sim.tp[j*4])/2,(sim.tp[i*4+1]+sim.tp[j*4+1])/2,(sim.tp[i*4+2]+sim.tp[j*4+2])/2).project(cam);const d=Math.abs(e.clientY-((1-hit.y)/2*b.height+b.top));if(d<m){m=d;s=sim.zs[k]}});sim.zipTo=s;$('zip').value=Math.round(s*100)};
+$('zip').addEventListener('input',e=>{if(sim)sim.zipTo=e.target.value/100});
+$('velcro').onclick=()=>{if(!sim)return;const s=sim.stuck();if(s)sim.velTo=1;else{sim.vel=Math.max(sim.vel,.98);sim.velTo=0}state()};
 const zoom=f=>{G.z=Math.max(.7*fitZ(),Math.min(5*fitZ(),G.z*f));dirty=3};
 cv.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();free();zoom(Math.exp(-e.deltaY*.01))},{passive:false});
 cv.addEventListener('dblclick',()=>{free();G.z=fitZ()*(G.z>1.4*fitZ()?1:2.2);dirty=3});
@@ -386,7 +403,7 @@ function frame(t){requestAnimationFrame(frame);if(hold)return;const dt=Math.min(
   const k=1-Math.exp(-dt*9);let mv=0;for(const q in C){const d=G[q]-C[q];mv+=Math.abs(d);C[q]+=d*k}
   if(mv>1e-4)dirty=2;if(dirty<=0)return;dirty--;
   draw()}
-function draw(){const tn=Math.tan(cam.fov*Math.PI/360),d=Math.max(1.36/2/tn,1.02/2/tn/cam.aspect)/C.z,cp=Math.cos(C.p);
+function draw(){ride();const tn=Math.tan(cam.fov*Math.PI/360),d=Math.max(1.36/2/tn,1.02/2/tn/cam.aspect)/C.z,cp=Math.cos(C.p);
   cam.position.set(C.x+Math.sin(C.y)*cp*d,C.h+Math.sin(C.p)*d,C.k+Math.cos(C.y)*cp*d);cam.lookAt(C.x,C.h,C.k);cam.updateMatrixWorld();if(sim)shadow();R.render(scene,cam)}
 requestAnimationFrame(frame);
 seg('wash',[['black','Black wash'],['grey','Grey heather']],show);
