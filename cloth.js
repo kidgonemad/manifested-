@@ -29,7 +29,7 @@ class Cloth{
   frames(x,R){this.normals(x);const N=this.N,ns=this.p.ns+this.p.nt;
     for(let i=0;i<ns;i++){const a=i*3,r=this.ref[i]*3;let nx=N[a],ny=N[a+1],nz=N[a+2],l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;let tx=x[r]-x[a],ty=x[r+1]-x[a+1],tz=x[r+2]-x[a+2],d=tx*nx+ty*ny+tz*nz;tx-=d*nx;ty-=d*ny;tz-=d*nz;l=Math.hypot(tx,ty,tz)||1;tx/=l;ty/=l;tz/=l;
       const k=i*9;R[k]=tx;R[k+1]=ty;R[k+2]=tz;R[k+3]=nx;R[k+4]=ny;R[k+5]=nz;R[k+6]=ty*nz-tz*ny;R[k+7]=tz*nx-tx*nz;R[k+8]=tx*ny-ty*nx}}
-  skin(){const p=this.p,ns=p.ns+p.nt,q=this.q,X=this.X,T=this.tie,xs=this.x,x=this.xd||(this.xd=new Float32Array(p.n*3));x.set(xs);if(this.ty)for(let k=0;k<T.length;k++){const a=T[k][0]*3;x[a]=this.ty[k*3];x[a+1]=this.ty[k*3+1];x[a+2]=this.ty[k*3+2]}this.frames(x,this.R1);const A=this.R0,B=this.R1;
+  skin(){const p=this.p,ns=p.ns+p.nt,q=this.q,X=this.X,T=this.tie,xs=this.x,x=this.xd||(this.xd=new Float32Array(p.n*3));x.set(xs);if(this.ty)for(let k=0;k<T.length;k++){const a=T[k][0]*3;x[a]=this.ty[k*3];x[a+1]=this.ty[k*3+1];x[a+2]=this.ty[k*3+2]}if(p.ds){const e=this.ev===undefined?1:this.ev;this.ev=e+((this.held?1:0)-e)*.12;if(this.ev>.02)this.even(x,p.ds,this.ev)}this.frames(x,this.R1);const A=this.R0,B=this.R1;
     for(let i=0;i<ns;i++){const k=i*9;/* M = B^T A as columns: rotates rest into now */
       const m=(r,c)=>B[k+r]*A[k+c]+B[k+3+r]*A[k+3+c]+B[k+6+r]*A[k+6+c],m0=m(0,0),m4=m(1,1),m8=m(2,2),t=m0+m4+m8;let a,b,c,w;
       if(t>0){const s=.5/Math.sqrt(t+1);w=.25/s;a=(m(2,1)-m(1,2))*s;b=(m(0,2)-m(2,0))*s;c=(m(1,0)-m(0,1))*s}
@@ -49,10 +49,18 @@ class Cloth{
       for(const j of js){const dx=X[i*3]-X[j*3],dy=X[i*3+1]-X[j*3+1],dz=X[i*3+2]-X[j*3+2],tx=2*(b*dz-c*dy),ty=2*(c*dx-a*dz),tz=2*(a*dy-b*dx);px+=x[j*3]+dx+w*tx+b*tz-c*ty;py+=x[j*3+1]+dy+w*ty+c*tx-a*tz;pz+=x[j*3+2]+dz+w*tz+a*ty-b*tx}
       const n=js.length;P[i*4]=px/n;P[i*4+1]=py/n;P[i*4+2]=pz/n});
     for(let i=0;i<p.n;i++){P[i*4]=x[i*3];P[i*4+1]=x[i*3+1];P[i*4+2]=x[i*3+2]}this.tq.set(q)}
+  /* How much the cloth is squeezed or stretched, and which way: a small tensor per cage point in the rest pose. The shader folds the fabric by it. */
+  squeeze(){const x=this.xd,X=this.X,e=this.e,N=(this.p.ns+this.p.nt),m=this.el.length,T=this.tt||(this.tt=new Float32Array(this.W*this.Hh*8)),A=this.sa||(this.sa=new Float32Array(N*7)),off=this.W*this.Hh*4;A.fill(0);
+    for(let k=0;k<m;k++){const i=e[2*k],j=e[2*k+1];if(i>=N||j>=N)continue;const a=i*3,b=j*3;let dx=X[a]-X[b],dy=X[a+1]-X[b+1],dz=X[a+2]-X[b+2];const L=Math.sqrt(dx*dx+dy*dy+dz*dz);if(L<1e-5)continue;const ux=x[a]-x[b],uy=x[a+1]-x[b+1],uz=x[a+2]-x[b+2];let c=1-Math.sqrt(ux*ux+uy*uy+uz*uz)/L;c=c>.5?.5:c<-.4?-.4:c;dx/=L;dy/=L;dz/=L;
+      for(const q of[i*7,j*7]){A[q]+=c*dx*dx;A[q+1]+=c*dy*dy;A[q+2]+=c*dz*dz;A[q+3]+=c*dx*dy;A[q+4]+=c*dx*dz;A[q+5]+=c*dy*dz;A[q+6]++}}
+    let mx=0;for(let i=0;i<N;i++){const q=i*7,f=2/(A[q+6]||1),a=i*4,b=off+a;const g=(t,v)=>{T[t]+=(v*f-T[t])*.3;const z=T[t]<0?-T[t]:T[t];if(z>mx)mx=z};g(a,A[q]);g(a+1,A[q+1]);g(a+2,A[q+2]);g(b,A[q+3]);g(b+1,A[q+4]);g(b+2,A[q+5])}
+    this.live=mx<.02?0:1}
+  even(x,m,f){ // draw the movement a little smoother than the points move, so no zigzag shows between them (cords and straps keep their own place)
+    const X=this.X,n=this.p.ns,A=this.adj,D=this.dd||(this.dd=new Float32Array(n*3)),s=.55*f;for(let r=0;r<m;r++){for(let i=0;i<n;i++){let a=0,b=0,c=0,k=0;for(let g=i*12;g<i*12+12;g++){const j=A[g];if(j<0)break;if(j>=n)continue;const q=j*3;a+=x[q]-X[q];b+=x[q+1]-X[q+1];c+=x[q+2]-X[q+2];k++}const q=i*3;if(k<3){D[q]=x[q];D[q+1]=x[q+1];D[q+2]=x[q+2];continue}D[q]=(1-s)*x[q]+s*(X[q]+a/k);D[q+1]=(1-s)*x[q+1]+s*(X[q+1]+b/k);D[q+2]=(1-s)*x[q+2]+s*(X[q+2]+c/k)}x.set(D)}}
   ease(){ // laces only: slow drift passes, shaking does not
     const x=this.x,T=this.tie,V=this.td,Y=this.ty||(this.ty=Float32Array.from({length:T.length*3},(_,k)=>x[T[k/3|0][0]*3+k%3]));
     for(let k=0;k<T.length;k++){const a=T[k][0]*3,b=k*3;let d=0;for(let c=0;c<3;c++){Y[b+c]+=V[b+c];d+=(x[a+c]-Y[b+c])**2}d=Math.sqrt(d);const f=T[k][1]<2?1:Math.min(1,.10+d/.012);for(let c=0;c<3;c++)Y[b+c]+=(x[a+c]-Y[b+c])*f}}
-  pairs(){const x=this.x,X=this.X,n=this.n,c=.040,H=this.head,M=H.length-1,nx=this.next,R=.031;H.fill(-1);let np=0;const max=this.pd.length,nn=this.p.ns+this.p.nt;
+  pairs(){const x=this.x,X=this.X,n=this.n,c=.040,H=this.head,M=H.length-1,nx=this.next,R=this.p.rad||.031;H.fill(-1);let np=0;const max=this.pd.length,nn=this.p.ns+this.p.nt;
     const h=(a,b,d)=>((a*73856093)^(b*19349663)^(d*83492791))&M;
     for(let i=0;i<nn;i++){const a=Math.floor(x[i*3]/c),b=Math.floor(x[i*3+1]/c),d=Math.floor(x[i*3+2]/c);
       for(let u=-1;u<2;u++)for(let s=-1;s<2;s++)for(let t=-1;t<2;t++){let j=H[h(a+u,b+s,d+t)];while(j>=0){const dx=x[i*3]-x[j*3],dy=x[i*3+1]-x[j*3+1],dz=x[i*3+2]-x[j*3+2];if(dx*dx+dy*dy+dz*dz<c*c&&np<max){const ex=X[i*3]-X[j*3],ey=X[i*3+1]-X[j*3+1],ez=X[i*3+2]-X[j*3+2],r=Math.min(R,.92*Math.sqrt(ex*ex+ey*ey+ez*ez));let near=r<=.004;if(r<R&&!near)for(let q=i*12;q<i*12+12;q++){const m=this.adj[q];if(m<0)break;if(m===j){near=true;break}}if(!near){this.pa[np*2]=i;this.pa[np*2+1]=j;this.pd[np++]=r}}j=nx[j]}}
@@ -121,10 +129,11 @@ class Cloth{
     // once it has landed it goes to sleep: it eases to a full stop, and wakes the moment anything touches it
     const busy=this.zipAt!==this.zipTo||this.off&&this.vel!==this.velTo;if(!lie||busy)this.rest=0;const nap=lie&&this.rest>.9?Math.max(0,1-(this.rest-.9)/1.3):1;if(lie&&nap===0&&this.rest>2.3)return;const was=lie&&nap<1?(this.x0||(this.x0=new Float32Array(n*3))):null;if(was)was.set(x);
     const solve=(e,l,m,al)=>{const A=al*i2;for(let k=0;k<m;k++){const a=e[2*k]*3,b=e[2*k+1]*3,wa=w[e[2*k]],wb=w[e[2*k+1]];let dx=x[a]-x[b],dy=x[a+1]-x[b+1],dz=x[a+2]-x[b+2];const L=Math.sqrt(dx*dx+dy*dy+dz*dz)+1e-9,s=-(L-l[k])/((wa+wb+A)*L);dx*=s;dy*=s;dz*=s;x[a]+=dx*wa;x[a+1]+=dy*wa;x[a+2]+=dz*wa;x[b]-=dx*wb;x[b+1]-=dy*wb;x[b+2]-=dz*wb}};
+    {const t=this.held?1:p0.limp||1,q=this.limp||1;this.limp=q+(t-q)*Math.min(1,dt*(this.held?6:3))}
     for(let s=0;s<S;s++){
       for(let i=0;i<n;i++){const a=i*3;v[a]+=ax*h;v[a+1]-=9.81*h;v[a+2]+=az*h;let q=Math.hypot(v[a],v[a+1],v[a+2]);q=q>vm?vm/q*damp:lie&&q<.3?damp*.955:damp;for(let c=a;c<a+3;c++){v[c]*=q;o[c]=x[c];x[c]+=v[c]*h}}
       if(p0.zip&&this.zipAt>0&&this.held)for(const[i,s1,f,z]of this.lap)if(z<this.zipAt){const k=f*Math.min(1,(this.zipAt-z)*6)*(p0.part||9)*h*h;x[i*3]+=s1*k;x[i*3+2]-=k*.25}
-      solve(this.e,this.el,this.el.length,p0.sk||2e-9);solve(this.b,this.bl,this.bl.length,p0.bk||6e-6);solve(this.l,this.ll,this.ll.length,0);
+      solve(this.e,this.el,this.el.length,p0.sk||2e-9);solve(this.b,this.bl,this.bl.length,(p0.bk||6e-6)*this.limp);solve(this.l,this.ll,this.ll.length,0);
       for(const[a0,k]of this.p.chains)for(let i=a0;i<a0+k-1;i++){const a=i*3,b=a+3;let dx=x[a]-x[b],dy=x[a+1]-x[b+1],dz=x[a+2]-x[b+2];const r=Math.hypot(X[a]-X[b],X[a+1]-X[b+1],X[a+2]-X[b+2]),L=Math.hypot(dx,dy,dz)+1e-9,q=-(L-r)/L*.5;dx*=q;dy*=q;dz*=q;x[a]+=dx;x[a+1]+=dy;x[a+2]+=dz;x[b]-=dx;x[b+1]-=dy;x[b+2]-=dz}
       for(const[a0,k,g0]of this.p.chains)if(!g0)for(let i=a0;i<a0+k-2;i++){const a=i*3,b=a+6;let dx=x[a]-x[b],dy=x[a+1]-x[b+1],dz=x[a+2]-x[b+2];const r=Math.hypot(X[a]-X[b],X[a+1]-X[b+1],X[a+2]-X[b+2])*.985,L=Math.hypot(dx,dy,dz)+1e-9;if(L>r)continue;const q=(r-L)/L*.12;dx*=q;dy*=q;dz*=q;x[a]+=dx;x[a+1]+=dy;x[a+2]+=dz;x[b]-=dx;x[b+1]-=dy;x[b+2]-=dz}
       this.fasten(h);
