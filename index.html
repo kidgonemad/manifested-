@@ -23,7 +23,7 @@ header div{display:flex;align-items:center;gap:4px;margin-right:-14px}#tobuy{bac
 #live{position:relative;margin-top:calc(var(--bar)*-1);height:calc(var(--len,1)*100svh + 100svh)}
 #stage{position:sticky;top:0;height:100svh;min-height:480px;overflow:hidden;background:var(--bg);transition:background .5s}#stage.concrete{background:#dededb}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;outline-offset:-3px}
-#ph{position:absolute;left:50%;top:54%;width:min(92vw,62svh);aspect-ratio:4/5;object-fit:contain;translate:-50% -50%;transition:opacity .5s;pointer-events:none}#stage.concrete #ph{display:none}
+#ph{position:absolute;left:50%;top:54%;width:min(92vw,62svh);aspect-ratio:4/5;object-fit:contain;translate:-50% -50%;transition:opacity .5s;pointer-events:none;mix-blend-mode:multiply}#stage.concrete #ph{display:none}
 .nm{position:absolute;inset:calc(var(--bar) + 1.2svh) 0 auto;text-align:center;white-space:nowrap;font-size:64px;line-height:.86;letter-spacing:-.055em;will-change:transform,opacity;pointer-events:none}.nm span{display:block}
 .cap{position:absolute;inset:auto 0 0;padding:120px var(--pad) calc(34px + env(safe-area-inset-bottom));text-align:center;opacity:0;pointer-events:none;will-change:transform,opacity;background:linear-gradient(transparent,rgb(255 255 255/.86) 46%,#fff 78%)}
 .concrete .cap{background:linear-gradient(transparent,rgb(222 222 219/.86) 46%,#dededb 78%)}
@@ -164,7 +164,7 @@ let onWash=()=>{};document.querySelectorAll('[data-wash]').forEach(b=>b.onclick=
    hangs every detailed vertex on three cage points. One canvas draws every piece. */
 const T=window.THREE;let R=null;try{R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'high-performance'})}catch(e){}
 const ph=$('ph');let phId='';const photo=id=>{if(phId!==id){phId=id;ph.src=`shop/${id}-1.jpg`}};
-if(!R){cv.hidden=true;act.remove();const go=()=>{requestAnimationFrame(go);U=scrub();caps(U);const i=cur?0:Math.round(rackAt(U));photo(cur||PIECES[i].id);ph.style.transform=cur?'':`translateX(${((i-rackAt(U))*vw).toFixed(1)}px)`};requestAnimationFrame(go)}
+if(!R){cv.hidden=true;act.hidden=true;const go=()=>{requestAnimationFrame(go);U=scrub();caps(U);const i=cur?0:Math.round(rackAt(U));photo(cur||PIECES[i].id);ph.style.transform=cur?'':`translateX(${((i-rackAt(U))*vw).toFixed(1)}px)`};requestAnimationFrame(go)}
 else{
 let ratio=Math.min(devicePixelRatio||1,2.5);R.setPixelRatio(ratio);R.toneMapping=T.NoToneMapping;R.outputColorSpace=T.LinearSRGBColorSpace;R.autoClear=false;
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(20,1,.1,30),tl=new T.TextureLoader();let dirty=3;
