@@ -1,0 +1,56 @@
+--- a/nedo/energy/kernels.py
++++ b/nedo/energy/kernels.py
+@@ -50,7 +50,7 @@
+ 
+ 
+ @wp.func
+-def bending(x0: wp.vec3, x1: wp.vec3, x2: wp.vec3, x3: wp.vec3, weight: float,
++def bending(x0: wp.vec3, x1: wp.vec3, x2: wp.vec3, x3: wp.vec3, weight: float, kink: float,
+             compute_values: bool, compute_gradients: bool):
+     a, b, c, d = x2 - x0, x3 - x0, x3 - x1, x2 - x1
+     first, second, edge = wp.cross(a, b), wp.cross(c, d), x3 - x2
+@@ -62,7 +62,7 @@
+         n1, n2, tangent = first / al, second / bl, edge / el
+         cross = wp.cross(n1, n2)
+         cosine, sine = wp.dot(n1, n2), wp.dot(tangent, cross)
+-        angle = wp.atan2(sine, cosine)
++        angle = wp.atan2(sine, cosine) - kink
+         if compute_values:
+             value = 0.5 * weight * angle * angle
+         if compute_gradients:
+@@ -167,7 +167,7 @@
+     compute_gradients: bool,
+ ):
+     i, j, k, l = hinges[h, 0], hinges[h, 1], hinges[h, 2], hinges[h, 3]
+-    value, gi, gj, gk, gl = bending(x[i], x[j], x[k], x[l], weight[h], True, compute_gradients)
++    value, gi, gj, gk, gl = bending(x[i], x[j], x[k], x[l], weight[h], weight[h + hinges.shape[0]], True, compute_gradients)
+     values[_BENDING, h] = value
+     if compute_gradients:
+         wp.atomic_add(gradients, _BENDING, i, gi)
+@@ -352,7 +352,7 @@
+     hidx = idx - nf
+     if hidx < hinges.shape[0]:
+         h0, h1, h2, h3 = hinges[hidx, 0], hinges[hidx, 1], hinges[hidx, 2], hinges[hidx, 3]
+-        _, gi, gj, gk, gl = bending(x[h0], x[h1], x[h2], x[h3], bending_weight[hidx], False, True)
++        _, gi, gj, gk, gl = bending(x[h0], x[h1], x[h2], x[h3], bending_weight[hidx], bending_weight[hidx + hinges.shape[0]], False, True)
+         wp.atomic_add(gradient, h0, gi)
+         wp.atomic_add(gradient, h1, gj)
+         wp.atomic_add(gradient, h2, gk)
+@@ -959,7 +959,7 @@
+         wp.atomic_add(t.summed_gradient, k, g2)
+     if index < t.hinges.shape[0]:
+         h0, h1, h2, h3 = t.hinges[index, 0], t.hinges[index, 1], t.hinges[index, 2], t.hinges[index, 3]
+-        _, gi, gj, gk, gl = bending(t.x[h0], t.x[h1], t.x[h2], t.x[h3], t.bending_weight[index], False, True)
++        _, gi, gj, gk, gl = bending(t.x[h0], t.x[h1], t.x[h2], t.x[h3], t.bending_weight[index], t.bending_weight[index + t.hinges.shape[0]], False, True)
+         wp.atomic_add(t.summed_gradient, h0, gi)
+         wp.atomic_add(t.summed_gradient, h1, gj)
+         wp.atomic_add(t.summed_gradient, h2, gk)
+@@ -1003,7 +1003,7 @@
+         wp.atomic_add(t.summed_gradient, k, g2)
+     if index < t.hinges.shape[0]:
+         h0, h1, h2, h3 = t.hinges[index, 0], t.hinges[index, 1], t.hinges[index, 2], t.hinges[index, 3]
+-        value, gi, gj, gk, gl = bending(t.x[h0], t.x[h1], t.x[h2], t.x[h3], t.bending_weight[index], True, True)
++        value, gi, gj, gk, gl = bending(t.x[h0], t.x[h1], t.x[h2], t.x[h3], t.bending_weight[index], t.bending_weight[index + t.hinges.shape[0]], True, True)
+         e_sum += value
+         wp.atomic_add(t.summed_gradient, h0, gi)
+         wp.atomic_add(t.summed_gradient, h1, gj)

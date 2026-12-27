@@ -1,0 +1,13 @@
+/* Takes the still pictures of the Crop Tee that show before the live 3D has loaded: v5.2/st/leather-tee-0..3.webp
+   node tools/v5.2/stills.js [folder]      needs Playwright; run tools/v5.2/build.js afterwards */
+const http=require('http'),fs=require('fs'),path=require('path');let pw;try{pw=require('playwright')}catch(e){console.error('needs Playwright');process.exit(1)}
+const ROOT=path.resolve(__dirname,'../..'),OUT=path.resolve(process.argv[2]||ROOT+'/v5.2/st'),W='leather-tee',MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.wasm':'application/wasm'};
+const srv=http.createServer((q,r)=>{let f=path.normalize(ROOT+decodeURIComponent(q.url.split('?')[0]));if(f.endsWith('/'))f+='index.html';if(!f.startsWith(ROOT)||!fs.existsSync(f)){r.writeHead(404);r.end();return}r.writeHead(200,{'content-type':MIME[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});
+// height on the piece, turn, tilt, zoom: framed like v5.1's stills
+const SHOTS=[[380,547,[.50,-.14,.05,1.22]],[372,560,[.80,.27,.32,2.5]],[372,560,[.52,0,.05,2.2]],[372,560,[.58,3.2,.05,1.45]]];
+srv.listen(0,async()=>{const b=await pw.chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});fs.mkdirSync(OUT,{recursive:true});let bad=0;
+ for(const[i,[w,h,P]]of SHOTS.entries()){const p=await(await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:2})).newPage();p.on('pageerror',e=>{bad++;console.error(e.message)});if(process.env.THREE_JS)await p.route('**/cdn.jsdelivr.net/**',r=>r.fulfill({path:process.env.THREE_JS,contentType:'text/javascript'}));
+  await p.goto(`http://127.0.0.1:${srv.address().port}/v5.2/#${W}`);await p.waitForFunction(()=>{try{return(0,eval)('E').ok&&!!(0,eval)('E').sim}catch(e){return false}},null,{timeout:30000,polling:200});
+  const u=await p.evaluate(([P,W,w,h])=>{const E=(0,eval)('E'),m=E.sim;E.hold=true;Object.assign(E.st.el.style,{position:'fixed',inset:'auto',left:0,top:0,width:w+'px',height:h+'px',minHeight:0,maxHeight:'none'});E.size();for(let i=0;i<150;i++)m.step(1/60);for(let i=0;i<30;i++)m.push();Object.assign(E.C,{x:0,k:0,ox:0,oy:0,y:P[1],p:P[2],h:m.lift+(m.top||.456)*P[0],z:P[3]});E.pass(W,E.C);const c=document.createElement('canvas');c.width=w*2;c.height=h*2;c.getContext('2d').drawImage(E.cv,0,0,c.width,c.height);return[c.toDataURL('image/webp',.88),E.cv.width,E.cv.height]},[P,W,w,h]);
+  fs.writeFileSync(`${OUT}/${W}-${i}.webp`,Buffer.from(u[0].split(',')[1],'base64'));console.log(W+'-'+i,u.slice(1).join(' '));await p.context().close()}
+ await b.close();srv.close();if(bad)process.exit(1)});

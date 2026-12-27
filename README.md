@@ -23,6 +23,23 @@ Names, prices and sizes are placeholders, and the bag doesn't check out.
 
 Pattern drafted with [GarmentCode](https://github.com/maria-korosteleva/GarmentCode), built and lit in Blender, shown with [three.js](https://threejs.org).
 
+## v5.2
+
+`v5.2/` is its own page (`/v5.2/`): v5.1 with one garment changed, the Crop Tee. Its creases used to be part of the photo on the cloth, so they sat in the same place whatever you did. Now the photo only gives seams, hems and grain, and the folds are real shapes that come and go with the movement.
+
+The folds were calculated beforehand with [NeDO](https://github.com/zhojyu/nedo) (Neural Deformable Optimizer, Apache 2.0): the tee as a sheet of 28,806 points, close to the cut size of its flat panels, in 32 positions (worn, hanging empty, pulled in many places, lying on the floor), with lasting kinks where the floor bent it hard. On the page `cloth.js` still moves the cloth, exactly as in v5.1. Every patch of leather then compares its stretch and bend with those positions and takes the folds that fit. After a pull or a drop some of the crease stays and fades, the way leather does.
+
+| File | What it is |
+| --- | --- |
+| `v5.2/folds.js` | Picks and draws the folds, and the light on the leather |
+| `v5.2/leather-tee-folds.bin` | The calculated folds (gzip) |
+| `v5.2/m/`, `v5.2/st/` | Seams and grain without the painted creases, and the pictures shown before the 3D has loaded |
+| `v5.2/engine.js`, `v5.2/ui.js`, `v5.2/index.html` | Built from v5.1's files, don't edit |
+
+The scripts that calculated the folds are in `tools/v5.2/nedo/`; `bake.sh` there runs all steps.
+
+Everything else is read from v5.1's own files. After a change to v5.1's `engine.js`, `ui.js` or `index.html`, or to a file in `v5.2/`, run `node tools/v5.2/build.js`. `node tools/v5.2/test.js` opens every piece and pulls and drops the tee. If the tee itself gets a new model, the folds have to be calculated again.
+
 ## v6
 
 `v6/` is its own page (`/v6/`): the pixelvault.fit design, whose code is used with the owners' permission, in grey, with all eight pieces. It keeps its own copies of the models, textures and cloth code, and gets new ones from the live page by itself (see below). Nothing in v5.1 changes with it.
