@@ -26,7 +26,8 @@ const PIECES=[
  {t:'Zip it open.',b:'Metal teeth, neck to hem.',a:[.52,-.10,.05,1.35],e:[.50,.16,.05,1.25],zip:[0,1],vel:[1,1],len:1.2,r:1},
  {v:'Shoulders',t:'Structured shoulders.',b:'Panels that stand out past the sleeve.',a:[.70,-.62,.12,2.35],e:[.70,-.28,.14,2.2],zip:[0,0],vel:[1,.6],len:.6},
  {v:'Hood',t:'Waffle‑lined hood.',a:[.88,.02,.08,2.3],e:[.88,-.30,.05,2.2],zip:[.22,.30],vel:[.4,0],len:.6,r:1},
- {t:'Panelled back.',a:[.52,-3.0,.05,1.25],e:[.52,-3.5,.05,1.2],len:.6},
+ {v:'Hood down',t:'Drop the hood.',b:'Fleece outside, waffle inside.',a:[.80,-1.9,.14,1.85],e:[.78,-2.75,.12,1.75],hood:[0,1],len:1},
+ {t:'Panelled back.',a:[.52,-3.0,.05,1.25],e:[.52,-3.5,.05,1.2],hood:[1,1],len:.6},
  {t:'Let it drop.',b:'Heavy fleece lands heavy.',a:[.42,-6.1,.34,1.05],drop:1,len:.9,r:1},
  {t:'Your turn.',a:[.5,-6.38,.05,.98],play:1,len:.35}]},
 
