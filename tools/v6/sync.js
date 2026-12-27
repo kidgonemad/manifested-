@@ -3,15 +3,17 @@
    2. rebuilds v6/live.js from engine.js (live.py)
    3. opens v6 in a browser, loads all pieces, fetches textures that are new and measures the models that changed
    4. writes v6/models.js (sizes, file sizes, cloth numbers, versions) and stamps the versions in v6/index.html
-   Names, prices, photos and texts are not touched: those are yours, in v6/pieces.js. --measure measures every piece again. */
+   Names, prices, photos and texts are not touched: those are yours, in v6/pieces.js. --measure measures every piece again.
+   Files listed in keep.json stay as they are in v6, whatever the live page does. Take one off the list and the next run brings the live one. */
 const fs=require('fs'),path=require('path'),crypto=require('crypto'),{execFileSync}=require('child_process'),{ROOT,serve,inside,open}=require('./browser.js');
 const V=ROOT+'/v6/',STATE=__dirname+'/state.json',read=f=>fs.readFileSync(f,'utf8'),sha=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0,12);
 const stop=m=>{console.error('STOPPED: '+m);process.exit(1)},all=process.argv.includes('--measure');
 // what may come from the live page: models, textures, and the two files that move the cloth and the cuff
 const OURS=/^(m\/[\w-]+\.(webp|bin)|[\w-]+\.(webp|bin)|cloth\.js|ring\.js)$/,list=d=>[...fs.readdirSync(d),...fs.readdirSync(d+'/m').map(f=>'m/'+f)].filter(f=>OURS.test(f)).sort();
+const keep=JSON.parse(read(__dirname+'/keep.json')).files;
 const seen=fs.existsSync(STATE)?JSON.parse(read(STATE)):{},now={},news=[];
 const take=f=>{fs.copyFileSync(ROOT+'/'+f,V+f);now[f]=sha(ROOT+'/'+f);news.push(f)};
-for(const f of list(V)){if(!fs.existsSync(ROOT+'/'+f)){if(seen[f])now[f]=seen[f];continue}now[f]=sha(ROOT+'/'+f);if(now[f]!==seen[f])take(f)}
+for(const f of list(V)){if(keep.includes(f)){now[f]='kept';if(fs.existsSync(ROOT+'/'+f)&&sha(ROOT+'/'+f)!==sha(V+f))console.log(`KEPT: ${f} in v6 stays as it is, the live page has a different one (tools/v6/keep.json).`);continue}if(!fs.existsSync(ROOT+'/'+f)){if(seen[f])now[f]=seen[f];continue}now[f]=sha(ROOT+'/'+f);if(now[f]!==seen[f])take(f)}
 for(const f of['engine.js','story.js'])now[f]=sha(ROOT+'/'+f);
 const story=new Function(read(ROOT+'/story.js')+';return{PIECES,FABRIC}')(),shop=new Function(read(V+'pieces.js')+';return PIECES')();
 const old=new Function(read(V+'models.js')+';return{SITS,BYTES}')(),SITS=old.SITS,bin=w=>/^(black|grey)$/.test(w)?w+'.bin':'m/'+w+'.bin',known=new Set(shop.map(p=>p.ph[0][0].replace(/-\d+$/,'')));
