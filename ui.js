@@ -29,9 +29,9 @@ const PAGE=p=>`<section class="hero" ${tone(p.id)}><div class="tx"><h1>${title(p
 /* ---------- scroll timeline: a chapter holds for its len, then travels for GAP ---------- */
 const GAP=.8;
 const near=(v,c,end)=>{const q=v.slice();if(!c.drop)q[3]*=v[3]>1.6?(end?1.12:1.62):(end?1.04:1.30);return q};
-const plan=p=>{let u=0;const ch=chapters(p).map((c,i,a)=>{const q={...c,u0:u,u1:u+=(c.len||.6),a:near(c.a,c,0),e:near(c.e||c.a,c,1),z:c.zip||[0,0],h:c.hood||[0,0],v:c.vel||[0,0],l:c.roll||[.5,.5],s:c.strap===0?0:1};if(i<a.length-1)u+=GAP;return q});return{ch,total:u}};
+const plan=p=>{let u=0;const ch=chapters(p).map((c,i,a)=>{const q={...c,u0:u,u1:u+=(c.len||.6),a:near(c.a,c,0),e:near(c.e||c.a,c,1),z:c.zip||[0,0],f:c.flap||[0,0],h:c.hood||[0,0],v:c.vel||[0,0],l:c.roll||[.5,.5],s:c.strap===0?0:1};if(i<a.length-1)u+=GAP;return q});return{ch,total:u}};
 function at(u){const C=TL.ch;let k=0;while(k<C.length-1&&u>C[k].u1+GAP*.999)k++;const c=C[k],n=C[Math.min(k+1,C.length-1)],s=clamp((u-c.u0)/(c.u1-c.u0)),r=u>c.u1?ease((u-c.u1)/GAP):0,e=c.e||c.a,P=c.a.map((v,i)=>mix(mix(v,e[i],s),n.a[i],r)),q=f=>mix(mix(c[f][0],c[f][1],s),n[f][0],r),lead=r<.5?c:n;
-  return{k,s,r,P,zip:q('z'),hood:q('h'),vel:q('v'),roll:q('l'),strap:lead.s,drop:!!lead.drop,tug:c.tug&&!r?{q:c.tug,f:Math.sin(Math.PI*s)}:null,side:mix(!c.t||c.drop?0:c.r?-1:1,n.play||n.drop?0:n.r?-1:1,r),dr:mix(c.drop?1:0,n.drop?1:0,r),end:mix(c.play?1:0,n.play?1:0,r)}}
+  return{k,s,r,P,zip:q('z'),flap:q('f'),hood:q('h'),vel:q('v'),roll:q('l'),strap:lead.s,drop:!!lead.drop,tug:c.tug&&!r?{q:c.tug,f:Math.sin(Math.PI*s)}:null,side:mix(!c.t||c.drop?0:c.r?-1:1,n.play||n.drop?0:n.r?-1:1,r),dr:mix(c.drop?1:0,n.drop?1:0,r),end:mix(c.play?1:0,n.play?1:0,r)}}
 
 /* ---------- how each kind of stage moves ---------- */
 const through=e=>{const r=e.getBoundingClientRect();return(r.top+r.height/2-vh()/2)/vh()};   // -1 above, 0 centred, 1 below
@@ -69,9 +69,10 @@ const MANY=/pants|shorts|leggings/;
 function acts(){const box=el('.acts'),s=E.sim;if(!box)return;if(!s){box.innerHTML=box._h='';return}const h=s.held,B=(t,a,p,d)=>`<button type="button" data-act="${a}"${p===undefined?'':` aria-pressed="${!!p}"`}${d?' disabled':''}>${t}</button>`,it=MANY.test(cur)?'them':'it';let o='';
   if(s.hw)o+=B(s.hoodTo>.5||s.again?'Hood up':'Hood down','hood');
   if(s.p.zip)o+=B(s.zipTo>.5?'Zip up':'Unzip','zip');if(s.off)o+=B(s.stuck()?'Undo straps':'Close straps','velcro');if(s.roll)o+=B('Left sleeve up','sleeve:0',s.rollTo[0]>.72)+B('Right sleeve up','sleeve:1',s.rollTo[1]>.72);
+  if(s.fl)o+=B(s.flTo.every(v=>v>.5)?'Close pockets':'Open pockets','pockets');
   if(cur===PANTS)o+=B(S.strap?'Belt off':'Belt on','strap')+B(S.wash==='black'?'Show Ash':'Show Black','wash');if(!s.p.rigid)o+=B('Filled out','fill',!!s.body||!h&&S.full,!h);o+=B('Concrete','floor',E.ground())+B(h?'Drop '+it:'Pick '+it+' up','drop');
   if(box._h!==o){box._h=o;box.innerHTML=o}
-  const tip=el('.tip');if(tip)tip.textContent=h?s.p.rigid?'Drag it to swing it.':s.p.zip?'Drag the zip, peel a strap, or pull the cloth.':s.roll?'Drag a cuff up the arm, or pull the cloth.':'Drag the cloth to pull it. Drag beside it to turn.':`Lift ${it} high to hang ${it} back.`;
+  const tip=el('.tip');if(tip)tip.textContent=h?s.p.rigid?'Drag it to swing it.':s.fl?'Tap any pocket to open it. Drag the cloth to pull it.':s.p.zip?'Drag the zip, peel a strap, or pull the cloth.':s.roll?'Drag a cuff up the arm, or pull the cloth.':'Drag the cloth to pull it. Drag beside it to turn.':`Lift ${it} high to hang ${it} back.`;
   if(E.st)E.st.el.classList.toggle('concrete',E.ground())}
 E.on('state',acts);
 function shelf(){const p=by(cur),ash=cur===PANTS&&S.wash==='grey';if(!p||!$('buy'))return;$('bname').textContent=title(p)+(cur===PANTS?ash?' ‘Ash’ V2':' ‘Washed Black’':'');$('specs').innerHTML=(p.specs.black?p.specs[S.wash]:p.specs).map(a=>`<li>${a}</li>`).join('');$('add').disabled=ash||!p.price;$('add').textContent=ash?'Sold out':p.price?'Add to bag':'Not on sale yet';all('.opts [data-wash]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.wash===S.wash))}

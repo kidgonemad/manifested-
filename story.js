@@ -102,7 +102,7 @@ const PIECES=[
 const FABRIC={
  black:{gsm:640,bend:1.6},grey:{gsm:640,bend:1.6},
  'waffle-long-sleeve':{gsm:520,knit:110,bend:.8},
- 'strapped-hoodie':{gsm:420,knit:1400,bend:1.6},'strapped-hoodie-short':{gsm:420,knit:1400,bend:1.6},
- 'leather-tee':{gsm:330,knit:700,bend:2.2},'leather-leggings':{gsm:300,knit:95,bend:1.3},
+ 'strapped-hoodie':{gsm:420,knit:1400,bend:1.6,soft:6},'strapped-hoodie-short':{gsm:420,knit:1400,bend:1.6,soft:6},
+ 'leather-tee':{gsm:330,knit:700,bend:2.2,soft:6},'leather-leggings':{gsm:300,knit:95,bend:1.3},
  'camo-shorts':{gsm:500,knit:2500,bend:.35},
 };
