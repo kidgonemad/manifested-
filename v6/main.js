@@ -217,12 +217,14 @@ function show(h){const[p,i]=route(h);if(p===view&&i===item)return;const same=p==
   if(same){if(mode==='shop'&&p==='shop')pages.shop.route(i);else if(mode==='cloth'&&p==='cloth'&&i>=0){snd.woosh();take(i)}return}
   document.body.dataset.page='';snd.woosh();busy=busy.then(()=>curtain(0,.7,inOut)).then(()=>{swap();return curtain(1,1.1,outQ)})}
 let moved=false; // a page opened from its link keeps the browser's own focus
-function swap(){const v=view;document.body.dataset.page=v;$('play').inert=v!=='cloth';$('modes').inert=v!=='playground'&&v!=='cloth';paintModes();cv.setAttribute('aria-label',LABEL[v]);if(v===mode)return;
+function swap(){const v=view;document.body.dataset.page=v;$('play').inert=v!=='cloth';$('modes').inert=v!=='playground'&&v!=='cloth';paintModes();cv.setAttribute('aria-label',LABEL[v]);if(v===mode)return;write();
   if(pages[mode])pages[mode].leave();if(mode==='cloth'){rtPlay.setSize(4,4);live.let_();actsH=tipFor='';$('acts').replaceChildren();$('worn').replaceChildren()}
   mode=v;u.drag=null;lv.mix=0;lv.w=null;fxs.edge=fxs.tier=fxs.bend=0;cursor(0);
   hud(true);if(v==='cloth')take(item>=0?item:focusP);
   else if(v==='shop')pages.shop.enter(item);else if(v==='playground')pages.playground.enter();else u.cur=u.tgt=Math.round(u.cur)+mod(-focusP-Math.round(u.cur),N);
   dpr=maxDpr;cut=null;sharp=false;slow=0;setSize();if(moved)cv.focus({preventScroll:true});moved=true}
+// a new page: the small logo writes itself again, facing you, then goes on turning
+const write=()=>{const m=$('mark');m.classList.remove('write');m.style.animation='none';void m.offsetWidth;m.style.animation='';m.classList.add('write')};
 // where you are: the dot in the header, the pill in the playground bar
 const paintModes=()=>{for(const[b,on]of[['toshop',view==='shop'],['toplay',view==='playground'||view==='cloth']])$(b).setAttribute('aria-current',on?'page':'false');const k=view==='cloth'?2:gridOn?1:0;$('modes').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===k))};
 let gridOn=false;$('modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.v;if(k==='cloth'){go('cloth');return}gridOn=k==='grid';pages.playground.grid(gridOn?1:0);snd.click();if(view==='cloth')go('playground');paintModes()};
@@ -256,7 +258,8 @@ setSize();addEventListener('resize',setSize);
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();$('load').classList.remove('gone');fail('The 3D view stopped. Reload the page.')});
 {const first=PIECES.map(p=>pic(p.ph[0][0]));let n=0;for(const o of first)o.p.then(()=>{load.p=Math.min(.98,++n/N)});
 Promise.all([...first.map(o=>o.p),document.fonts.load('150px DotGothic16').catch(()=>{})]).then(async()=>{if(!first.some(o=>o.ok))throw Error('no photos');pages=PAGES(ctx);load.p=1;cSize();const f=location.hash.slice(1);requestAnimationFrame(t=>{last=t;frame(t)});
-  await new Promise(r=>setTimeout(r,still?0:350));clearInterval(lj);load.done=true;$('loadt').textContent='['+NAME+']';$('loadn').textContent='100%';$('load').classList.add('gone');ready=true;hud(true);for(const p of PIECES)for(const q of p.ph)pic(q[0]);
+  // the logo gets to finish writing itself, also when everything was there at once
+  const pen=still?null:document.querySelector('#load b+b').getAnimations()[0];await new Promise(r=>setTimeout(r,still?0:Math.max(350,pen?1300-(pen.currentTime||0):0)));clearInterval(lj);load.done=true;$('loadt').textContent='['+NAME+']';$('loadn').textContent='100%';$('load').classList.add('gone');ready=true;hud(true);for(const p of PIECES)for(const q of p.ph)pic(q[0]);
   if(!still){intro=true;u.cur=4;u.tgt=0;if(!touch)u.speed=u.ls=1}
   if(route(f)[0]!=='home'){u.cur=u.tgt=0;u.speed=u.ls=0;intro=false;[view,item]=route(f);snapView();curtain(1,1.8,outQ)}else curtain(1,2,outQ);
 }).catch(e=>{console.error(e);fail('The photos didn\'t load. Check the connection and reload.')})}
