@@ -22,7 +22,7 @@ document.querySelectorAll('[data-s]').forEach(b=>{const t=b.textContent;b.setAtt
 const snd=(()=>{let ac=null,out=null,hum=null,on=false,lastDrag=0;
   const tone=(f0,f1,d,g,type='square')=>{if(!on)return;const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);a.gain.setValueAtTime(g,t);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a).connect(out);o.start(t);o.stop(t+d)};
   const air=(d,g,f0,f1)=>{if(!on)return;const n=ac.sampleRate*d|0,b=ac.createBuffer(1,n,ac.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/n);const s=ac.createBufferSource(),f=ac.createBiquadFilter(),a=ac.createGain();s.buffer=b;f.type='bandpass';f.Q.value=.8;f.frequency.setValueAtTime(f0,ac.currentTime);f.frequency.exponentialRampToValueAtTime(f1,ac.currentTime+d);a.gain.value=g;s.connect(f).connect(a).connect(out);s.start()};
-  return{click:()=>tone(1500,700,.05,.05),drag:()=>{const n=performance.now();if(n-lastDrag<120)return;lastDrag=n;tone(260,180,.03,.03)},woosh:()=>air(.9,.35,300,1800),drop:()=>{air(.3,.5,500,90);tone(90,45,.28,.22,'sine')},
+  return{click:()=>tone(1500,700,.05,.05),drag:()=>{const n=performance.now();if(n-lastDrag<120)return;lastDrag=n;tone(260,180,.03,.03)},woosh:()=>air(.9,.35,300,1800),drop:()=>{air(.3,.5,500,90);tone(90,45,.28,.22,'sine')},step:k=>{air(.09,.34*k,900,240);tone(84,48,.12,.16*k,'sine')},
     toggle(){on=!on;try{if(on&&!ac){ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createGain();out.connect(ac.destination);hum=ac.createGain();hum.gain.value=0;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=220;for(const q of[55,55.4,82.6]){const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=q;o.connect(f);o.start()}f.connect(hum).connect(out)}
       if(ac){ac.resume();hum.gain.setTargetAtTime(on?.05:0,ac.currentTime,.3)}}catch(e){on=false}return on}}})();
 $('sound').onclick=()=>{const on=snd.toggle();$('sound').setAttribute('aria-pressed',on);$('sound').textContent=on?'SOUND ON':'SOUND';snd.click()};
@@ -95,7 +95,7 @@ const wear=(U,p)=>{U.uMap.value=pic(PIECES[p].ph[0][0]).t;U.uFit.value.copy(FIT[
 
 /* ---------- the live 3D that takes over from a photo ---------- */
 const lv={w:null,mix:0,yaw:0,ask:null,since:0};
-live=LIVE(R,cv,still,()=>!u.drag&&!(pages&&pages.busy())&&fxs.edge<.1,{ready:()=>{hud(true);if(pages)pages.shop.say()},state:()=>playState()});
+live=LIVE(R,cv,still,()=>!u.drag&&!(pages&&pages.busy())&&fxs.edge<.1,{ready:()=>{hud(true);if(pages)pages.shop.say()},state:()=>playState(),step:k=>snd.step(k)});
 const shotOf=(p,yaw,up,mesh)=>{const q=PIECES[p],b=live.box(q.w),h=q.id==='thorn-cuff'?FIT[p].w*.88*(b[3]-b[2])/(b[1]-b[0]):FIT[p].h;live.shot(q.w,mesh?rtMesh:rtP,{y:yaw,p:up,h,mesh})};
 // p is the piece in front, on: it is standing still and may come alive
 function liven(p,dt,on,{yaw=0,up=TILT(PIECES[p]),mesh=false}={}){const w=PIECES[p].w,now=performance.now();
@@ -143,23 +143,26 @@ function slide(dt){
 const focus_=p=>{if(p===focusP)return;focusP=p;hud(true)};
 
 /* ---------- one piece, full size, in your hands ---------- */
-let clothP=0,from='playground';const stage={z:1,wk:1,room:1,oy:0};
+let clothP=0,from='playground';const stage={z:1,wk:1,room:1,oy:0,ox:0};
 const mPhoto=fx(SH.photoF,{uMap:V(blank),uFit:{value:new T.Vector4(0,0,1,1)}},{transparent:true,premultipliedAlpha:true});
 // keep the piece clear of the header and of the buttons
-const roomy=()=>{const top=52,low=H-$('play').getBoundingClientRect().top+10,hd=1.36*1.08,wd=1.02*H/W;stage.room=Math.max(hd,wd)/Math.max(hd*H/Math.max(H-top-low,120),wd);stage.oy=(low-top)/2/H;
-  const[f,w,h]=PIECES[clothP].ph[0],k=Math.min((H-top-low)*.9/h,W*.8/w);mPhoto.uniforms.uMap.value=pic(f).t;mPhoto.uniforms.uFit.value.set(.5-w*k/2/W,(low+(H-top-low-h*k)/2)/H,w*k/W,h*k/H)};
-const take=p=>{clothP=p;focus_(p);const q=PIECES[p],P0=[.5,-.35,TILT(q),.98];Object.assign(stage,{z:q.z,wk:q.wk});live.hold(q.w,Object.assign(stage,{pose:()=>({P:P0,oy:stage.oy})}));live.want(q.w);$('pname').textContent=TITLE(q);playState();roomy()};
+const roomy=()=>{const d=$('dock').getBoundingClientRect(),side=H<=520,top=$('name').getBoundingClientRect().bottom+2,low=side?16:H-d.top+8,wide=side?W-d.width-32:W,hd=1.36*1.08,wd=1.02*H/wide;stage.room=Math.max(hd,1.02*H/W)/Math.max(hd*H/Math.max(H-top-low,120),wd);stage.oy=(low-top)/2/H;stage.ox=(wide-W)/2/W;
+  const[f,w,h]=PIECES[clothP].ph[0],k=Math.min((H-top-low)*.9/h,wide*.8/w);mPhoto.uniforms.uMap.value=pic(f).t;mPhoto.uniforms.uFit.value.set((wide-w*k)/2/W,(low+(H-top-low-h*k)/2)/H,w*k/W,h*k/H)};
+const take=p=>{clothP=p;focus_(p);const q=PIECES[p],P0=[.5,-.35,TILT(q),.98];Object.assign(stage,{z:q.z,wk:q.wk});live.hold(q.w,Object.assign(stage,{pose:()=>({P:P0,oy:stage.oy,ox:stage.ox})}));live.want(q.w);$('pname').textContent=TITLE(q);tipFor='';playState();roomy()};
 let tipT=0;
-function playFrame(dt){pass(mGround,rtScene);if(live.tick(dt,rtPlay,W,H))pass(mPlay,rtScene);else{pass(mPhoto,rtScene);if(performance.now()-tipT>200){tipT=performance.now();const w=PIECES[clothP].w;$('tip').textContent=(live.lost[w]||0)>0&&!live.prog[w]?'The 3D file didn\'t load. Check the connection and reload.':`Loading 3D ${Math.round((live.prog[w]||0)*100)}%`}}}
-let actsH='',wasHeld=true;
-function playState(){if(mode!=='cloth'&&view!=='cloth')return;const s=live.sim,q=PIECES[clothP],box=$('acts');if(!s){if(actsH){actsH='';box.replaceChildren()}wasHeld=true;return}
-  const h=s.held,A=[],b=(t,f,v,on,off)=>A.push([t,f,v,on,off]),it=THEM(q);if(wasHeld&&!h)snd.drop();wasHeld=h;
-  if(s.hw)b(s.hoodTo>.5||s.again?'Hood up':'Hood down','hood');if(s.p.zip)b(s.zipTo>.5?'Zip up':'Unzip','zip');if(s.off)b(s.stuck()?'Undo straps':'Close straps','velcro');
-  if(s.roll){b('Left sleeve up','sleeve',0,s.rollTo[0]>.72);b('Right sleeve up','sleeve',1,s.rollTo[1]>.72)}if(q.id.startsWith('strap-pocket'))b(live.strapOn?'Belt off':'Belt on','strap');
-  if(!s.p.rigid)b('Filled out','fill',undefined,!!s.body,!h);b('Concrete','floor',undefined,live.ground());b(h?'Drop '+it:'Pick '+it+' up','drop');
-  const key=JSON.stringify(A);if(key!==actsH){actsH=key;const old=document.activeElement&&box.contains(document.activeElement)?[...box.children].indexOf(document.activeElement):-1;
-    box.replaceChildren(...A.map(([t,f,v,on,off])=>{const e=document.createElement('button');e.type='button';e.textContent=t;e.dataset.act=f;if(on!==undefined)e.setAttribute('aria-pressed',on);e.disabled=!!off;e.onclick=()=>{snd.click();live.act[f](v)};return e}));if(old>=0&&box.children[old])box.children[old].focus();if(mode==='cloth')roomy()}
-  $('tip').textContent=h?s.p.rigid?'Drag it to swing it.':s.p.zip?'Drag the zip, peel a strap, or pull the cloth.':s.roll?'Drag a cuff up the arm, or pull the cloth.':'Drag the cloth to pull it. Drag beside it to turn.':`Lift ${it} high to hang ${it} back.`}
+function playFrame(dt){pass(mGround,rtScene);if(live.tick(dt,rtPlay,W,H))pass(mPlay,rtScene);else{pass(mPhoto,rtScene);if(performance.now()-tipT>200){tipT=performance.now();const w=PIECES[clothP].w;$('tip').className='';$('tip').textContent=(live.lost[w]||0)>0&&!live.prog[w]?'The 3D file didn\'t load. Check the connection and reload.':`Loading 3D ${Math.round((live.prog[w]||0)*100)}%`}}}
+// switches for the piece itself: [name, on, what it does]. One bar for how it is shown: empty on its rail, filled out, or worn on the concrete
+let actsH='',tipFor='',tipOff=0;
+function playState(){if(mode!=='cloth'&&view!=='cloth')return;const s=live.sim,q=PIECES[clothP],box=$('acts'),bar=$('worn');if(!s){if(actsH){actsH='';box.replaceChildren();bar.replaceChildren()}return}
+  const A=[],b=(t,on,f,v)=>A.push([t,on,f,v]);
+  if(s.hw)b('Hood up',!(s.hoodTo>.5||s.again),'hood');if(s.p.zip)b('Zipped',s.zipTo<=.5,'zip');if(s.off)b('Strapped',s.stuck(),'velcro');
+  if(s.roll){b('Left sleeve up',s.rollTo[0]>.72,'sleeve',0);b('Right sleeve up',s.rollTo[1]>.72,'sleeve',1)}if(q.id.startsWith('strap-pocket'))b('Belt on',live.strapOn,'strap');
+  const B=s.p.rigid?[['Hanging',1],['Concrete',2]]:[['Hanging',0],['Filled out',1],['Concrete',2]],key=q.id+A.map(a=>a[0]),btn=(t,f)=>{const e=document.createElement('button');e.type='button';e.textContent=t;e.onclick=()=>{snd.click();f()};return e};
+  if(key!==actsH){actsH=key;box.replaceChildren(...A.map(([t,,f,v])=>{const e=btn(t,()=>live.act[f](v));e.dataset.act=f;e.setAttribute('role','switch');return e}));
+    bar.replaceChildren(document.createElement('i'),...B.map(([t,v])=>{const e=btn(t,()=>live.act.wear(v));e.dataset.worn=v;return e}));bar.style.setProperty('--n',B.length);if(mode==='cloth')roomy()}
+  A.forEach((a,i)=>box.children[i].setAttribute('aria-checked',!!a[1]));B.forEach((a,i)=>{const on=a[1]===live.worn;bar.children[i+1].setAttribute('aria-pressed',on);if(on)bar.style.setProperty('--at',i)});
+  const tip=live.worn===2?'Drag to turn. Pull the cloth.':s.p.rigid?'Drag it to swing it.':s.p.zip?'Drag the zip, a strap or the cloth.':s.roll?'Drag a cuff up, or pull the cloth.':'Pull the cloth. Drag beside to turn.';
+  if(tip!==tipFor){tipFor=tip;const e=$('tip');e.textContent=tip;e.className='';clearTimeout(tipOff);tipOff=setTimeout(()=>e.className='off',7000)}}
 const nextPiece=d=>go('cloth-'+PIECES[mod(clothP+d,N)].id,true);$('pprev').onclick=()=>nextPiece(-1);$('pnext').onclick=()=>nextPiece(1);
 
 /* ---------- pointer ---------- */
@@ -201,11 +204,11 @@ function show(h){const[p,i]=route(h);if(p===view&&i===item)return;const same=p==
   document.body.dataset.page='';snd.woosh();busy=busy.then(()=>curtain(0,.7,inOut)).then(()=>{swap();return curtain(1,1.1,outQ)})}
 let moved=false; // a page opened from its link keeps the browser's own focus
 function swap(){const v=view;document.body.dataset.page=v;$('play').inert=v!=='cloth';$('modes').inert=v!=='playground'&&v!=='cloth';paintModes();cv.setAttribute('aria-label',LABEL[v]);if(v===mode)return;
-  if(pages[mode])pages[mode].leave();if(mode==='cloth'){rtPlay.setSize(4,4);live.let_();actsH='';$('acts').replaceChildren()}
+  if(pages[mode])pages[mode].leave();if(mode==='cloth'){rtPlay.setSize(4,4);live.let_();actsH=tipFor='';$('acts').replaceChildren();$('worn').replaceChildren()}
   mode=v;u.drag=null;lv.mix=0;lv.w=null;fxs.edge=fxs.tier=fxs.bend=0;cursor(0);
   hud(true);if(v==='cloth')take(item>=0?item:focusP);
   else if(v==='shop')pages.shop.enter(item);else if(v==='playground')pages.playground.enter();else u.cur=u.tgt=Math.round(u.cur)+mod(-focusP-Math.round(u.cur),N);
-  setSize();if(moved)cv.focus({preventScroll:true});moved=true}
+  dpr=maxDpr;cut=null;sharp=false;slow=0;setSize();if(moved)cv.focus({preventScroll:true});moved=true}
 const paintModes=()=>{const k=view==='cloth'?2:gridOn?1:0;$('modes').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===k))};
 let gridOn=false;$('modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.v;if(k==='cloth'){go('cloth');return}gridOn=k==='grid';pages.playground.grid(gridOn?1:0);snd.click();if(view==='cloth')go('playground');paintModes()};
 addEventListener('hashchange',()=>{if(ready)show(location.hash.slice(1)||'home')});
@@ -214,10 +217,10 @@ $('tocontact').onclick=()=>{snd.click();$('contact').showModal()};$('cx').onclic
 $('logo').onclick=()=>{if(!ready)return;dithT=dithT?0:.85;if(dithT&&!still){wild=performance.now()+600;snd.woosh()}$('logo').setAttribute('aria-pressed',!!dithT)};
 
 /* ---------- frame ---------- */
-let last=0,tick=0,slow=0,rest=0;
+let last=0,tick=0,slow=0,rest=0,mean=.016,cut=null,sharp=false;
 function frame(t){requestAnimationFrame(frame);const raw=(t-last)/1000,dt=clamp(raw,.001,.05);last=t;if(!pages||ready&&document.querySelector('dialog.page[open]'))return;draw(dt,t/1000);
-  // drop the resolution a notch if the phone can't keep up, never below 1
-  if(ready&&raw<.25&&dpr>1&&!document.hidden){if(rest>0)rest-=raw;else{slow=raw>1/45?slow+raw:Math.max(0,slow-raw*.5);if(slow>1.5){slow=0;rest=1;if(quick)quick=false;else{dpr=Math.max(1,dpr-.25);setSize()}}}}}
+  // when the phone can't keep up, try fewer pixels. If that doesn't help, the wait is somewhere else (a phone saving battery never draws more than 30 a second): back to sharp
+  if(ready&&raw<.25&&!document.hidden&&!sharp){mean+=(raw-mean)*.06;if(rest>0)rest-=raw;else if(cut){if(mean>cut*.85)dpr=maxDpr;sharp=true;cut=null;setSize()}else{slow=raw>1/45?slow+raw:Math.max(0,slow-raw*.5);if(slow>1.5){slow=0;rest=1.6;if(quick)quick=false;else if(maxDpr>1.5){cut=mean;dpr=1.5;setSize()}else sharp=true}}}}
 function draw(dt,now){
   tick++;dith+=(dithT-dith)*(1-Math.exp(-dt*5));if(dith<.004&&!dithT)dith=0;
   mGround.uniforms.uFlat.value=dith/.85;let out=rtScene;

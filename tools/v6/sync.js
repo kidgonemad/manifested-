@@ -14,12 +14,12 @@ const keep=JSON.parse(read(__dirname+'/keep.json')).files;
 const seen=fs.existsSync(STATE)?JSON.parse(read(STATE)):{},now={},news=[];
 const take=f=>{fs.copyFileSync(ROOT+'/'+f,V+f);now[f]=sha(ROOT+'/'+f);news.push(f)};
 for(const f of list(V)){if(keep.includes(f)){now[f]='kept';if(fs.existsSync(ROOT+'/'+f)&&sha(ROOT+'/'+f)!==sha(V+f))console.log(`KEPT: ${f} in v6 stays as it is, the live page has a different one (tools/v6/keep.json).`);continue}if(!fs.existsSync(ROOT+'/'+f)){if(seen[f])now[f]=seen[f];continue}now[f]=sha(ROOT+'/'+f);if(now[f]!==seen[f])take(f)}
-for(const f of['engine.js','story.js'])now[f]=sha(ROOT+'/'+f);
+for(const f of['engine.js','story.js'])now[f]=sha(ROOT+'/'+f);now['tools/v6/live.py']=sha(__dirname+'/live.py');const engine=now['engine.js']!==seen['engine.js']||now['tools/v6/live.py']!==seen['tools/v6/live.py'];
 const story=new Function(read(ROOT+'/story.js')+';return{PIECES,FABRIC}')(),shop=new Function(read(V+'pieces.js')+';return PIECES')();
 const old=new Function(read(V+'models.js')+';return{SITS,BYTES}')(),SITS=old.SITS,bin=w=>/^(black|grey)$/.test(w)?w+'.bin':'m/'+w+'.bin',known=new Set(shop.map(p=>p.ph[0][0].replace(/-\d+$/,'')));
 for(const p of story.PIECES)if(!known.has(p.id))console.log(`NOTE: the live page has a piece v6 doesn't show yet: ${p.id}. It needs cut-out photos in v6/p/ and an entry in v6/pieces.js.`);
 for(const p of shop)if(!fs.existsSync(ROOT+'/'+bin(p.w)))console.log(`NOTE: ${p.id} is no longer on the live page. v6 keeps the model it has.`);
-if(now['engine.js']!==seen['engine.js']||all)try{execFileSync('python3',[__dirname+'/live.py',ROOT+'/engine.js',V+'live.js'],{stdio:'pipe'})}catch(e){stop(String(e.stderr||e.message).trim())}
+if(engine||all)try{execFileSync('python3',[__dirname+'/live.py',ROOT+'/engine.js',V+'live.js'],{stdio:'pipe'})}catch(e){stop(String(e.stderr||e.message).trim())}
 
 const J=o=>JSON.stringify(o).replace(/"(\w+)":/g,'$1:'),put=(f,s)=>{if(!fs.existsSync(f)||read(f)!==s)fs.writeFileSync(f,s)};
 function write(){const FV={},BYTES={};for(const f of list(V))if(!f.endsWith('.js'))FV[f]=sha(V+f).slice(0,7);for(const p of shop)BYTES[p.w]=fs.statSync(V+bin(p.w)).size;
@@ -36,7 +36,7 @@ const FV=${J(FV)},vf=f=>FV[f]?f+'?'+FV[f]:f;
  put(V+'index.html',read(V+'index.html').replace(/<script src="([\w-]+\.js)(\?\w+)?">/g,(m,f)=>`<script src="${f}?${sha(V+f).slice(0,7)}">`))}
 
 (async()=>{write();
- const work=all||news.length||now['engine.js']!==seen['engine.js']||now['story.js']!==seen['story.js'];
+ const work=all||news.length||engine||now['story.js']!==seen['story.js'];
  if(!work){put(STATE,JSON.stringify(now,Object.keys(now).sort(),1)+'\n');console.log('Nothing new on the live page.');return}
  const lost=[],srv=await serve(u=>{const f=inside(u);if(f)return f;const n=u.replace(/^\/v6\//,'');if(OURS.test(n)&&fs.existsSync(ROOT+'/'+n)){take(n);return V+n}lost.push(u);return null}),{b,p,errs}=await open({viewport:{width:390,height:600}});
  await p.goto('http://localhost:'+srv.address().port+'/v6/index.html#shop');await p.waitForFunction(()=>window.__m&&__m.ready,null,{timeout:60000});

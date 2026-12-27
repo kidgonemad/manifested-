@@ -77,9 +77,14 @@ footer p{flex:1;letter-spacing:.06em}footer p i{color:var(--red);font-style:norm
 [data-page=playground] #title{visibility:visible}#title.off{opacity:0}
 
 /* live cloth bar */
-#play{position:fixed;z-index:11;left:0;right:0;bottom:22px;display:grid;justify-items:center;gap:8px;padding-inline:16px;pointer-events:none;visibility:hidden;opacity:0;transition:opacity .4s,visibility 0s .4s;text-align:center}
-[data-page=cloth] #play{visibility:visible;opacity:1;transition:opacity .4s}#play div{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;pointer-events:auto}#pname{font-weight:400;padding:0 8px;letter-spacing:.04em}
-#play button{border:1px dashed var(--ink);padding:0 14px;letter-spacing:.06em;background:rgb(206 206 208/.8)}#play button:hover,#play button[aria-pressed=true]{background:var(--ink);color:#fff;border-style:solid}#play button:disabled{opacity:.4}
+/* the piece in live 3D: its name on top, one dock below. Switches for the piece itself, one bar for how it is shown */
+#play{visibility:hidden;opacity:0;transition:opacity .4s,visibility 0s .4s}[data-page=cloth] #play{visibility:visible;opacity:1;transition:opacity .4s}#play>*{position:fixed;z-index:11}#play button{letter-spacing:.04em;transition:color .25s}
+#hang{left:20px;top:78px}#name{left:50%;top:78px;translate:-50%;display:flex;align-items:center;white-space:nowrap}#name b{font-weight:400;letter-spacing:.04em}#name button{width:44px;font-size:16px;line-height:1;padding-bottom:5px}
+#dock{left:0;right:0;bottom:22px;margin:auto;width:min(440px,100% - 28px);display:grid;gap:6px;text-align:center;pointer-events:none}#dock button{pointer-events:auto}#tip{transition:opacity .8s}#tip.off{opacity:0}
+#acts{display:flex;justify-content:center;gap:4px 18px}#acts:empty{display:none}#acts button{display:flex;align-items:center;gap:9px;white-space:nowrap}
+#acts button::after{content:"";width:28px;height:16px;border:1px solid var(--ink);background:linear-gradient(var(--ink) 0 0) 3px 50%/8px 8px no-repeat;transition:background-position .2s steps(4)}#acts button[aria-checked=true]::after{background-color:var(--ink);background-image:linear-gradient(#e4e4e6 0 0);background-position:15px 50%}
+#worn{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--ink);background:rgb(206 206 208/.72)}#worn i{position:absolute;inset:0 auto 0 0;width:calc(100%/var(--n,3));background:var(--ink);translate:calc(100%*var(--at,1));transition:translate .4s cubic-bezier(.2,.8,.2,1)}
+#worn button{position:relative;padding:0 4px;min-height:46px}#worn button[aria-pressed=true]{color:#fff}#worn button+button::before{content:"";position:absolute;left:0;top:14px;bottom:14px;border-left:1px solid var(--line)}
 
 #hud{opacity:0}[data-page=home] #hud,[data-page=shop] #hud{opacity:1}[data-page=shop] :is(#hl,#hr){display:none}[data-page=shop] #top{background:rgb(206 206 208/.82);padding:3px 10px;color:var(--soft)}
 [data-page=playground] header{color:var(--ink);background:linear-gradient(rgb(206 206 208/.9),rgb(206 206 208/.6) 60%,transparent)}[data-page=playground] footer{color:var(--ink);background:linear-gradient(transparent,rgb(206 206 208/.75) 50%)}
@@ -103,8 +108,10 @@ dialog,dialog *{cursor:auto!important}dialog a,dialog button{cursor:pointer!impo
 .open #hud{opacity:0!important}header,footer{transition:opacity .4s}.photos :is(header,footer,#prod,#hud){opacity:0!important;visibility:hidden}
 @media(max-width:768px){
  header,footer{padding:6px 14px;font-size:12px}header div{gap:0}header button,footer button{letter-spacing:.05em}header div:first-child{margin-left:-7px}header div:last-child{margin-right:-7px}header div button{padding-inline:7px;min-width:44px}
- #logo{width:54px}footer p+p{display:none}#hud>*{font-size:11px}#top{top:52px}#hud b{display:none}[data-page=shop] #hud b{display:block}[data-page=shop] #top{top:auto;bottom:64px}#play{bottom:56px}.rows>div{grid-template-columns:82px minmax(0,1fr);gap:4px 12px}
- #modes{top:56px;right:14px;font-size:13px}#title{font-size:14px}#photos button{top:62px}#phx{left:14px}#phs{right:14px}
+ #logo{width:54px}footer p+p{display:none}#hud>*{font-size:11px}#top{top:52px}#hud b{display:none}[data-page=shop] #hud b{display:block}[data-page=shop] #top{top:auto;bottom:64px}.rows>div{grid-template-columns:82px minmax(0,1fr);gap:4px 12px}
+ #modes{top:56px;right:14px;font-size:13px}
+ /* phone, live 3D: nothing lies over the piece. Its name on top, wheel / grid / cloth where the footer was */
+ [data-page=cloth] footer{visibility:hidden}#play{font-size:13px}#hang{left:14px;top:46px}#name{left:auto;right:4px;top:46px;translate:none}#dock{bottom:54px}[data-page=cloth] #modes{top:auto;bottom:6px;right:auto;left:50%;translate:-50%;background:none}#title{font-size:14px}#photos button{top:62px}#phx{left:14px}#phs{right:14px}
 }
 /* phone, upright: words on top, pants below them, photos in a strip */
 @media(max-width:768px) and (max-aspect-ratio:1/1){
@@ -113,7 +120,7 @@ dialog,dialog *{cursor:auto!important}dialog a,dialog button{cursor:pointer!impo
  #strip{position:fixed;left:0;right:0;bottom:62px;height:20vw;display:block}#strip i{display:none}
  #bars{bottom:calc(62px + 20vw);font-size:12px}#bars svg{display:none}#prod #bars{min-height:38px}
 }
-@media(max-height:520px){.col{gap:6px;top:calc(50% + 14px);font-size:13px;line-height:1.35}.col .clip,#bars{display:none}#strip{grid-template-columns:repeat(4,1fr)}.open footer{visibility:hidden}}
+@media(max-height:520px){#hang,#name{top:46px}#name{left:50%;right:auto;translate:-50%}#dock{left:auto;right:16px;bottom:52px;width:264px;margin:0}#acts{flex-wrap:wrap;gap:0 16px}[data-page=cloth] #modes{top:46px;bottom:auto;left:auto;right:16px;translate:none;background:none;padding:0}.col{gap:6px;top:calc(50% + 14px);font-size:13px;line-height:1.35}.col .clip,#bars{display:none}#strip{grid-template-columns:repeat(4,1fr)}.open footer{visibility:hidden}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -154,14 +161,14 @@ dialog,dialog *{cursor:auto!important}dialog a,dialog button{cursor:pointer!impo
 <p id="title"><span>// <b id="word" style="font-weight:400"></b></span></p>
 
 <section id="play" aria-label="Live cloth" inert>
-  <p id="tip" role="status"></p>
-  <div id="acts" role="group" aria-label="What you can do with it"></div>
-  <div><button id="pprev" type="button" aria-label="Previous piece">&lt;</button><b id="pname"></b><button id="pnext" type="button" aria-label="Next piece">&gt;</button><button id="hang" type="button">Close</button></div>
+  <button id="hang" type="button">[CLOSE]</button>
+  <div id="name"><button id="pprev" type="button" aria-label="Previous piece">&lt;</button><b id="pname"></b><button id="pnext" type="button" aria-label="Next piece">&gt;</button></div>
+  <div id="dock"><p id="tip" role="status"></p><div id="acts" role="group" aria-label="The piece"></div><div id="worn" role="group" aria-label="How it is shown"></div></div>
 </section>
 
 <footer>
   <p><i>©</i> 2026 [MANIFESTED]</p>
-  <p>Real photos first, then live 3D. Pull it, zip it, drop it, hang it back up.</p>
+  <p>Real photos first, then live 3D. Pull it, zip it, watch it walk.</p>
   <span><button id="tocontact" type="button" data-s>CONTACT</button></span>
 </footer>
 
@@ -189,13 +196,14 @@ dialog,dialog *{cursor:auto!important}dialog a,dialog button{cursor:pointer!impo
 <div id="load"><p><span id="loadt" aria-hidden="true">[MANIFESTED]</span><br><span id="loadn" role="status">Loading</span></p></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script src="models.js?ab77eab"></script>
+<script src="models.js?e1da121"></script>
 <script src="pieces.js?1893b86"></script>
-<script src="cloth.js?e9dc53d"></script>
+<script src="cloth.js?e4413c9"></script>
 <script src="ring.js?bf08f11"></script>
-<script src="live.js?08449ea"></script>
+<script src="walk.js?ae0adf0"></script>
+<script src="live.js?5b190a6"></script>
 <script src="shaders.js?71d55a3"></script>
 <script src="pages.js?fa27175"></script>
-<script src="main.js?aed7d47"></script>
+<script src="main.js?44d866b"></script>
 </body>
 </html>
