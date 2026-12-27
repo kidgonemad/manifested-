@@ -93,7 +93,7 @@ out=Str('\n'.join(head+[core]+load.split('\n')+[dec,want,mid,'/* ---------- came
 # the mesh view, in every fabric and in the silver
 n1="void main(){vec3 n=normalize(vN),v=normalize(vV);if(!gl_FrontFacing)n=-n;vec3 vc=vC;float fz=1.;"
 assert out.count(n1)==1;out=out.replace(n1,"uniform float mesh;"+n1+"if(mesh>.5){gl_FragColor=vec4(vec3(.055+.42*pow(1.-abs(dot(n,v)),1.6)),1.);return;}")
-n2="uniforms:{on:o.on||uni.on,";assert out.count(n2)==1;out=out.replace(n2,"uniforms:{mesh,on:o.on||uni.on,")
+n2="on:o.on||uni.on,";assert out.count(n2)==1;out=out.replace(n2,"mesh,"+n2)
 n3="const oxide=f=>{const u={rdy:{value:0}}";assert out.count(n3)==1;out=out.replace(n3,"const oxide=f=>{const u={mesh,rdy:{value:0}}")
 n4="void main(){vec3 n0=normalize(vN),v=normalize(vV),";assert out.count(n4)==1;out=out.replace(n4,"uniform float mesh;"+n4,1).replace("b=cross(n0,t)*(vS<0.?-1.:1.);","b=cross(n0,t)*(vS<0.?-1.:1.);if(mesh>.5){gl_FragColor=vec4(vec3(.055+.62*pow(1.-abs(dot(n0,v)),1.6)),1.);return;}",1)
 for bad in ['S.full','S.floor','follow.','stages','say.','by(','LOOK','bar(','innerWidth','scrollY']:

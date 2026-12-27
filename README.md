@@ -48,6 +48,6 @@ When a model, a texture, `cloth.js`, `ring.js`, `engine.js` or the cloth numbers
 
 Names, prices, texts and photos in `v6/pieces.js` are not touched. A completely new piece needs cut-out photos in `v6/p/` and an entry there first; the job says so.
 
-Files listed in `tools/v6/keep.json` stay as they are in v6. Right now that is both Slayr Sweats (`black.bin`, `grey.bin`), until the rebuilt pants are approved; empty the list to let the live ones in.
+Files listed in `tools/v6/keep.json` stay as they are in v6. The list is empty now: v6 follows the live page with every piece.
 
 By hand: `node tools/v6/sync.js`, then `node tools/v6/test.js` (needs Node, Python 3 and Playwright).

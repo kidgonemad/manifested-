@@ -1,4 +1,4 @@
 {
- "why": "The Slayr Sweats in v6 stay on the previous model until the rebuilt one is approved",
- "files": ["black.bin", "grey.bin"]
+ "why": "Models listed here stay as they are in v6, whatever the live page does. Empty: v6 follows the live page with every piece",
+ "files": []
 }

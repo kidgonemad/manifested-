@@ -110,8 +110,8 @@ class Cloth{
     if(p.lay)this.apart(push);
     this.cling()}
   apart(push){ // four laces hang side by side: they never slide behind one another
-    const x=this.x,C=this.p.chains.filter(c=>!c[2]===!!this.strapOn),O=this.p.lay.order,g=this.p.lay.gap;if(C.length<4)return;const u=C[O[3]][0]*3,v=C[O[0]][0]*3;let lx=x[u]-x[v],ly=x[u+1]-x[v+1],lz=x[u+2]-x[v+2];const l=Math.hypot(lx,ly,lz)||1;lx/=l;ly/=l;lz/=l;
-    for(let q=0;q<3;q++){const A=C[O[q]],B=C[O[q+1]];for(let i=A[0]+2;i<A[0]+A[1];i++){let bd=.0009,b=-1,bs=0;for(let j=B[0]+2;j<B[0]+B[1];j++){const dx=x[j*3]-x[i*3],dy=x[j*3+1]-x[i*3+1],dz=x[j*3+2]-x[i*3+2],e=dx*lx+dy*ly+dz*lz,d=dx*dx+dy*dy+dz*dz-e*e;if(d<bd&&Math.abs(e)<.03){bd=d;b=j;bs=e}}if(b<0||bs>=g)continue;const c=Math.min((g-bs)*.22,.0012);push(i,-lx,-ly,-lz,c);push(b,lx,ly,lz,c)}}}
+    const x=this.x,C=this.p.chains.filter(c=>!c[2]===!!this.strapOn),O=this.p.lay.order,g=this.p.lay.gap,W=this.p.lay.w||[1,1,1,1];if(C.length<4)return;const u=C[O[3]][0]*3,v=C[O[0]][0]*3;let lx=x[u]-x[v],ly=x[u+1]-x[v+1],lz=x[u+2]-x[v+2];const l=Math.hypot(lx,ly,lz)||1;lx/=l;ly/=l;lz/=l;
+    for(let q=0;q<3;q++){const A=C[O[q]],B=C[O[q+1]];for(let i=A[0]+2;i<A[0]+A[1];i++){let bd=.0009,b=-1,bs=0;for(let j=B[0]+2;j<B[0]+B[1];j++){const dx=x[j*3]-x[i*3],dy=x[j*3+1]-x[i*3+1],dz=x[j*3+2]-x[i*3+2],e=dx*lx+dy*ly+dz*lz,d=dx*dx+dy*dy+dz*dz-e*e;if(d<bd&&Math.abs(e)<.03){bd=d;b=j;bs=e}}if(b<0||bs>=g)continue;const c=Math.min((g-bs)*.22,.0012);push(i,-lx,-ly,-lz,c*W[O[q]]);push(b,lx,ly,lz,c*W[O[q+1]])}}}
   cling(){ // friction: a cord that touches cloth is slowed, and with p.grip (m/s) it stays where it lies until something really moves it
     const x=this.x,o=this.o,T=this.tie,V=this.td,tch=this.tc,q=1/this.sub,g=(this.p.grip||0)*q/60;if(!tch)return;for(let k=0;k<T.length;k++){let f=tch[k]*.30;if(f<.01)continue;const a=T[k][0]*3,b=k*3;if(g&&tch[k]>.35&&Math.hypot(x[a]-o[a]-V[b]*q,x[a+1]-o[a+1]-V[b+1]*q,x[a+2]-o[a+2]-V[b+2]*q)<g)f=1;for(let c=0;c<3;c++)x[a+c]-=(x[a+c]-o[a+c]-V[b+c]*q)*f}}
   /* Zip and velcro. The zip is a list of point pairs from top to bottom: pairs below the slider are held together.
@@ -191,7 +191,10 @@ class Cloth{
   cone(C,k,X,Y,Z){const o=k*6,ax=C[o],ay=C[o+1],az=C[o+2],bx=C[o+3]-ax,by=C[o+4]-ay,bz=C[o+5]-az,px=X-ax,py=Y-ay,pz=Z-az,L2=bx*bx+by*by+bz*bz,ra=this.cR[k*2],rb=this.cR[k*2+1];let t=L2>1e-10?(px*bx+py*by+pz*bz)/L2:0;
     if(L2>1e-10&&ra!==rb){const L=Math.sqrt(L2),qx=px-bx*t,qy=py-by*t,qz=pz-bz*t,s=(ra-rb)/L;t-=Math.sqrt(qx*qx+qy*qy+qz*qz)*s/Math.sqrt(Math.max(.05,1-s*s))/L}
     t=t<0?0:t>1?1:t;const dx=px-bx*t,dy=py-by*t,dz=pz-bz*t,l=Math.sqrt(dx*dx+dy*dy+dz*dz)+1e-9;this.cx=dx/l;this.cy=dy/l;this.cz=dz/l;this.ct=t;return l-ra-(rb-ra)*t}
-  drop(){this.held=false;this.tween=0;this.body=false;this.onstate&&this.onstate()}
+  drop(){const t=!this.grab&&this.held?window.TIP||this.tip:null;this.held=false;this.tween=0;this.body=false;
+    if(t){ // let go of a top and it tips back as it falls, so it lands spread out instead of in a heap
+      const x=this.x,v=this.v;let lo=1e9;for(let i=0;i<this.p.ns;i++)lo=Math.min(lo,x[i*3+1]);for(let i=0;i<this.n;i++){const a=i*3,y=x[a+1]-lo;v[a+2]-=t[0]*y;v[a+1]+=t[0]*x[a+2];v[a]+=t[1]*x[a+2]+.25*y}}
+    this.onstate&&this.onstate()}
   hang(){if(this.hw&&this.hoodTo>.5){this.again=true;this.hoodTo=0}if(this.hw)this.hood=0;this.held=true;this.tween=1;this.grab=null;this.rest=this.down=0;(this.l0||(this.l0=new Float32Array(this.n*3))).set(this.x);this.onstate&&this.onstate()}
   pick(ro,rd){ // nearest cage vertex to the pointer ray, front-most first
     let b=-1,bs=1e9;const x=this.x;const cy=this.roll?[this.cuffY(0)-.012,this.cuffY(1)-.012]:null;for(let i=0;i<this.p.ns+this.p.nt;i++){if(cy&&this.arm[i]>=0&&this.X[i*3+1]<cy[this.arm[i]])continue;const dx=x[i*3]-ro.x,dy=x[i*3+1]-ro.y,dz=x[i*3+2]-ro.z,t=dx*rd.x+dy*rd.y+dz*rd.z,d=Math.hypot(dx-t*rd.x,dy-t*rd.y,dz-t*rd.z);if(d<.032){const s=t+d*2;if(s<bs){bs=s;b=i}}}return b}

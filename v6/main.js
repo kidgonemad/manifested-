@@ -170,12 +170,12 @@ let actsH='',tipFor='',tipOff=0;
 function playState(){if(mode!=='cloth'&&view!=='cloth')return;const s=live.sim,q=PIECES[clothP],box=$('acts'),bar=$('worn');if(!s){if(actsH){actsH='';box.replaceChildren();bar.replaceChildren()}return}
   const A=[],b=(t,on,f,v)=>A.push([t,on,f,v]);
   if(s.hw)b('Hood up',!(s.hoodTo>.5||s.again),'hood');if(s.p.zip)b('Zipped',s.zipTo<=.5,'zip');if(s.off)b('Strapped',s.stuck(),'velcro');
-  if(s.roll){b('Left sleeve up',s.rollTo[0]>.72,'sleeve',0);b('Right sleeve up',s.rollTo[1]>.72,'sleeve',1)}if(q.id.startsWith('strap-pocket'))b('Belt on',live.strapOn,'strap');
+  if(s.roll){b('Left sleeve up',s.rollTo[0]>.72,'sleeve',0);b('Right sleeve up',s.rollTo[1]>.72,'sleeve',1)}if(q.id.startsWith('strap-pocket'))b('Belt on',live.strapOn,'strap');if(s.fl)b('Pockets open',s.flTo.every(v=>v>.5),'pockets');
   const B=s.p.rigid?[['Hanging',1],['Concrete',2]]:[['Hanging',0],['Filled out',1],['Concrete',2]],key=q.id+A.map(a=>a[0]),btn=(t,f)=>{const e=document.createElement('button');e.type='button';e.textContent=t;e.onclick=()=>{snd.click();f();playState()};return e};
   if(key!==actsH){actsH=key;box.replaceChildren(...A.map(([t,,f,v])=>{const e=btn(t,()=>live.act[f](v));e.dataset.act=f;e.setAttribute('role','switch');e.append(document.createElement('i'));return e}));glide(box,0,8);
     bar.replaceChildren(...B.map(([t,v])=>{const e=btn(t,()=>live.act.wear(v));e.dataset.worn=v;return e}));if(mode==='cloth')roomy()}
   A.forEach((a,i)=>box.children[i].setAttribute('aria-checked',!!a[1]));B.forEach((a,i)=>bar.children[i].setAttribute('aria-pressed',a[1]===live.worn));
-  const tip=live.worn===2?s.p.rigid?'Drag it to swing it. Drag beside to turn.':'Drag to turn. Pull the cloth.':s.p.rigid?'Drag it to swing it.':s.p.zip?'Drag the zip, a strap or the cloth.':s.roll?'Drag a cuff up, or pull the cloth.':'Pull the cloth. Drag beside to turn.';
+  const tip=live.worn===2?s.p.rigid?'Drag it to swing it. Drag beside to turn.':'Drag to turn. Pull the cloth.':s.p.rigid?'Drag it to swing it.':s.p.zip?'Drag the zip, a strap or the cloth.':s.roll?'Drag a cuff up, or pull the cloth.':s.fl?'Tap a pocket to open it, or pull the cloth.':'Pull the cloth. Drag beside to turn.';
   if(tip!==tipFor){tipFor=tip;const e=$('tip');e.textContent=tip;e.className='';clearTimeout(tipOff);tipOff=setTimeout(()=>e.className='off',7000)}}
 const nextPiece=d=>{go('cloth-'+PIECES[mod(clothP+d,N)].id,true);way=d};let way=0;$('pprev').onclick=()=>nextPiece(-1);$('pnext').onclick=()=>nextPiece(1);
 
