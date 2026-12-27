@@ -25,7 +25,7 @@ Pattern drafted with [GarmentCode](https://github.com/maria-korosteleva/GarmentC
 
 ## v5.2
 
-`v5.2/` is its own page (`/v5.2/`): v5.1 with one garment changed, the Crop Tee. Its creases used to be part of the photo on the cloth, so they sat in the same place whatever you did. Now the photo only gives seams, hems and grain, and the folds are real shapes that come and go with the movement.
+`v5.2/` is its own page (`/v5.2/`): v5.1 with one garment changed, the Crop Tee, and the real flat photos of the Slayr Sweats in the buy section. The creases of the tee used to be part of the photo on the cloth, so they sat in the same place whatever you did. Now they only stay where nobody touches the leather, so at rest it still looks like the product photo. Where it is pulled, bent or dropped they dissolve into real folds that come and go with the movement.
 
 The folds were calculated beforehand with [NeDO](https://github.com/zhojyu/nedo) (Neural Deformable Optimizer, Apache 2.0): the tee as a sheet of 28,806 points, close to the cut size of its flat panels, in 32 positions (worn, hanging empty, pulled in many places, lying on the floor), with lasting kinks where the floor bent it hard. On the page `cloth.js` still moves the cloth, exactly as in v5.1. Every patch of leather then compares its stretch and bend with those positions and takes the folds that fit. After a pull or a drop some of the crease stays and fades, the way leather does.
 
@@ -33,6 +33,7 @@ The folds were calculated beforehand with [NeDO](https://github.com/zhojyu/nedo)
 | --- | --- |
 | `v5.2/folds.js` | Picks and draws the folds, and the light on the leather |
 | `v5.2/leather-tee-folds.bin` | The calculated folds (gzip) |
+| `v5.2/shop/` | Real photos of the Slayr Sweats, front and back, both washes |
 | `v5.2/m/`, `v5.2/st/` | Seams and grain without the painted creases, and the pictures shown before the 3D has loaded |
 | `v5.2/engine.js`, `v5.2/ui.js`, `v5.2/index.html` | Built from v5.1's files, don't edit |
 

@@ -2,22 +2,25 @@
    The fold shapes were calculated beforehand with NeDO (Neural Deformable Optimizer): a sheet of 28,806 points with the cut size of the real panels,
    in 32 positions: worn, hanging empty, pulled in many places, lifted, lying on the floor. Where the floor bent the leather hard, a lasting kink stays, so it never hangs perfectly smooth.
    Here every patch of leather looks at how it is squeezed and stretched right now, finds the positions in which it was squeezed the same way,
-   and takes the folds it had there. So folds come and go with the movement. The page still moves the cloth with cloth.js.
+   and takes the folds it had there. So folds come and go with the movement. Where nobody touches the leather, it keeps the creases of the product photo (v5.1's sheet). The page still moves the cloth with cloth.js.
    leather-tee-folds.bin (gzip): header length, header, then per position the squeeze per cage point and the shift per point of the skin. */
 const Folds=(()=>{
-const T=THREE,SETS={'leather-tee':'leather-tee-folds.bin'},got={};
-const load=async w=>{if(!SETS[w]||got[w])return;try{const r=await fetch(vf(SETS[w]));if(!r.ok)throw Error('file '+r.status);got[w]=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}catch(e){console.warn('folds',e.message)}};
+const T=THREE,SETS={'leather-tee':'leather-tee-folds.bin'},got={},photo={};
+const load=async w=>{if(!SETS[w]||got[w])return;try{const r=await fetch(vf(SETS[w]));if(!r.ok)throw Error('file '+r.status);const b=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();photo[w]=await crease('../m/'+w+'-a.webp');got[w]=b}catch(e){console.warn('folds',e.message)}};
+// the photo's own creases (v5.1's sheet): right while nobody touches the leather
+const crease=u=>new Promise((ok,no)=>new T.TextureLoader().load(u,t=>{t.colorSpace=T.NoColorSpace;t.flipY=false;t.anisotropy=8;ok(t)},undefined,()=>no(Error('photo sheet'))));
 // low and high bytes of the steps from point to point, one direction after the other
 const read=(b,o,n,k)=>{const L=new Uint8Array(b,o,n*k),H=new Uint8Array(b,o+n*k,n*k),d=new Int16Array(n*k);for(let c=0;c<k;c++){let a=0;for(let i=0,j=c*n;i<n;i++,j++){const z=L[j]|H[j]<<8;a+=z>>>1^-(z&1);d[i*k+c]=a}}return d};
 // the shift of every point is stored as the difference to its neighbours that came before it
 const shapes=async(b,o,n,K,weld,I)=>{const m=n*K*3,L=new Uint8Array(b,o,m),H=new Uint8Array(b,o+m,m),D=new Int16Array(m),at=new Uint32Array(n+1),each=f=>{for(let t=0;t<I.length;t+=3)for(let e=0;e<3;e++){const u=weld[I[t+e]],v=weld[I[t+(e+1)%3]];if(u!==v)f(Math.max(u,v),Math.min(u,v))}};
   each(a=>at[a+1]++);for(let i=0;i<n;i++)at[i+1]+=at[i];const to=new Uint16Array(at[n]),p=at.slice();each((a,c)=>{to[p[a]++]=c});
   for(let k=0,j=0;k<K;k++){if(k%4===3)await breath();for(let c=0;c<3;c++){const q=k*n*3+c;let last=0;for(let i=0;i<n;i++,j++){if(weld[i]!==i){D[q+i*3]=D[q+weld[i]*3];continue}const s=at[i],e=at[i+1],m=e-s;let v=last;if(m){v=0;for(let x=s;x<e;x++)v+=D[q+to[x]*3];v=Math.floor((2*v+m)/(2*m))}const z=L[j]|H[j]<<8;D[q+i*3]=last=v+(z>>>1^-(z&1))}}}return D};
-const VERT={head:`attribute float vi;attribute vec3 vn;uniform highp sampler2D fd,fn,fw;uniform float fon;varying float vK;\n`,
- body:`vec3 N0=N;{vec4 S=vec4(0.),Q=vec4(0.);vec3 w=vec3(1.-bw.x-bw.y,bw);int r=textureSize(fw,0).y/KP,W=textureSize(fd,0).x,q=int(vi+.5);
+const VERT={head:`attribute float vi;attribute vec3 vn;uniform highp sampler2D fd,fn,fw;uniform float fon;varying float vK,vP,vQ;\n`,
+ body:`vec3 N0=N;{vec4 S=vec4(0.),Q=vec4(0.);vec3 w=vec3(1.-bw.x-bw.y,bw);int r=textureSize(fw,0).y/(KP+1),W=textureSize(fd,0).x,q=int(vi+.5);
+  vP=0.;for(int k=0;k<3;k++){int i=int(bi[k]+.5);vP+=w[k]*texelFetch(fw,ivec2(i%64,i/64+r*KP),0).x;}float un=1.-vP*(1.-REST);vQ=max(vP,loose);
   for(int j=0;j<KP;j++){vec4 g=vec4(0.);for(int k=0;k<3;k++){int i=int(bi[k]+.5);g+=w[k]*texelFetch(fw,ivec2(i%64,i/64+r*j),0);}
    for(int c=0;c<4;c++){if(g[c]<.004)continue;int t=q+(j*4+c)*NV;ivec2 a=ivec2(t%W,t/W);S+=g[c]*texelFetch(fd,a,0);Q+=g[c]*texelFetch(fn,a,0);}}
-  float dn=dot(S.xyz,vn);if(dn<0.)S.xyz-=vn*dn*.85*loose; // lying down: folds rise away from the layer below, never through it
+  S*=un;Q*=un;float dn=dot(S.xyz,vn);if(dn<0.)S.xyz-=vn*dn*.85*loose; // lying down: folds rise away from the layer below, never through it
   X+=S.xyz*fon;
   #ifdef LABEL
   X-=vn*.0022;
@@ -32,7 +35,7 @@ const LEATHER=`{float L=vc.g,gv=max(dot(nd,v),.02);vec3 m=normalize(mix(n,nd,.40
    c=tint*clamp(L,0.,2.)*(.55+.9*H)+vec3(.955,.972,1.012)*.80*(1.-exp(-sp/.80))*gr;c*=c/(c+.002);
    if(!gl_FrontFacing){float sf=smoothstep(.40,.72,texture2D(meso,vec2(dot(vM,vec2(.84,.54))*.62,dot(vM,vec2(-.54,.84))*.11)).b);c=back*vc*(.20+.40*s+(.30+2.1*sf)*(.18+1.25*w1*w1+.55*w2))*(.8+.4*H);}}`;
 const breath=()=>new Promise(r=>setTimeout(r,0));
-const dress=async(w,G,sim)=>{const buf=got[w];if(!buf||!sim.tt)return;const hl=new DataView(buf).getUint32(0,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,hl))),B=4+hl,K=H.k,n=H.n,nb=H.nb,KP=K/4,skin=G.children.find(m=>m.geometry.attributes.position.count===n&&m.geometry.attributes.aT);if(!skin)return;
+const dress=async(w,G,sim)=>{const buf=got[w],PH=photo[w];if(!buf||!PH||!sim.tt)return;const hl=new DataView(buf).getUint32(0,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,hl))),B=4+hl,K=H.k,n=H.n,nb=H.nb,KP=K/4,skin=G.children.find(m=>m.geometry.attributes.position.count===n&&m.geometry.attributes.aT);if(!skin)return;
   const F=read(buf,B+H.f,nb*K,6),Bd=read(buf,B+H.b,nb*K,6),weld=new Uint16Array(buf.slice(B+H.w,B+H.w+n*2)),I=skin.geometry.index.array,D=await shapes(buf,B+H.d,n,K,weld,I),Wd=2048,hh=Math.ceil(n*K/Wd),half=T.DataUtils.toHalfFloat,fd=new Uint16Array(Wd*hh*4),fn=new Uint16Array(Wd*hh*4);
   const lo=H.lo,hi=H.hi,P=skin.geometry.attributes.position.array,X0=new Float32Array(n*3);for(let i=0;i<n;i++){const q=c=>lo[c]+P[i*3+c]/65535*(hi[c]-lo[c]);X0[i*3]=q(0);X0[i*3+1]=q(2);X0[i*3+2]=-q(1)}
   // the way every point faces, and how deep it lies between its neighbours (folds hold less light)
@@ -42,13 +45,13 @@ const dress=async(w,G,sim)=>{const buf=got[w];if(!buf||!sim.tt)return;const hl=n
   const[N0,C0]=face(X0),x=new Float32Array(n*3);
   for(let k=0;k<K;k++){await breath();for(let i=0;i<n*3;i++)x[i]=X0[i]+D[k*n*3+i]*H.sd;const[N,C]=face(x);
     for(let i=0;i<n;i++){const o=(k*n+i)*4,a=weld[i],e=(C[a]-C0[a])*H.deep;for(let c=0;c<3;c++){fd[o+c]=half(D[(k*n+i)*3+c]*H.sd);fn[o+c]=half(N[a*3+c]-N0[a*3+c])}fd[o+3]=half(Math.max(-.62,Math.min(.16,e>0?-e:-e*.4)))}}
-  const dt=(a,w,h,t)=>{const q=new T.DataTexture(a,w,h,T.RGBAFormat,t);q.needsUpdate=true;return q},W=new Float32Array(64*sim.Hh*KP*4),U={fd:{value:dt(fd,Wd,hh,T.HalfFloatType)},fn:{value:dt(fn,Wd,hh,T.HalfFloatType)},fw:{value:dt(W,64,sim.Hh*KP,T.FloatType)},fon:{value:H.gain}};
+  const dt=(a,w,h,t)=>{const q=new T.DataTexture(a,w,h,T.RGBAFormat,t);q.needsUpdate=true;return q},W=new Float32Array(64*sim.Hh*(KP+1)*4),U={fd:{value:dt(fd,Wd,hh,T.HalfFloatType)},fn:{value:dt(fn,Wd,hh,T.HalfFloatType)},fw:{value:dt(W,64,sim.Hh*(KP+1),T.FloatType)},atp:{value:PH},fon:{value:H.gain}};
   // stitches and the label ride on the nearest point of the skin
   const near=new Map(),cell=.012,key=(a,b,c)=>(a+512)*1048576+(b+512)*1024+c+512;for(let i=0;i<n;i++){const k=key(...[0,1,2].map(c=>Math.floor(X0[i*3+c]/cell)));const l=near.get(k);l?l.push(i):near.set(k,[i])}
   for(const m of G.children){const g=m.geometry,c=g.attributes.position.count,v=new Float32Array(c),p=g.attributes.position.array;if(m===skin)for(let i=0;i<c;i++)v[i]=i;else for(let i=0;i<c;i++){const q=e=>lo[e]+p[i*3+e]/65535*(hi[e]-lo[e]),x=q(0),y=q(2),z=-q(1),a=Math.floor(x/cell),b=Math.floor(y/cell),d=Math.floor(z/cell);let bd=9,bi=0;for(let r=-1;r<2;r++)for(let s=-1;s<2;s++)for(let t=-1;t<2;t++)for(const j of near.get(key(a+r,b+s,d+t))||[]){const e=(X0[j*3]-x)**2+(X0[j*3+1]-y)**2+(X0[j*3+2]-z)**2;if(e<bd){bd=e;bi=j}}v[i]=bi}
-    g.setAttribute('vi',new T.BufferAttribute(v,1));const o=new Int8Array(c*4);for(let i=0;i<c;i++){const a=weld[v[i]]*3;for(let e=0;e<3;e++)o[i*4+e]=Math.round(N0[a+e]*127)}g.setAttribute('vn',new T.BufferAttribute(o,4,true));const M=m.material;if(M.uniforms.fd)continue;Object.assign(M.uniforms,U,{live:{value:0}});Object.assign(M.defines,{KP,NV:n,...(c<1000?{LABEL:1}:{})});
+    g.setAttribute('vi',new T.BufferAttribute(v,1));const o=new Int8Array(c*4);for(let i=0;i<c;i++){const a=weld[v[i]]*3;for(let e=0;e<3;e++)o[i*4+e]=Math.round(N0[a+e]*127)}g.setAttribute('vn',new T.BufferAttribute(o,4,true));const M=m.material;if(M.uniforms.fd)continue;Object.assign(M.uniforms,U,{live:{value:0}});Object.assign(M.defines,{KP,NV:n,REST:H.rest.toFixed(3),...(c<1000?{LABEL:1}:{})});
     const cut=(s,a,b)=>{if(!s.includes(a))throw Error('folds.js does not fit this engine.js: '+a);return s.replace(a,b)};
-    let s=cut(M.vertexShader,'float mx=on;','float mx=on;\n'+VERT.body);s=cut(s,'attribute vec3 cOn;',VERT.head+'attribute vec3 cOn;');s=s.replaceAll('lit(n)/lit(N)','lit(n)/lit(N0)');M.vertexShader=cut(s,'vC=mix(f,a,mx)*r;','vC=mix(f,a,mx)*r*vK;');if(M.defines.SKIN){const f=M.fragmentShader,o=f.indexOf('{ // coated stretch leather'),e=f.indexOf('#else',o);if(o<0||e<0)throw Error('folds.js does not fit this engine.js: leather');M.fragmentShader=f.slice(0,o)+LEATHER+'\n  '+f.slice(e);Object.assign(M.defines,H.look)}M.needsUpdate=true}
+    let s=cut(M.vertexShader,'float mx=on;','float mx=on;\n'+VERT.body);s=cut(s,'attribute vec3 cOn;',VERT.head+'attribute vec3 cOn;');s=s.replaceAll('lit(n)/lit(N)','lit(n)/lit(N0)');M.vertexShader=cut(s,'vC=mix(f,a,mx)*r;','vC=mix(f,a,mx)*r*vK;');if(M.defines.SKIN){const f=M.fragmentShader,o=f.indexOf('{ // coated stretch leather'),e=f.indexOf('#else',o);if(o<0||e<0)throw Error('folds.js does not fit this engine.js: leather');M.fragmentShader=cut(cut(f.slice(0,o)+'vec3 c0=c,cn;float sh=vQ;if(sh<.996)'+LEATHER+'\n  cn=c;c=c0;if(sh>.004)'+f.slice(o,e)+'c=sh<.004?cn:sh>.996?c:mix(cn,c,sh);\n  '+f.slice(e),'vec3 q=texture2D(atl,vT,-.5).rgb;','vec3 q=mix(texture2D(atl,vT,-.5).rgb,texture2D(atp,vT,-.5).rgb,vP);'),'uniform sampler2D map,','varying float vP,vQ;uniform sampler2D atp;uniform sampler2D map,');Object.assign(M.defines,H.look)}M.needsUpdate=true}
   // which folds belong to this moment: compare stretch (sim.tt) and bending with every calculated position
   const E=new Float32Array(nb*K),Q=new Float32Array(nb*K),A=sim.adj,off=64*sim.Hh*4,FS=new Float32Array(nb*K*12),Gw=[1,1,1,2,2,2];for(let i=0;i<nb*K;i++)for(let c=0;c<6;c++){const g=Math.sqrt(Gw[c]);FS[i*12+c]=F[i*6+c]*H.sf*g/H.s;FS[i*12+6+c]=Bd[i*6+c]*H.sb0*g/H.sb}
   const ed=[],eq=[],X=sim.X;{const seen=new Set();for(let t=0;t<sim.f.length;t+=3)for(let k=0;k<3;k++){const a=sim.f[t+k],b=sim.f[t+(k+1)%3],i=Math.min(a,b),j=Math.max(a,b),h=i*4096+j;if(i===j||seen.has(h))continue;seen.add(h);ed.push(i,j)}}
@@ -60,16 +63,19 @@ const dress=async(w,G,sim)=>{const buf=got[w];if(!buf||!sim.tt)return;const hl=n
     for(let i=0;i<nb;i++)for(let c=0;c<6;c++){const g=Math.sqrt(Gw[c]);V[i*12+c]=(c<3?t[i*4+c]:t[off+i*4+c-3])*g/H.s;V[i*12+6+c]=R[i*6+c]*g/H.sb}};
   let first=true,last=0;const whole=new Float32Array(K);const Me=new Float32Array(nb*K);for(let i=0;i<nb;i++)for(let k=0;k<K;k++)Me[i*K+k]=H.mode0[k];const ring=(a,b,m)=>{for(let i=0;i<nb;i++){let c=1;const o=i*m;for(let k=0;k<m;k++)b[o+k]=a[o+k];for(let g=i*12;g<i*12+12;g++){const j=A[g];if(j<0)break;if(j>=nb)continue;c++;const q=j*m;for(let k=0;k<m;k++)b[o+k]+=a[q+k]}for(let k=0;k<m;k++)b[o+k]/=c}};
   // in three small steps, one per frame, so a phone keeps its frame rate
+  const kw=H.names.indexOf('worn'),Pt=new Float32Array(nb),oP=64*sim.Hh*KP*4;
   let a=E,b=Q,mo=0,turn=0;const Tg=new Float32Array(nb*K);
   const steps=[()=>{a=E;b=Q;feel();for(let k=0;k<K;k++)for(let i=0;i<nb;i++){const f=(k*nb+i)*12,v=i*12;let d=0;for(let c=0;c<12;c++){const e=V[v+c]-FS[f+c];d+=e*e}E[i*K+k]=d}},
    ()=>{for(let r=0;r<H.r;r++){ring(a,b,K);[a,b]=[b,a]}
+    // how far a patch is from the way it was photographed: 1 = untouched, 0 = really pulled or bent
+    for(let i=0;i<nb;i++){const q=Math.max(0,Math.min(1,(a[i*K+kw]-H.keep[0])/(H.keep[1]-H.keep[0])));const z=1-q*q*(3-2*q);Pt[i]=mo===2?H.lie+(1-H.lie)*z:z}
     // where a patch can't tell, the position that fits the whole tee best decides; and worn, hanging and lying down keep to their own kind
     mo=sim.held===false?2:sim.body===false?1:0;let gm=1e9;for(let k=0;k<K;k++){let g=0;for(let i=0;i<nb;i++)g+=Math.min(30,a[i*K+k]);whole[k]=g/nb*H.all;gm=Math.min(gm,whole[k])}for(let k=0;k<K;k++)whole[k]+=(H.mode[k]===mo?0:(H.mode[k]===2)===(mo===2)?H.pen:1e5)-gm},
    ()=>{    for(let i=0;i<nb;i++){const o=i*K;for(let k=0;k<K;k++)a[o+k]+=whole[k];let m=1e9,s=0;for(let k=0;k<K;k++)if(a[o+k]<m)m=a[o+k];for(let k=0;k<K;k++)s+=a[o+k]=Math.exp((m-a[o+k])*.5);for(let k=0;k<K;k++)a[o+k]/=s}
     for(let r=0;r<2;r++){ring(a,b,K);[a,b]=[b,a]}Tg.set(a)}];
     // leather remembers: whatever folded it last stays faintly visible (H.mem) and fades; at first those are the creases of a tee that lay on the floor
-  const show=()=>{const t=performance.now(),dt=Math.min(.1,(t-last)/1000);last=t;const e=first?1:H.ease,learn=first?0:1-Math.exp(-dt/(mo===2||sim.grab?1.2:1e9)),fade=1-Math.exp(-dt/H.fade),lie=mo===2?0:1;first=false;let far=0;
-    for(let i=0;i<nb;i++)for(let k=0;k<K;k++){const o=i*K+k,q=((k>>2)*64*sim.Hh+i)*4+(k&3);if(learn>1e-6)Me[o]+=(Tg[o]-Me[o])*learn;else Me[o]+=((H.mode0[k]||0)-Me[o])*fade;const d=(Tg[o]+Me[o]*H.mem*lie-W[q])*e;W[q]+=d;if(d>far)far=d;else if(-d>far)far=-d}if(far>5e-5)U.fw.value.needsUpdate=true};
+  const show=()=>{const t=performance.now(),dt=Math.min(.1,(t-last)/1000);last=t;const e=first?1:H.ease,learn=first?0:1-Math.exp(-dt/(mo===2||sim.grab?1.2:1e9)),fade=1-Math.exp(-dt/H.fade),lie=mo===2?0:1;const first0=first;first=false;let far=0;
+    for(let i=0;i<nb;i++)for(let k=0;k<K;k++){const o=i*K+k,q=((k>>2)*64*sim.Hh+i)*4+(k&3);if(learn>1e-6)Me[o]+=(Tg[o]-Me[o])*learn;else Me[o]+=((H.mode0[k]||0)-Me[o])*fade;const d=(Tg[o]+Me[o]*H.mem*lie-W[q])*e;W[q]+=d;if(d>far)far=d;else if(-d>far)far=-d}const back=first0?1:1-Math.exp(-dt/H.back);for(let i=0;i<nb;i++){const q=oP+i*4,z=Pt[i]-W[q],d=z*(z<0?e:back);W[q]+=d;if(d>far)far=d;else if(-d>far)far=-d}if(far>5e-5)U.fw.value.needsUpdate=true};
   const pick=()=>{for(const f of steps)f();show()};
-  const push=sim.push;sim.push=()=>{push();steps[turn]();turn=(turn+1)%3;show()};sim.folds={U,W,K,H,D,Me,each:steps,show,pick,feel,V,mats:G.children.map(m=>m.material),names:H.names};pick()};
+  const push=sim.push;sim.push=()=>{push();steps[turn]();turn=(turn+1)%3;show()};sim.folds={U,W,K,H,D,Me,Pt,oP,E,each:steps,show,pick,feel,V,mats:G.children.map(m=>m.material),names:H.names};pick()};
 return{load,dress,has:w=>!!SETS[w]}})();
