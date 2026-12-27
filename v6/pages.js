@@ -2,6 +2,7 @@
    manifested. The wall, the strips, the wheel and the big slides show the real product photos;
    on a product page the photo turns into the live 3D piece once that has loaded.
    main.js calls PAGES once the first photos are in and hands over what the pages share. */
+let used=false;for(const e of['pointerdown','keydown'])addEventListener(e,()=>used=true,{capture:true,once:true}); // a link opened cold keeps its focus where it is
 const PAGES=X=>{
 const {$,T,R,V,V2,fx,pass,clamp,mod,ss,lag,still,touch,snd,scramble,pic,FIT,TILT,TITLE,CASH,THEM,pieceU,wear,lv,liven,live,fitLive,rtScene,rtB,fxs,speedFx,edgeBlur,mGround}=X;
 const PI=Math.PI,TAU=PI*2,out1=k=>1-(1-k)*(1-k),out2=k=>1-Math.pow(1-k,3),out3=k=>1-Math.pow(1-k,5),io3=k=>k<.5?8*k**4:1-Math.pow(-2*k+2,4)/2,ioE=k=>k<=0?0:k>=1?1:k<.5?Math.pow(2,20*k-10)/2:(2-Math.pow(2,-20*k+10))/2;
@@ -81,7 +82,7 @@ function openItem(p,cell,cx=X.W/2,cy=X.H/2){
   S.sel=cell;S.anim=true;S.vx=S.vy=0;S.rx=S.ry=0;face();X.focus(p);paint();layoutProduct();fitLive();setTimeout(()=>S.anim=false,still?0:1300);
   tween(S,{tx:-cell.x,ty:-cell.y+S.dy},1.2,ioE);tween(eye,{z:prodZ},1.2,ioE);ripple(cx,cy);wordN=0;St.cur=St.tgt=0;St.t0=performance.now()+1500;
   $('prod').classList.add('on');$('prod').inert=false;document.body.classList.add('open');document.querySelectorAll('#prod [data-t]').forEach(e=>scramble(e,e.textContent));
-  setTimeout(()=>{if(S.sel)$('back').focus({preventScroll:true})},700)}
+  setTimeout(()=>{if(S.sel&&used)$('back').focus({preventScroll:true})},700)}
 function closeItem(){if(!S.sel)return;stop(S);S.sel=null;S.tx=S.x;S.ty=S.y;S.anim=true;setTimeout(()=>S.anim=false,still?0:1000);tween(eye,{z:wallZ()},1,ioE);
   $('prod').classList.remove('on');$('prod').inert=true;document.body.classList.remove('open');X.cv.focus({preventScroll:true})}
 const ripple=(cx,cy)=>{snd.drop();if(still)return;stop(rip);rip.p=-.1;mRip.uniforms.uC.value.set(cx/X.W,1-cy/X.H);tween(rip,{p:2.5},1.8,out1,()=>rip.p=3)};
