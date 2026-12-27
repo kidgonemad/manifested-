@@ -191,7 +191,10 @@ class Cloth{
   cone(C,k,X,Y,Z){const o=k*6,ax=C[o],ay=C[o+1],az=C[o+2],bx=C[o+3]-ax,by=C[o+4]-ay,bz=C[o+5]-az,px=X-ax,py=Y-ay,pz=Z-az,L2=bx*bx+by*by+bz*bz,ra=this.cR[k*2],rb=this.cR[k*2+1];let t=L2>1e-10?(px*bx+py*by+pz*bz)/L2:0;
     if(L2>1e-10&&ra!==rb){const L=Math.sqrt(L2),qx=px-bx*t,qy=py-by*t,qz=pz-bz*t,s=(ra-rb)/L;t-=Math.sqrt(qx*qx+qy*qy+qz*qz)*s/Math.sqrt(Math.max(.05,1-s*s))/L}
     t=t<0?0:t>1?1:t;const dx=px-bx*t,dy=py-by*t,dz=pz-bz*t,l=Math.sqrt(dx*dx+dy*dy+dz*dz)+1e-9;this.cx=dx/l;this.cy=dy/l;this.cz=dz/l;this.ct=t;return l-ra-(rb-ra)*t}
-  drop(){this.held=false;this.tween=0;this.body=false;this.onstate&&this.onstate()}
+  drop(){const t=!this.grab&&this.held?window.TIP||this.tip:null;this.held=false;this.tween=0;this.body=false;
+    if(t){ // let go of a top and it tips back as it falls, so it lands spread out instead of in a heap
+      const x=this.x,v=this.v;let lo=1e9;for(let i=0;i<this.p.ns;i++)lo=Math.min(lo,x[i*3+1]);for(let i=0;i<this.n;i++){const a=i*3,y=x[a+1]-lo;v[a+2]-=t[0]*y;v[a+1]+=t[0]*x[a+2];v[a]+=t[1]*x[a+2]+.25*y}}
+    this.onstate&&this.onstate()}
   hang(){if(this.hw&&this.hoodTo>.5){this.again=true;this.hoodTo=0}if(this.hw)this.hood=0;this.held=true;this.tween=1;this.grab=null;this.rest=this.down=0;(this.l0||(this.l0=new Float32Array(this.n*3))).set(this.x);this.onstate&&this.onstate()}
   pick(ro,rd){ // nearest cage vertex to the pointer ray, front-most first
     let b=-1,bs=1e9;const x=this.x;const cy=this.roll?[this.cuffY(0)-.012,this.cuffY(1)-.012]:null;for(let i=0;i<this.p.ns+this.p.nt;i++){if(cy&&this.arm[i]>=0&&this.X[i*3+1]<cy[this.arm[i]])continue;const dx=x[i*3]-ro.x,dy=x[i*3+1]-ro.y,dz=x[i*3+2]-ro.z,t=dx*rd.x+dy*rd.y+dz*rd.z,d=Math.hypot(dx-t*rd.x,dy-t*rd.y,dz-t*rd.z);if(d<.032){const s=t+d*2;if(s<bs){bs=s;b=i}}}return b}
