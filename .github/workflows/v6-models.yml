@@ -4,7 +4,7 @@
 name: v6 models
 on:
   push:
-    branches: [main, claude/lucid-feynman-fav7rp]
+    branches: [main]
     paths: ['*.js', '*.bin', '*.webp', 'm/**', 'tools/v6/**', '.github/workflows/v6-models.yml']
   workflow_dispatch:
 permissions:
