@@ -23,4 +23,6 @@ d=near(DK);bb=enc(np.concatenate(BK)/sb0);wl=first[W].astype('<u2').tobytes()
 o={};b=b'';
 for k,v in(('f',f),('b',bb),('d',d),('w',wl)):b+=b'\0'*(-len(b)%4);o[k]=len(b);b+=v
 pen=float(sys.argv[8]) if len(sys.argv)>8 else 4.;H=dict(names=TR,mode=[mode(n) for n in TR],pen=pen,all=.5,gain=1.15,mem=.3,fade=20,mode0=[0. for n in TR],rest=.25,keep=[5,34],lie=.5,back=.8,k=K,n=n,nb=nb,sd=sd,sf=sf,s=s,r=int(r),ease=ease,sb=sb,sb0=sb0,deep=deep,look=dict(BX='.5',SO='.7',GB='.10',GT='2.6',GK='2.8',GW='.10',GR='3.2',OC='1.7',FZ='.063'),lo=M['lo'].tolist(),hi=M['hi'].tolist(),**o);h=json.dumps(H).encode();h+=b' '*(-(len(h)+4)%4)
+# PLAIN: only what NeDO itself gives, without the photo's creases and without the page's own memory
+if os.environ.get('PLAIN'):H.update(rest=1.,keep=[-2,-1],lie=0.,mem=0.);h=json.dumps(H).encode();h+=b' '*(-(len(h)+4)%4)
 z=gzip.compress(struct.pack('<I',len(h))+h+b,9,mtime=0);open(out,'wb').write(z);print(out,len(z),'raw',len(b))

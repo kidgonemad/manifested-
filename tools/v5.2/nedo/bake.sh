@@ -14,4 +14,5 @@ echo "$LIST" | FLAT="$WORK/flat" KINK=1 xargs -P4 -I{} sh -c "TH=1 '$PY' '$H/sim
 "$PY" "$H/cross.py" "$WORK/kinks" .008 1 2 80                                   # does the cloth pass through itself
 "$PY" "$H/clean.py" "$R/m/leather-tee-a.webp" "$R/m/leather-tee.bin" "$WORK/tee.npz" "$R/v5.2/m/leather-tee-a.webp" 3.5 6
 TR=$(echo "$LIST" | paste -sd,) "$PY" "$H/pack.py" "$WORK/kinks" "$R/v5.2/leather-tee-folds.bin" .008 2 .2 60 1 6
+PLAIN=1 TR=$(echo "$LIST" | paste -sd,) "$PY" "$H/pack.py" "$WORK/flat" "$R/v5.2/leather-tee-folds-plain.bin" .008 2 .2 60 1 6   # NeDO as downloaded, for compare.html
 cd "$R"; node tools/v5.2/build.js; node tools/v5.2/stills.js; node tools/v5.2/build.js; node tools/v5.2/test.js

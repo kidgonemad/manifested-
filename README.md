@@ -32,6 +32,8 @@ The folds were calculated beforehand with [NeDO](https://github.com/zhojyu/nedo)
 | File | What it is |
 | --- | --- |
 | `v5.2/folds.js` | Picks and draws the folds, and the light on the leather |
+| `v5.2/compare.html` | Three versions of the tee next to each other: v5.1, NeDO exactly as downloaded, and NeDO with our change (hard bends leave a crease, photo creases at rest). It is one cloth drawn three times, so all three get the same pull. Written by `tools/v5.2/build.js`, the page itself is `compare.js` and `compare.css` |
+| `v5.2/leather-tee-folds-plain.bin` | The folds from the unchanged NeDO, only used by the comparison |
 | `v5.2/leather-tee-folds.bin` | The calculated folds (gzip) |
 | `v5.2/shop/` | Real photos of the Slayr Sweats, front and back, both washes |
 | `v5.2/m/`, `v5.2/st/` | Seams and grain without the painted creases, and the pictures shown before the 3D has loaded |
@@ -39,7 +41,7 @@ The folds were calculated beforehand with [NeDO](https://github.com/zhojyu/nedo)
 
 The scripts that calculated the folds are in `tools/v5.2/nedo/`; `bake.sh` there runs all steps.
 
-Everything else is read from v5.1's own files. After a change to v5.1's `engine.js`, `ui.js` or `index.html`, or to a file in `v5.2/`, run `node tools/v5.2/build.js`. `node tools/v5.2/test.js` opens every piece and pulls and drops the tee. If the tee itself gets a new model, the folds have to be calculated again.
+Everything else is read from v5.1's own files. After a change to v5.1's `engine.js`, `ui.js` or `index.html`, or to a file in `v5.2/`, run `node tools/v5.2/build.js`. `node tools/v5.2/test.js` opens every piece and pulls and drops the tee, `node tools/v5.2/compare.js` checks the comparison. If the tee itself gets a new model, the folds have to be calculated again.
 
 ## v6
 

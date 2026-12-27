@@ -5,8 +5,9 @@
    and takes the folds it had there. So folds come and go with the movement. Where nobody touches the leather, it keeps the creases of the product photo (v5.1's sheet). The page still moves the cloth with cloth.js.
    leather-tee-folds.bin (gzip): header length, header, then per position the squeeze per cage point and the shift per point of the skin. */
 const Folds=(()=>{
-const T=THREE,SETS={'leather-tee':'leather-tee-folds.bin'},got={},photo={};
-const load=async w=>{if(!SETS[w]||got[w])return;try{const r=await fetch(vf(SETS[w]));if(!r.ok)throw Error('file '+r.status);const b=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();photo[w]=await crease('../m/'+w+'-a.webp');got[w]=b}catch(e){console.warn('folds',e.message)}};
+// file with the folds, photo with the creases. The second set is only for compare.html: NeDO exactly as downloaded
+const T=THREE,SETS={'leather-tee':['leather-tee-folds.bin','leather-tee'],'leather-tee-plain':['leather-tee-folds-plain.bin','leather-tee']},got={},photo={};
+const load=async w=>{if(!SETS[w]||got[w])return;try{const r=await fetch(vf(SETS[w][0]));if(!r.ok)throw Error('file '+r.status);const b=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();photo[w]=await crease('../m/'+SETS[w][1]+'-a.webp');got[w]=b}catch(e){console.warn('folds',e.message)}};
 // the photo's own creases (v5.1's sheet): right while nobody touches the leather
 const crease=u=>new Promise((ok,no)=>new T.TextureLoader().load(u,t=>{t.colorSpace=T.NoColorSpace;t.flipY=false;t.anisotropy=8;ok(t)},undefined,()=>no(Error('photo sheet'))));
 // low and high bytes of the steps from point to point, one direction after the other
@@ -78,4 +79,4 @@ const dress=async(w,G,sim)=>{const buf=got[w],PH=photo[w];if(!buf||!PH||!sim.tt)
     for(let i=0;i<nb;i++)for(let k=0;k<K;k++){const o=i*K+k,q=((k>>2)*64*sim.Hh+i)*4+(k&3);if(learn>1e-6)Me[o]+=(Tg[o]-Me[o])*learn;else Me[o]+=((H.mode0[k]||0)-Me[o])*fade;const d=(Tg[o]+Me[o]*H.mem*lie-W[q])*e;W[q]+=d;if(d>far)far=d;else if(-d>far)far=-d}const back=first0?1:1-Math.exp(-dt/H.back);for(let i=0;i<nb;i++){const q=oP+i*4,z=Pt[i]-W[q],d=z*(z<0?e:back);W[q]+=d;if(d>far)far=d;else if(-d>far)far=-d}if(far>5e-5)U.fw.value.needsUpdate=true};
   const pick=()=>{for(const f of steps)f();show()};
   const push=sim.push;sim.push=()=>{push();steps[turn]();turn=(turn+1)%3;show()};sim.folds={U,W,K,H,D,Me,Pt,oP,E,each:steps,show,pick,feel,V,mats:G.children.map(m=>m.material),names:H.names};pick()};
-return{load,dress,has:w=>!!SETS[w]}})();
+return{load,dress,photo,has:w=>!!SETS[w]}})();
