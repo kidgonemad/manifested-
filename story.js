@@ -36,14 +36,13 @@ const PIECES=[
  specs:{black:['Washed black cargo sweats, cut and layered by hand','Stacked pouch pockets and double waistband','Distressed by hand, no two alike','Clip hardware at the waist','Ships within 3 to 5 weeks'],grey:['380 GSM terry twill cotton shell','260 GSM waffle knit lining','Cargo belt with hardware','Exaggerated oversized fit','1 of 1 hand distressing','Made in Canada']},
  ch:[
  {b:'Cut and layered by hand.',a:[.50,.50,.05,.96],e:[.50,-.10,.05,1],len:.45},
- {v:'Pouches',t:'Stacked pouch pockets.',b:'Side by side, on one belt that wraps the hips.',a:[.735,.62,.10,2.0],e:[.735,-.45,.10,1.9],len:.8,r:1},
+ {v:'Pouches',t:'Stacked pouch pockets.',b:'Twelve of them, on one belt that wraps the hips.',a:[.735,.62,.10,2.0],e:[.735,-.45,.10,1.9],len:.8,r:1},
  {t:'The belt comes off.',b:'Clip hardware at each side of the waist.',a:[.72,-1.05,.08,1.7],e:[.72,-1.25,.08,1.65],strap:0,len:.6},
  {v:'Waist',t:'Double waistband.',b:'A pair over a pair, with a drawcord on both.',a:[.84,-.45,.16,2.3],e:[.84,.10,.18,2.2],strap:0,len:.6,r:1},
- {v:'Side pocket',t:'Big side pockets.',b:'One snap on each.',a:[.42,-1.30,.02,2.7],e:[.415,-1.60,.0,3.2],len:.7},
  {v:'Knees',t:'Distressed by hand.',b:'Ripped through to the waffle lining. No two alike.',a:[.44,-.30,.03,2.2],e:[.44,.12,.03,2.1],len:.6},
- {v:'Hem',t:'Long enough to stack.',b:'The hem is torn open at the back so it pools over a boot.',grey:['380 GSM terry twill.','Over a 260 GSM waffle knit lining.'],a:[.12,-2.75,.10,2.2],e:[.12,-3.15,.10,2.4],len:.6,r:1},
- {t:'Let them drop.',b:'Both layers and every pouch go down together.',a:[.42,-5.95,.34,1.05],drop:1,len:.9},
- {t:'Your turn.',a:[.5,-6.40,.05,.98],play:1,len:.35}]},
+ {v:'Hem',t:'Long enough to stack.',b:'The hem is torn open at the back so it pools over a boot.',grey:['380 GSM terry twill.','Over a 260 GSM waffle knit lining.'],a:[.13,-.75,.12,2.3],e:[.13,-.35,.12,2.4],len:.6,r:1},
+ {t:'Let them drop.',b:'Both layers and twelve pouches go down together.',a:[.42,-.5,.34,1.05],drop:1,len:.9},
+ {t:'Your turn.',a:[.5,-.12,.05,.98],play:1,len:.35}]},
 
 {id:'leather-tee',n:['‘Second Skin’','Crop Tee'],price:95.88,line:'Faux leather, cropped and fitted.',sizes:['S','M','L'],
  photos:['Front','Back'],specs:['Faux leather cropped tee','Panelled shoulders','Fitted crop','Ships within 3 to 5 weeks'],
