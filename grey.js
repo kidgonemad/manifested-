@@ -62,8 +62,8 @@ const V2=(x=1,y=1)=>({value:new T.Vector2(x,y)}),V=v=>({value:v});
 const fsScene=new T.Scene(),fsCam=new T.OrthographicCamera(-1,1,1,-1,0,1),fsQuad=new T.Mesh(new T.PlaneGeometry(2,2),null);fsQuad.frustumCulled=false;fsScene.add(fsQuad);
 const fx=(f,uniforms,o={})=>new T.ShaderMaterial({vertexShader:SH.quad,fragmentShader:f,uniforms,depthTest:false,depthWrite:false,...o});
 const pass=(m,to)=>{fsQuad.material=m;R.setRenderTarget(to);R.render(fsScene,fsCam)};
-const mGround=fx(SH.groundF,{uRes:V2(),uC:V2(.5,.53),uA:V(new T.Color('#dedede')),uB:V(new T.Color('#9c9c9c'))});
-const gA=new T.Color('#dedede'),gB=new T.Color('#9c9c9c');
+const mGround=fx(SH.skyF,{uFlat:V(0)});
+
 const mCopy=fx(SH.copyF,{tDiffuse:V(null),uTexel:V2()}),mBlur=fx(SH.blurF,{tDiffuse:V(null),uRes:V2(),uDir:V2(1,0),uMax:V(0),uK:V(0),uBand:{value:new T.Vector4()},uCurve:V(.5)}),mMix=fx(SH.mixF,{tDiffuse:V(null),tBlur:V(q1.texture),uRes:V2(),uMax:V(0),uK:V(0),uChroma:V(0),uBand:{value:new T.Vector4()},uCurve:V(.5)});
 const mFinal=fx(SH.finalF,{tDiffuse:V(null),uRes:V2(),uTime:V(0),uDither:V(0),uCell:V(4)});
 const noise=new Float32Array(64*64*4).map(Math.random),noiseT=new T.DataTexture(noise,64,64,T.RGBAFormat,T.FloatType);noiseT.needsUpdate=true;
@@ -76,7 +76,7 @@ const edgeBlur=(src,{k,tier=0,max=tierMix([32,64,128,256],tier,true),chroma=tier
   m.tDiffuse.value=src.texture;m.uMax.value=max*dpr;m.uK.value=k;m.uChroma.value=chroma*dpr;pass(mMix,to);return to};
 
 /* ---------- curtain between pages ---------- */
-const cu={uTime:V(0),uProgress:V(0),uRes:V2(),uBody:V(new T.Color('#dedede')),uEdge:V(new T.Color('#121212'))};let cR=null,cRaf=0;
+const cu={uTime:V(0),uProgress:V(0),uRes:V2(),uBody:V(new T.Color('#c7c7c9')),uEdge:V(new T.Color('#272727'))};let cR=null,cRaf=0;
 const cScene=new T.Scene(),cQuad=new T.Mesh(new T.PlaneGeometry(2,2),fx(SH.curtainF,cu,{blending:T.NoBlending}));cQuad.frustumCulled=false;cScene.add(cQuad);
 try{cR=new T.WebGLRenderer({canvas:$('curtain'),alpha:true,antialias:false});cR.toneMapping=T.NoToneMapping;cR.outputColorSpace=T.LinearSRGBColorSpace;cR.setClearColor(0,0)}catch(e){}
 const cSize=()=>{if(!cR)return;cR.setPixelRatio(1);cR.setSize(innerWidth,innerHeight,false);cu.uRes.value.set(innerWidth,innerHeight);if(cu.uProgress.value<1)cR.render(cScene,fsCam)};
@@ -129,7 +129,7 @@ const pulse=new T.Mesh(planeG,new T.ShaderMaterial({vertexShader:SH.slideV,fragm
 const measure=()=>{const w=innerWidth;L=w<=480?{sp:3.6,sc:5.8,a:1.2,i:.65}:w<=768?{sp:3.6,sc:5.8,a:1.15,i:.7}:w<=1024?{sp:2.9,sc:6,a:1.2,i:.75}:{sp:4,sc:6.6,a:1.3,i:.75};L.phone=w<=768;L.half=HALF*W/H;L.ppu=H/(2*HALF);
   L.n=Math.ceil((L.half+.5625*L.i*L.sc/2)/L.sp)+1;while(panels.length<L.n*2+1){const m=new T.Mesh(planeG,slideMat());m.frustumCulled=false;slides.add(m);panels.push(m)}panels.forEach((m,i)=>m.visible=i<L.n*2+1)};
 const setSize=()=>{W=cv.clientWidth||innerWidth;H=cv.clientHeight||innerHeight;R.setPixelRatio(dpr);R.setSize(W,H,false);const w=Math.round(W*dpr),h=Math.round(H*dpr);
-  rtScene.setSize(w,h);rtB.setSize(w,h);q1.setSize(Math.ceil(w/4),Math.ceil(h/4));q2.setSize(Math.ceil(w/4),Math.ceil(h/4));for(const m of[mGround,mMix,mFinal])m.uniforms.uRes.value.set(w,h);mBlur.uniforms.uRes.value.set(q1.width,q1.height);mCopy.uniforms.uTexel.value.set(1/w,1/h);mFinal.uniforms.uCell.value=Math.max(2,Math.round(2*dpr));
+  rtScene.setSize(w,h);rtB.setSize(w,h);q1.setSize(Math.ceil(w/4),Math.ceil(h/4));q2.setSize(Math.ceil(w/4),Math.ceil(h/4));for(const m of[mMix,mFinal])m.uniforms.uRes.value.set(w,h);mBlur.uniforms.uRes.value.set(q1.width,q1.height);mCopy.uniforms.uTexel.value.set(1/w,1/h);mFinal.uniforms.uCell.value=Math.max(2,Math.round(2*dpr));
   slideCam.aspect=W/H;slideCam.updateProjectionMatrix();measure();const page=pages&&pages[mode];if(page)page.size();const ph=Math.min(2200,Math.round((mode==='shop'?page.picture():L.sc*L.a*L.ppu)*dpr)),pw=Math.round(ph*.5625);for(const r of[...rtP,rtMesh])r.setSize(pw,ph);if(mode==='cloth')rtPlay.setSize(w,h);cSize()};
 
 const FRAME=1.5,DIST=FRAME/2/Math.tan(Math.PI/18);
@@ -172,7 +172,7 @@ function playFrame(dt){
   cam.aspect=W/H;const tn=Math.tan(Math.PI/18),top=52,low=L.phone?164:112,d=Math.max(1.36/2/tn*H/(H-top-low),1.06/2/tn/cam.aspect)/C.z,cp=Math.cos(C.p);cam.setViewOffset(W,H,0,(low-top)/2,W,H);cam.position.set(C.x+Math.sin(C.y)*cp*d,C.h+Math.sin(C.p)*d,C.k+Math.cos(C.y)*cp*d);cam.lookAt(C.x,C.h,C.k);cam.updateMatrixWorld();
   R.setClearColor(0,1);R.setRenderTarget(sA);R.clear();R.render(shScene,shCam);for(const q of[1,2.6]){mSh.uniforms.t.value=sA.texture;mSh.uniforms.d.value.set(q/256,0);pass(mSh,sB);mSh.uniforms.t.value=sB.texture;mSh.uniforms.d.value.set(0,q/256);pass(mSh,sA)}
   dress(focusP);floor.visible=true;R.setClearColor(0,0);R.setRenderTarget(rtPlay);R.clear();R.render(world,cam);floor.visible=false;
-  mGround.uniforms.uC.value.set(.5,.56);pass(mGround,rtScene);pass(mPlay,rtScene)}
+  pass(mGround,rtScene);pass(mPlay,rtScene)}
 function playState(){if(!sim)return;const h=sim.held;if(!h&&mode==='cloth'){pSpin=false;G.z=Math.min(G.z,1);G.p=Math.max(G.p,.24);snd.drop()}
   $('drop').textContent=h?'Drop':'Hang back up';$('man').setAttribute('aria-pressed',sim.body);$('man').disabled=!h;$('tip').textContent=h?(sim.body?'Grab the cloth and pull. Drag beside it to turn.':'Hung by the waist. Pull hard to tug them off.'):'Pick them up. Lift the waistband high to hang them.'}
 const rehang=body=>{sim.body=body;sim.hang();G.p=.09;G.h=.73;playState()};
@@ -245,7 +245,7 @@ function frame(t){requestAnimationFrame(frame);const raw=(t-last)/1000,dt=clamp(
 function draw(dt,now){
   if(mode==='playground')acc=0;else acc=Math.min(acc+dt,.034);let k=0;while(acc>=1/60&&k<2){const t0=performance.now();sim.step(1/60);ms=ms*.95+(performance.now()-t0)*.05;acc-=1/60;k++}if(k)sim.push();if(ms>11&&sim.sub>5){sim.sub--;ms=8}
   tick++;dith+=(dithT-dith)*(1-Math.exp(-dt*5));if(dith<.004&&!dithT)dith=0;
-  mGround.uniforms.uB.value.copy(gB).lerp(gA,dith/.85);let out=rtScene;
+  mGround.uniforms.uFlat.value=dith/.85;let out=rtScene;
   if(mode==='cloth'){cursor(0);playFrame(dt)}else if(pages&&pages[mode]){cursor(0);out=pages[mode].frame(dt,now)}
   else{
     if(spin){yaw[0]+=dt*.42;yaw[1]+=dt*.42}
@@ -253,7 +253,7 @@ function draw(dt,now){
     // the front slide is redrawn every frame, the other one less often
     if(s.moving){const q=tick&1;if(s.seen[q])shoot(q,rtP[q]);else if(s.seen[1-q])shoot(1-q,rtP[1-q])}else{shoot(s.p,rtP[s.p]);if(s.seen[1-s.p]&&tick%3===0)shoot(1-s.p,rtP[1-s.p])}
     if(s.size>.002)shoot(s.p,rtMesh,true);
-    pulse.material.uniforms.uTime.value=now;mGround.uniforms.uC.value.set(.5,.53);
+    pulse.material.uniforms.uTime.value=now;
     pass(mGround,rtScene);R.render(slides,slideCam);
     const e=ss(clamp(fxs.edge,0,1));if(e>.001)out=edgeBlur(rtScene,{k:e,tier:fxs.tier,band:[0,0,.5,.5]});
     // take the photos for the other pages one at a time while the slider rests

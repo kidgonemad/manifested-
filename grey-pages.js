@@ -15,7 +15,7 @@ const runTweens=dt=>{for(const t of[...tws]){t.t+=dt;const k=t.sec?clamp(t.t/t.s
 
 /* ---------- stills: photos of the live pants ---------- */
 // p: strap on / off, y: turn, u: camera height, t: what it looks at (metres), h: height of the view, m: mesh view, g: backdrop
-const PI=Math.PI,LIGHT=['#e9e9e9','#bdbdbd'],MID=['#c2c2c2','#8c8c8c'],NIGHT=['#1d1d1d','#0a0a0a'];
+const PI=Math.PI,LIGHT=['#dfdfe1','#c3c3c5'],MID=['#cbcbcd','#a6a6a9'],NIGHT=['#1d1d1d','#0a0a0a'];
 const PHOTOS=[
   {n:'WAIST',y:.32,u:.10,t:[0,1.07,0],h:.50},{n:'FRONT',y:0,t:[0,.745,0],h:1.36},
   {n:'BACK, CLOSE',y:PI-.42,u:.08,t:[0,1.02,0],h:.54},{n:'BACK',y:PI,t:[0,.745,0],h:1.36},
@@ -61,7 +61,7 @@ function tie(m,A,B,side,{pres,lag:off=0,pinch,max=1e9,op=1}){
     for(let j=0;j<=NC;j++){const w=(j/NC*2-1)*wide/2;P.setXYZ(i*(NC+1)+j,cx-ty*w,cy+tx*w,0)}}
   P.needsUpdate=true;const u=m.material.uniforms,ua=A.material.uniforms,ub=B.material.uniforms,fa=sa>0?0:1,fb=sb>0?1:0;u.uTexA.value=ua.uMap.value;u.uTexB.value=ub.uMap.value;u.uCropA.value=ua.uCrop.value;u.uCropB.value=ub.uCrop.value;u.uInvs.value.set(ua.uInv.value,ub.uInv.value);
   u.uEnd.value.set(sa>0?1:0,side?1-fa:fa,sb>0?1:0,side?1-fb:fb);u.uSide.value=side;u.uHeight.value=wide;u.uPinch.value=pinch;u.uPres.value=pres;u.uPos.value=.5+off;u.uOp.value=op}
-const mVeil=fx('uniform float uOp;void main(){gl_FragColor=vec4(vec3(.79),1.)*uOp;}',{uOp:V(0)},{transparent:true,premultipliedAlpha:true});
+const mVeil=fx('uniform float uOp;void main(){gl_FragColor=vec4(.78,.78,.788,1.)*uOp;}',{uOp:V(0)},{transparent:true,premultipliedAlpha:true});
 
 /* ================================ SHOP ================================ */
 const ITEMS=['strap-on','strap-off'],SP=3.5,ROWS=5,FOV=2*Math.tan(PI/8),TALL=.727; // the pants fill 72.7% of their picture's height
@@ -71,9 +71,9 @@ const shopScene=new T.Scene(),shopCam=new T.PerspectiveCamera(45,1,.1,100),tA=ne
 const mTrail=fx(SH.trailF,{tPrev:V(null),uA:V2(.5,.5),uB:V2(.5,.5),uAspect:V(1),uFade:V(.94),uAdd:V(0)}),mLens=fx(SH.lensF,{tDiffuse:V(null),uZoom:V(1)}),mRip=fx(SH.rippleF,{tDiffuse:V(null),uRes:V2(),uC:V2(.5,.5),uP:V(0),uTime:V(0)});
 const world3=(f,u)=>new T.ShaderMaterial({vertexShader:SH.worldV,fragmentShader:f,uniforms:u,transparent:true,premultipliedAlpha:true,depthTest:false,depthWrite:false});
 const itemM=[0,1].map(p=>world3(SH.itemF,{uMap:V(rtP[p].texture),uBackMap:V(rtMesh.texture),uTrail:V(null),uRes:V2(),uShow:V(0),uOp:V(1)})),itemG=new T.PlaneGeometry(.5625,1);
-const wall=new T.Mesh(new T.PlaneGeometry(1,1),world3(SH.wallF,{uSp:V(SP),uOp:V(.22),uOff:V2(0,0),uCol:V(new T.Color('#121212'))}));wall.renderOrder=1;wall.position.z=-.5;shopScene.add(wall);
+const wall=new T.Mesh(new T.PlaneGeometry(1,1),world3(SH.wallF,{uSp:V(SP),uOp:V(.22),uOff:V2(0,0),uCol:V(new T.Color('#272727'))}));wall.renderOrder=1;wall.position.z=-.5;shopScene.add(wall);
 // the product's name, huge and faint behind it
-const wc=document.createElement('canvas');wc.width=1024;wc.height=512;const wx=wc.getContext('2d'),wt=new T.CanvasTexture(wc);wt.colorSpace=T.NoColorSpace;const word=new T.Mesh(new T.PlaneGeometry(2,1),world3(SH.wordF,{uMap:V(wt),uOp:V(0),uCol:V(new T.Color('#121212'))}));word.renderOrder=0;word.position.z=-.6;shopScene.add(word);
+const wc=document.createElement('canvas');wc.width=1024;wc.height=512;const wx=wc.getContext('2d'),wt=new T.CanvasTexture(wc);wt.colorSpace=T.NoColorSpace;const word=new T.Mesh(new T.PlaneGeometry(2,1),world3(SH.wordF,{uMap:V(wt),uOp:V(0),uCol:V(new T.Color('#272727'))}));word.renderOrder=0;word.position.z=-.6;shopScene.add(word);
 let wordT=0,wordN=0;const writeWord=()=>{const L=['Strap','pocket pants'],n=wordN++%18;wx.clearRect(0,0,1024,512);wx.fillStyle='#fff';wx.textAlign='center';wx.textBaseline='middle';wx.font='150px DotGothic16, monospace';L.forEach((s,i)=>{const a=s.replace(/\s/g,'');wx.fillText(still||n>9?s:[...s].map(c=>c===' '?c:a[Math.random()*a.length|0]).join(''),512,170+i*172)});wt.needsUpdate=true};
 function fillWall(){COLS=phone()?5:7;for(const c of cells)shopScene.remove(c.m);cells=[];for(let i=0;i<COLS;i++)for(let j=0;j<ROWS;j++){const m=new T.Mesh(itemG,itemM[0]);m.renderOrder=2;m.frustumCulled=false;shopScene.add(m);cells.push({m,x:(i-(COLS-1)/2)*SP,y:(j-(ROWS-1)/2)*SP,p:(i+j)%2})}}
 const wallZ=()=>{const w=innerWidth;return w<=480?14:w<=768?12:w<=1024?10:8};
@@ -164,7 +164,7 @@ const shop={
     if(!still)S.J+=.016*f;const z=lag(.05,dt);S.sx+=(S.mx-S.sx)*z;S.sy+=(S.my-S.sy)*z;S.k+=((S.sel?1:0)-S.k)*(1-Math.exp(-dt*5));if(S.k<.002)S.k=0;
     const hw=COLS*SP/2,hh=ROWS*SP/2,vh=FOV*eye.z/2,vw=vh*X.W/X.H,seen=[false,false];
     for(const c of cells){if(!S.sel){if(c.x+S.x>hw)c.x-=hw*2;else if(c.x+S.x<-hw)c.x+=hw*2;if(c.y+S.y>hh)c.y-=hh*2;else if(c.y+S.y<-hh)c.y+=hh*2}
-      const a=c.x+S.x,b=c.y+S.y;c.m.position.set(a,b,0);c.m.scale.setScalar(ps);c.m.visible=Math.abs(a)-ps*.25<vw&&Math.abs(b)-ps*.4<vh;if(c.m.visible)seen[c.p]=true}
+      const o=S.sel&&S.sel!==c?1+S.k*.5:1,a=(c.x+S.x)*o,b=(c.y+S.y)*o;c.m.position.set(a,b,0);c.m.scale.setScalar(ps);c.m.visible=Math.abs(a)-ps*.25<vw&&Math.abs(b)-ps*.4<vh;if(c.m.visible)seen[c.p]=true}
     if(!full){
       yaw[0]=S.J+S.off[0];yaw[1]=S.J+S.off[1];let up=.05;if(S.sel){S.rx+=(S.sy*.3-S.rx)*z;S.ry+=(S.sx*.4-S.ry)*z;yaw[S.sel.p]=S.yaw+S.ry;up+=S.rx}
       const both=X.quick||!X.tick;for(const p of[0,1])if(seen[p]&&(both||S.sel?.p===p||X.tick%2===p))shoot(p,rtP[p],false,S.sel?.p===p?up:.05);
@@ -173,7 +173,7 @@ const shop={
       const on=S.trail>.02;if(on){t.tPrev.value=tA.texture;pass(mTrail,tB);t.tPrev.value=tB.texture;const a=t.uAdd.value;t.uAdd.value=0;t.uFade.value=1;pass(mTrail,tA);t.uAdd.value=a;if(S.sel)shoot(S.sel.p,rtMesh,true,up)}
       for(const p of[0,1]){itemM[p].uniforms.uOp.value=S.sel&&S.sel.p!==p?1-S.k:S.sel?1:Math.max(1-S.k,itemM[p].uniforms.uOp.value);itemM[p].uniforms.uShow.value=on&&S.sel?.p===p?1:0;itemM[p].uniforms.uTrail.value=tA.texture}
       wall.material.uniforms.uOff.value.set(S.x,S.y);word.visible=S.k>0;if(word.visible){word.material.uniforms.uOp.value=.09*S.k;const a=Math.min(vw*2*(phone()?1.1:.62),1.5*vh*2);word.scale.setScalar(a/2);word.position.y=S.dy;if(!still&&now-wordT>.07||!wordN){wordT=now;writeWord()}}
-      shopCam.position.set(0,0,eye.z);mGround.uniforms.uC.value.set(.5,.53);pass(mGround,rtScene);R.setRenderTarget(rtScene);R.render(shopScene,shopCam)}
+      shopCam.position.set(0,0,eye.z);pass(mGround,rtScene);R.setRenderTarget(rtScene);R.render(shopScene,shopCam)}
     else pass(mGround,rtScene);
     let cur=rtScene;const flip=()=>cur===rtScene?rtB:rtScene;
     if(!full){const e=ss(clamp(fxs.edge,0,1));if(e>.001)cur=edgeBlur(cur,{k:e,tier:fxs.tier,band:[.3,.3,.3,.3]});mLens.uniforms.tDiffuse.value=cur.texture;mLens.uniforms.uZoom.value=1-S.k;let to=flip();pass(mLens,to);cur=to;
