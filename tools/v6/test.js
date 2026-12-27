@@ -2,14 +2,16 @@
    node tools/v6/test.js            everything, a few parts at a time; a part that fails gets one more try
    node tools/v6/test.js cloth:4    one part: wall product wheel home touch nofile cloth:<piece numbers> */
 const{serve,inside,open}=require('./browser.js'),{spawn}=require('child_process');
-const PARTS=['cloth:0,1,2','cloth:3,4,5','cloth:6,7,8','product','touch','wall','wheel','home','nofile'];
-if(!process.argv[2]){(async()=>{const run=a=>new Promise(r=>{let out='';const c=spawn(process.execPath,[__filename,a]);c.stdout.on('data',d=>out+=d);c.stderr.on('data',d=>out+=d);const t=setTimeout(()=>c.kill(),240000);c.on('close',k=>{clearTimeout(t);r([k,out])})}),todo=[...PARTS],n=Math.max(1,Math.min(4,require('os').cpus().length));let bad=0,good=0;
+// GitHub's machines draw 3D without a graphics card, a frame of the pants can take seconds: half as many browsers, four times the patience
+const CI=!!process.env.CI,SLOW=CI?4:1;
+const PARTS=['cloth:0','cloth:6','cloth:1','cloth:2','cloth:3','cloth:4','cloth:5','cloth:7','cloth:8','product','touch','wall','wheel','home','nofile'];
+if(!process.argv[2]){(async()=>{const run=a=>new Promise(r=>{let out='';const c=spawn(process.execPath,[__filename,a]);c.stdout.on('data',d=>out+=d);c.stderr.on('data',d=>out+=d);const t=setTimeout(()=>c.kill(),240000*(CI?1.5:1));c.on('close',k=>{clearTimeout(t);r([k,out])})}),todo=[...PARTS],n=Math.max(1,Math.min(4,Math.floor(require('os').cpus().length/(CI?2:1))));let bad=0,good=0;
  await Promise.all([...Array(n)].map(async()=>{while(todo.length){const a=todo.shift();let[k,o]=await run(a);if(k){console.log(a+': trying again after\n'+o.split('\n').filter(l=>!/ pass /.test(l)).join('\n'));[k,o]=await run(a)}good+=(o.match(/ pass /g)||[]).length;console.log(a+(k?': FAILED\n'+o:': ok'));if(k)bad++}}));
  console.log(bad?bad+' parts failed':good+' checks passed');process.exit(bad?1:0)})()}else{
 const[part,arg]=process.argv[2].split(':');let bad=0;const ok=(n,v,x='')=>{if(!v)bad++;console.log(part,v?'pass':'FAIL',n,x)};
-(async()=>{const srv=await serve(u=>{if(part==='nofile'&&u.endsWith('.bin'))return null;const f=inside(u);if(!f)ok('file '+u,false,'404');return f}),t=part==='touch',{b,p,errs}=await open({viewport:t?{width:390,height:700}:{width:760,height:560},hasTouch:t,isMobile:t});p.setDefaultTimeout(15000);
+(async()=>{const srv=await serve(u=>{if(part==='nofile'&&u.endsWith('.bin'))return null;const f=inside(u);if(!f)ok('file '+u,false,'404');return f}),t=part==='touch',{b,p,errs}=await open({viewport:t?{width:390,height:700}:{width:760,height:560},hasTouch:t,isMobile:t});p.setDefaultTimeout(15000*SLOW);
  const hash={wall:'#shop',product:'#shop-strap-pocket-pants-black',wheel:'#playground',cloth:'#home',home:'',touch:'#shop',nofile:'#cloth-camo-shorts'}[part];await p.goto('http://localhost:'+srv.address().port+'/v6/index.html'+hash);
- const until=(f,a,t=20000)=>p.waitForFunction(f,a,{timeout:t,polling:120}).then(()=>true,()=>false),ev=(f,a)=>p.evaluate(f,a),S=()=>ev(()=>{const s=__m.pages.shop.S;return{x:s.x,y:s.y,sel:s.sel&&s.sel.p,yaw:s.yaw,k:s.k}});
+ const until=(f,a,t=20000)=>p.waitForFunction(f,a,{timeout:t*SLOW,polling:120}).then(()=>true,()=>false),ev=(f,a)=>p.evaluate(f,a),S=()=>ev(()=>{const s=__m.pages.shop.S;return{x:s.x,y:s.y,sel:s.sel&&s.sel.p,yaw:s.yaw,k:s.k}});
  ok('ready',await until(()=>window.__m&&__m.ready,null,30000));
  const cellAt=()=>ev(()=>{const s=__m.pages.shop.S;let b=null,n=9;for(const c of __m.pages.shop.cells){const d=Math.hypot(c.x+s.x,c.y+s.y);if(d<n){n=d;b=c}}return b.p});
  if(part==='wall'){ok('every piece is on the wall',await ev(()=>new Set(__m.pages.shop.cells.map(c=>c.p)).size)===9);
