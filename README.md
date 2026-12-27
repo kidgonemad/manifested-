@@ -23,25 +23,34 @@ Names, prices and sizes are placeholders, and the bag doesn't check out.
 
 Pattern drafted with [GarmentCode](https://github.com/maria-korosteleva/GarmentCode), built and lit in Blender, shown with [three.js](https://threejs.org).
 
-## v5.2
+## Folds
 
-`v5.2/` is its own page (`/v5.2/`): v5.1 with one garment changed, the Crop Tee, and the real flat photos of the Slayr Sweats in the buy section. The creases of the tee used to be part of the photo on the cloth, so they sat in the same place whatever you did. Now they only stay where nobody touches the leather, so at rest it still looks like the product photo. Where it is pulled, bent or dropped they dissolve into real folds that come and go with the movement.
+The creases of the Crop Tee used to be part of the photo on the cloth, so they sat in the same place whatever you did. Now they only stay where nobody touches the leather, so at rest it still looks like the product photo. Where it is pulled, bent or dropped they dissolve into real folds that come and go with the movement.
 
-The folds were calculated beforehand with [NeDO](https://github.com/zhojyu/nedo) (Neural Deformable Optimizer, Apache 2.0): the tee as a sheet of 28,806 points, close to the cut size of its flat panels, in 32 positions (worn, hanging empty, pulled in many places, lying on the floor), with lasting kinks where the floor bent it hard. On the page `cloth.js` still moves the cloth, exactly as in v5.1. Every patch of leather then compares its stretch and bend with those positions and takes the folds that fit. After a pull or a drop some of the crease stays and fades, the way leather does.
+The folds were calculated beforehand with [NeDO](https://github.com/zhojyu/nedo) (Neural Deformable Optimizer, Apache 2.0): the tee as a sheet of 28,806 points, close to the cut size of its flat panels, in 32 positions (worn, hanging empty, pulled in many places, lying on the floor), with lasting kinks where the floor bent it hard. On the page `cloth.js` still moves the cloth. Every patch of leather then compares its stretch and bend with those positions and takes the folds that belong there.
 
 | File | What it is |
 | --- | --- |
-| `v5.2/folds.js` | Picks and draws the folds, and the light on the leather |
-| `v5.2/compare.html` | Three versions of the tee next to each other: v5.1, NeDO exactly as downloaded, and NeDO with our change (hard bends leave a crease, photo creases at rest). It is one cloth drawn three times, so all three get the same pull. Written by `tools/v5.2/build.js`, the page itself is `compare.js` and `compare.css` |
+| `folds.js` | Picks and draws the folds, and the light on the leather |
+| `m/leather-tee-folds.bin` | The calculated folds (gzip) |
+| `m/leather-tee-s.webp` | The leather sheet without the photographed creases. The one with them is `-a.webp` |
+| `tools/v5.2/nedo/` | Calculates the folds again: `bake.sh`. NeDO itself is not in here |
+| `tools/stamp.js` | Run it after changing a model, a picture, `folds.js` or `engine.js`, so browsers load the new one |
+
+If the tee gets a new model, it keeps its photographed creases until the folds have been calculated again.
+
+## v5.2
+
+`v5.2/` is its own page (`/v5.2/`): v5.1 plus whatever is being tried out. Right now that is the real flat photos of the Slayr Sweats in the buy section and a comparison of three versions of the Crop Tee.
+
+| File | What it is |
+| --- | --- |
+| `v5.2/compare.html` | Three versions of the tee next to each other: as it was, NeDO exactly as downloaded, and NeDO with our change (the one v5.1 and v6 use). It is one cloth drawn three times, so all three get the same pull. Written by `tools/v5.2/build.js`, the page itself is `compare.js` and `compare.css` |
 | `v5.2/leather-tee-folds-plain.bin` | The folds from the unchanged NeDO, only used by the comparison |
-| `v5.2/leather-tee-folds.bin` | The calculated folds (gzip) |
-| `v5.2/shop/` | Real photos of the Slayr Sweats, front and back, both washes |
-| `v5.2/m/`, `v5.2/st/` | Seams and grain without the painted creases, and the pictures shown before the 3D has loaded |
-| `v5.2/engine.js`, `v5.2/ui.js`, `v5.2/index.html` | Built from v5.1's files, don't edit |
+| `v5.2/shop/` | Photos of the pants, front and back, 1200 x 1500 |
+| `v5.2/engine.js`, `ui.js`, `index.html` | Written by `tools/v5.2/build.js` out of v5.1's files, don't edit |
 
-The scripts that calculated the folds are in `tools/v5.2/nedo/`; `bake.sh` there runs all steps.
-
-Everything else is read from v5.1's own files. After a change to v5.1's `engine.js`, `ui.js` or `index.html`, or to a file in `v5.2/`, run `node tools/v5.2/build.js`. `node tools/v5.2/test.js` opens every piece and pulls and drops the tee, `node tools/v5.2/compare.js` checks the comparison. If the tee itself gets a new model, the folds have to be calculated again.
+Everything else is read from v5.1's own files. After a change to v5.1's `engine.js`, `ui.js` or `index.html`, or to a file in `v5.2/`, run `node tools/v5.2/build.js`. `node tools/v5.2/test.js` opens every piece and pulls and drops the tee (`node tools/v5.2/test.js /` does that on v5.1), `node tools/v5.2/compare.js` checks the comparison.
 
 ## v6
 
@@ -64,7 +73,7 @@ Every piece starts as its real product photo, cut out of the white background, a
 
 ### New models reach v6 by themselves
 
-When a model, a texture, `cloth.js`, `ring.js`, `engine.js` or the cloth numbers in `story.js` change on `main`, the job in `.github/workflows/v6-models.yml` starts. It copies what changed into `v6/`, rebuilds `v6/live.js`, measures the new model, clicks through every page, commits and rebuilds the site. If any step fails, v6 stays as it was and the run shows red under Actions, with the reason in one line.
+When a model, a texture, `cloth.js`, `folds.js`, `ring.js`, `engine.js` or the cloth numbers in `story.js` change on `main`, the job in `.github/workflows/v6-models.yml` starts. It copies what changed into `v6/`, rebuilds `v6/live.js`, measures the new model, clicks through every page, commits and rebuilds the site. If any step fails, v6 stays as it was and the run shows red under Actions, with the reason in one line.
 
 Names, prices, texts and photos in `v6/pieces.js` are not touched. A completely new piece needs cut-out photos in `v6/p/` and an entry there first; the job says so.
 

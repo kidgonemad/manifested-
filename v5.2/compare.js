@@ -3,7 +3,7 @@
 (()=>{
 const W='leather-tee',PLAIN='leather-tee-plain',T=THREE,$=q=>document.querySelector(q);
 const V=[
- ['GarmentCode','As in v5.1. The creases are a photo and never move.'],
+ ['GarmentCode','As it was. The creases are a photo and never move.'],
  ['NeDO','Their code as it is. It always springs back smooth.'],
  ['NeDO, changed by us','Hard bends leave a crease. Photo creases at rest.']];
 document.title='Crop Tee, three versions | Manifested Studios';
@@ -16,17 +16,16 @@ const stage=$('.trio'),acts=$('.acts'),tip=$('.tip');
 if(!E.ok){tip.textContent='This browser can’t show 3D.';return}
 
 /* ---------- three looks on one cloth ---------- */
-const load=Folds.load,dress=Folds.dress;
+Folds.sets[PLAIN]=['leather-tee-folds-plain.bin',Folds.sets[W][1]];const load=Folds.load,dress=Folds.dress;
 Folds.load=w=>w===W?Promise.all([load(W),load(PLAIN)]):load(w);
 const twin=(L,look)=>{const mats=new Map();return L.map(m=>{let M=mats.get(m.material);if(!M){M=m.material.clone();M.uniforms={...m.material.uniforms};M.defines={...m.material.defines};mats.set(m.material,M)}
   const g=new T.BufferGeometry();g.setIndex(m.geometry.index);for(const k in m.geometry.attributes)g.setAttribute(k,m.geometry.attributes[k]);
   const c=new T.Mesh(g,M);c.frustumCulled=false;c.userData={...m.userData,look};c.renderOrder=m.renderOrder;return c})};
 Folds.dress=async(w,G,s)=>{if(w!==W)return dress(w,G,s);
-  const one=[...G.children],two=twin(one,1),three=twin(one,2),smooth=vf('m/'+W+'-a.webp').split('?')[0];one.forEach(m=>m.userData.look=0);
+  const one=[...G.children],two=twin(one,1),three=twin(one,2);one.forEach(m=>m.userData.look=0);
   await dress(PLAIN,{children:two},s);const plain=s.folds;await dress(W,{children:three},s);
   if(!plain||s.folds===plain)throw Error('the calculated folds did not load');s.both=[plain,s.folds];
-  // the first one is v5.1 as it is: the sheet with the photographed creases, and nothing calculated
-  for(const m of one){const a=m.material.uniforms.atl;if(a&&a.value&&m.geometry.attributes.aT)m.material.uniforms.atl={value:Folds.photo[W]}}
+  // the first one stays as it was: the sheet with the photographed creases, and nothing calculated
   G.add(...two,...three)};
 const across=()=>stage.clientWidth>stage.clientHeight*1.15;
 E.parts={grid:()=>across()?[3,1]:[1,3],show:(i,G)=>{for(const m of G.children)m.visible=m.userData.look===i}};

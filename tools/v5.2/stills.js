@@ -1,7 +1,7 @@
-/* Takes the still pictures of the Crop Tee that show before the live 3D has loaded: v5.2/st/leather-tee-0..3.webp
-   node tools/v5.2/stills.js [folder]      needs Playwright; run tools/v5.2/build.js afterwards */
+/* Takes the still pictures of the Crop Tee that show before the live 3D has loaded: st/leather-tee-0..3.webp
+   node tools/v5.2/stills.js [folder]      needs Playwright; run tools/stamp.js and tools/v5.2/build.js afterwards */
 const http=require('http'),fs=require('fs'),path=require('path');let pw;try{pw=require('playwright')}catch(e){console.error('needs Playwright');process.exit(1)}
-const ROOT=path.resolve(__dirname,'../..'),OUT=path.resolve(process.argv[2]||ROOT+'/v5.2/st'),W='leather-tee',MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.wasm':'application/wasm'};
+const ROOT=path.resolve(__dirname,'../..'),OUT=path.resolve(process.argv[2]||ROOT+'/st'),W='leather-tee',MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.wasm':'application/wasm'};
 const srv=http.createServer((q,r)=>{let f=path.normalize(ROOT+decodeURIComponent(q.url.split('?')[0]));if(f.endsWith('/'))f+='index.html';if(!f.startsWith(ROOT)||!fs.existsSync(f)){r.writeHead(404);r.end();return}r.writeHead(200,{'content-type':MIME[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});
 // height on the piece, turn, tilt, zoom: framed like v5.1's stills
 const SHOTS=[[380,547,[.50,-.14,.05,1.22]],[372,560,[.80,.27,.32,2.5]],[372,560,[.52,0,.05,2.2]],[372,560,[.58,3.2,.05,1.45]]];

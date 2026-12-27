@@ -8,8 +8,8 @@
 const fs=require('fs'),path=require('path'),crypto=require('crypto'),{execFileSync}=require('child_process'),{ROOT,serve,inside,open}=require('./browser.js');
 const V=ROOT+'/v6/',STATE=__dirname+'/state.json',read=f=>fs.readFileSync(f,'utf8'),sha=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0,12);
 const stop=m=>{console.error('STOPPED: '+m);process.exit(1)},all=process.argv.includes('--measure');
-// what may come from the live page: models, textures, and the two files that move the cloth and the cuff
-const OURS=/^(m\/[\w-]+\.(webp|bin)|[\w-]+\.(webp|bin)|cloth\.js|ring\.js)$/,list=d=>[...fs.readdirSync(d),...fs.readdirSync(d+'/m').map(f=>'m/'+f)].filter(f=>OURS.test(f)).sort();
+// what may come from the live page: models, textures, and the files that move the cloth, its folds and the cuff
+const OURS=/^(m\/[\w-]+\.(webp|bin)|[\w-]+\.(webp|bin)|cloth\.js|ring\.js|folds\.js)$/,list=d=>[...fs.readdirSync(d),...fs.readdirSync(d+'/m').map(f=>'m/'+f)].filter(f=>OURS.test(f)).sort();
 const keep=JSON.parse(read(__dirname+'/keep.json')).files;
 const seen=fs.existsSync(STATE)?JSON.parse(read(STATE)):{},now={},news=[];
 const take=f=>{fs.copyFileSync(ROOT+'/'+f,V+f);now[f]=sha(ROOT+'/'+f);news.push(f)};
