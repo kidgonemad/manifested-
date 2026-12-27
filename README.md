@@ -22,3 +22,20 @@ Things to change in `index.html`: products and photo names (`ITEMS`), sizes (`SZ
 Names, prices and sizes are placeholders, and the bag doesn't check out.
 
 Pattern drafted with [GarmentCode](https://github.com/maria-korosteleva/GarmentCode), built and lit in Blender, shown with [three.js](https://threejs.org).
+
+## v6
+
+`v6/` is its own page (`/v6/`): the pixelvault.fit design, whose code is used with the owners' permission, in grey, with all eight pieces. It keeps its own copies of the models, textures and cloth code, so nothing in it depends on v5.1 and nothing in v5.1 changes with it.
+
+Every piece starts as its real product photo, cut out of the white background, and turns into live 3D once the model has loaded. Home is a slider with a scan window that shows the simulated threads. Shop is an endless wall you drag, with a product page per piece (`#shop-<piece>`). Playground is a wheel or row of photos. `#cloth-<piece>` puts one piece in your hands: pull it, zip it, undo the straps, take the belt off, drop it on concrete.
+
+| File | What it is |
+| --- | --- |
+| `v6/index.html` | Markup, styles, title and share tags |
+| `v6/pieces.js` | Names, prices, sizes, specs, stock, photos and close-ups. Change the shop here |
+| `v6/main.js` | Renderer, photos, home slider, live piece, routes, sound |
+| `v6/pages.js` | Shop and Playground. Size guide numbers are in `cm` |
+| `v6/live.js` | The v5.1 3D engine, drawing into this page's canvas |
+| `v6/shaders.js` | Slider, wall, photo cards, blur, colour split, dither, glitch, ripple, curtain |
+| `v6/p/` | Product photos without background |
+| `v6/dotgothic16-latin.woff2` | DotGothic16 (SIL Open Font License) |

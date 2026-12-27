@@ -1,56 +1,42 @@
-/* Shaders for grey.html.
-   Slide, scan window, pulse, edge blur, colour split, dither, glitch, curtain, lens, ripple, trail,
-   photo cards, links between cards and gap light come from pixelvault.fit (used with permission),
-   changed to work on a light ground and with live 3D cloth in place of videos. The pants shader is the one from index.html plus a mesh view. */
+/* Shaders for v6. Slide, scan window, pulse, edge blur, colour split, dither, glitch, curtain, lens, ripple,
+   trail, photo cards, links between cards and gap light come from pixelvault.fit (used with permission),
+   changed to work on a light ground, with cut-out product photos that turn into live 3D. */
 const SH={};
 SH.quad=`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
 
-/* ---------- pants ---------- */
-SH.pantsV=`uniform float push;attribute vec3 nrm;attribute vec3 cOn;attribute vec3 cOff;attribute vec2 st;attribute vec3 bi;attribute vec2 bw;uniform vec3 lo,hi;uniform float on,loose;uniform highp sampler2D bp,bq,br;varying vec3 vC,vN,vV;varying vec2 vS;varying float vA;
-vec3 rot(vec4 q,vec3 v){vec3 t=2.*cross(q.xyz,v);return v+q.w*t+cross(q.xyz,t);}
-float lit(vec3 n){return .42+.22*n.y+.62*max(0.,dot(n,vec3(-.60,.52,.61)))+.34*max(0.,dot(n,vec3(-.52,.42,-.74)))+.30*max(0.,dot(n,vec3(.64,.50,-.58)))+.14*max(0.,dot(n,vec3(.75,.2,.62)));}
-void main(){vec3 b=lo+position*(hi-lo);vec3 X=vec3(b.x,b.z,-b.y),N=normalize(vec3(nrm.x,nrm.z,-nrm.y)),w=vec3(1.-bw.x-bw.y,bw),p=vec3(0.),n=vec3(0.);
- for(int k=0;k<3;k++){float wk=w[k];if(wk<.002)continue;int i=int(bi[k]+.5);ivec2 c=ivec2(i%64,i/64);vec4 q=texelFetch(bq,c,0);p+=wk*(rot(q,X-texelFetch(br,c,0).xyz)+texelFetch(bp,c,0).xyz);n+=wk*rot(q,N);}
- n=normalize(n);p.y=max(p.y,.002+.004*fract(X.x*37.+X.y*51.));
- vec3 a=cOn*cOn*1.6,f=cOff*cOff*1.6;float r=clamp(lit(n)/lit(N),.32,1.7);vC=mix(f,a,on)*r;vA=mix(1.,.45+.55*smoothstep(0.,.16,p.y),loose);
- vN=n;vV=cameraPosition-p;vS=st/384.;vec4 e=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*e;e.z-=push;vec4 z=projectionMatrix*e;gl_Position.z=z.z/z.w*gl_Position.w;}`;
-SH.pantsF=`uniform float ex,rim,mesh;uniform vec3 back;uniform sampler2D map;varying vec3 vC,vN,vV;varying vec2 vS;varying float vA;
-vec3 tone(vec3 c,float ex){c*=ex;c=max(vec3(0.),c-.0016);c=(c*(6.2*c+.5))/(c*(6.2*c+1.7)+.06);c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.86);return mix(c,smoothstep(0.,1.,c),.12);}
-void main(){vec3 n=normalize(vN),v=normalize(vV);
- if(mesh>.5){float f=pow(1.-abs(dot(n,v)),1.6);gl_FragColor=vec4(vec3(.055+.42*f),1.);return;}
- vec3 c=max(vC,vec3(.022));
- #ifdef METAL
-  vec3 r=reflect(-v,n);float s=smoothstep(.1,.5,r.y)*.8+smoothstep(.7,.95,-r.x*.7+r.z*.5)*1.4+.10;c=vec3(.30,.31,.33)*s;
- #endif
- #ifdef HOLE
-  c=vec3(.055,.053,.05);
- #endif
- #ifdef TILE
-  c*=texture2D(map,vS).rgb*2.;
- #endif
- if(!gl_FrontFacing)c*=back;else c+=vC*rim*pow(1.-abs(dot(n,v)),3.);
- c=tone(c*vA,ex);gl_FragColor=vec4(mix(vec3(dot(c,vec3(.3,.59,.11))),c,.35),1.);}`;
-// the physics cage: every line is a thread the simulation really solves
-SH.cageV=`varying float h;void main(){h=position.y;vec4 e=viewMatrix*vec4(position,1.);e.z+=.016;gl_Position=projectionMatrix*e;}`;
-SH.cageF=`varying float h;void main(){gl_FragColor=vec4(vec3(.92),1.);}`;
+/* ---------- one piece in a picture: its photo, or the live 3D once that has loaded ---------- */
+// uFit: where the photo sits in the picture. Colours come out multiplied by alpha
+// Shown larger than life, a photo is read with a sharp 4x4 filter, so edges stay smooth instead of going blocky
+const PIC=`vec4 pic(sampler2D t,vec2 q){vec4 k=texture2D(t,q);vec2 z=vec2(textureSize(t,0)),d=fwidth(q)*z;
+ if(max(d.x,d.y)<.8){vec2 s=q*z,c=floor(s-.5)+.5,f=s-c,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w=w1+w2,p0=(c-1.)/z,p1=(c+w2/w)/z,p2=(c+2.)/z;
+  k=(textureLod(t,vec2(p0.x,p0.y),0.)*w0.x+textureLod(t,vec2(p1.x,p0.y),0.)*w.x+textureLod(t,vec2(p2.x,p0.y),0.)*w3.x)*w0.y+(textureLod(t,vec2(p0.x,p1.y),0.)*w0.x+textureLod(t,vec2(p1.x,p1.y),0.)*w.x+textureLod(t,vec2(p2.x,p1.y),0.)*w3.x)*w.y+(textureLod(t,vec2(p0.x,p2.y),0.)*w0.x+textureLod(t,vec2(p1.x,p2.y),0.)*w.x+textureLod(t,vec2(p2.x,p2.y),0.)*w3.x)*w3.y;
+  k.a=clamp(k.a,0.,1.);k.rgb=clamp(k.rgb,0.,k.a);}
+ vec2 e=step(vec2(0.),q)*step(q,vec2(1.));return k*e.x*e.y;}`;
+const PIECE=`uniform sampler2D uMap,uLive,uMesh;uniform vec4 uFit;uniform float uMix,uNeg;${PIC}
+vec4 piece(vec2 uv){vec4 p=pic(uMap,(uv-uFit.xy)/uFit.zw);if(uMix<=0.)return p;vec4 l=texture2D(uLive,uv);if(uMix>=1.)return l;
+ // the 3D comes in as small blocks, from the top down
+ float n=fract(sin(dot(floor(uv*vec2(36.,64.)),vec2(12.9898,78.233)))*43758.5453);return n*.4+(1.-uv.y)*.6<uMix?l:p;}
+// under the scan window: the simulated threads, or the photo's negative while there is no 3D yet
+vec4 under(vec2 uv,vec4 f){if(uNeg<.5)return texture2D(uMesh,uv);float g=dot(f.rgb,vec3(.299,.587,.114))/max(f.a,.01);return vec4(vec3(.06+.80*(1.-g))*f.a,f.a);}`;
 
 /* ---------- slide ---------- */
 // uBend pulls the panels into a lens shape while the slider moves
 const BEND=`uniform float uBend;
 vec4 bent(vec3 p){vec4 m=modelViewMatrix*vec4(p,1.);vec4 c=projectionMatrix*m;vec2 n=c.xy/c.w;float r2=clamp(dot(n,n),0.,1.),d=max(uBend*(1.-r2),-900.);m.xy*=1000./(1000.+d);return projectionMatrix*m;}`;
 SH.slideV=`varying vec2 vUv;${BEND}void main(){vUv=uv;gl_Position=bent(position);}`;
-SH.slideF=`uniform sampler2D uMap,uBackMap;uniform vec2 uMouse;uniform float uSize,uStrength,uAspect,uOpacity;varying vec2 vUv;
-void main(){vec4 f=texture2D(uMap,vUv);
- if(uStrength>0.&&uSize>.0005){vec4 k=texture2D(uBackMap,vUv);float g=dot(k.rgb,vec3(.299,.587,.114));vec2 d=abs(vUv-uMouse);d.x*=uAspect;float m=1.-smoothstep(uSize-.0012,uSize,max(d.x,d.y));
-  f=mix(f,vec4(mix(vec3(.10),vec3(g),k.a),1.),m*uStrength);}
+SH.slideF=`${PIECE}uniform vec2 uMouse;uniform float uSize,uStrength,uAspect,uOpacity;varying vec2 vUv;
+void main(){vec4 f=piece(vUv);
+ if(uStrength>0.&&uSize>.0005){vec4 k=under(vUv,f);float g=dot(k.rgb,vec3(.299,.587,.114));vec2 d=abs(vUv-uMouse);d.x*=uAspect;float m=1.-smoothstep(uSize-.0012,uSize,max(d.x,d.y));
+  f=mix(f,vec4(vec3(.10*(1.-k.a)+g),1.),m*uStrength);}
  gl_FragColor=f*uOpacity;}`;
-SH.pulseF=`uniform float uTime,uIntensity;uniform sampler2D uMap;varying vec2 vUv;
-void main(){vec4 v=texture2D(uMap,vUv);if(v.a<.05)discard;float pos=fract(uTime*.22)*1.5-.25,w=.09,b=smoothstep(pos-w,pos,vUv.y)*smoothstep(pos+w,pos,vUv.y),k=step(.2,fract(sin(uTime*40.)*43758.5453));
+SH.pulseF=`uniform float uTime,uIntensity;${PIECE}varying vec2 vUv;
+void main(){vec4 v=piece(vUv);if(v.a<.05)discard;float pos=fract(uTime*.22)*1.5-.25,w=.09,b=smoothstep(pos-w,pos,vUv.y)*smoothstep(pos+w,pos,vUv.y),k=step(.2,fract(sin(uTime*40.)*43758.5453));
  b*=.7+.3*k;gl_FragColor=vec4(vec3(1.),1.)*b*.14*v.a*uIntensity;}`;
 // studio ground: soft light behind the pants, slightly darker at the rim
 // the page grey: cool at the top, light behind the waist, a soft dip lower down
 SH.skyF=`uniform float uFlat;varying vec2 vUv;void main(){float y=1.-vUv.y;vec3 c=vec3(0.714,0.733,0.737);c=mix(c,vec3(0.733,0.741,0.757),smoothstep(0.0,0.025,y));c=mix(c,vec3(0.745,0.753,0.769),smoothstep(0.025,0.044,y));c=mix(c,vec3(0.780,0.780,0.788),smoothstep(0.044,0.088,y));c=mix(c,vec3(0.827,0.827,0.835),smoothstep(0.088,0.184,y));c=mix(c,vec3(0.835,0.835,0.835),smoothstep(0.184,0.27,y));c=mix(c,vec3(0.788,0.788,0.796),smoothstep(0.27,0.44,y));c=mix(c,vec3(0.776,0.776,0.784),smoothstep(0.44,0.53,y));c=mix(c,vec3(0.714,0.710,0.729),smoothstep(0.53,0.69,y));c=mix(c,vec3(0.729,0.729,0.737),smoothstep(0.69,0.757,y));c=mix(c,vec3(0.745,0.745,0.753),smoothstep(0.757,0.82,y));c=mix(c,vec3(0.765,0.765,0.773),smoothstep(0.82,0.885,y));c=mix(c,vec3(0.765,0.765,0.773),smoothstep(0.885,1.0,y));gl_FragColor=vec4(mix(c,vec3(.835),uFlat),1.);}`;
-SH.groundF=`uniform vec2 uRes,uC;uniform vec3 uA,uB;varying vec2 vUv;void main(){vec2 p=(vUv-uC)*uRes/max(uRes.x,uRes.y);float d=length(p*vec2(1.,.8));gl_FragColor=vec4(mix(uA,uB,smoothstep(.02,.62,d)),1.);}`;
+// a 3:4 card: part of a photo on a studio grey. c: scale and offset from card to photo
+const CARD=`${PIC}vec3 shotOf(sampler2D t,vec4 c,vec2 uv,float tone){float d=length((uv-vec2(.5,.52))*vec2(.75,.8));vec4 k=pic(t,uv*c.xy+c.zw);return mix(vec3(.875,.875,.882),vec3(.765,.765,.773),smoothstep(.02,.62,d))*(1.-.14*tone)*(1.-k.a)+k.rgb;}`;
 
 /* ---------- effects ---------- */
 SH.copyF=`uniform sampler2D tDiffuse;uniform vec2 uTexel;varying vec2 vUv;void main(){gl_FragColor=.25*(texture2D(tDiffuse,vUv+uTexel*vec2(-1.,-1.))+texture2D(tDiffuse,vUv+uTexel*vec2(1.,-1.))+texture2D(tDiffuse,vUv+uTexel*vec2(-1.,1.))+texture2D(tDiffuse,vUv+uTexel));}`;
@@ -83,17 +69,10 @@ void main(){vec2 p=vUv;float xs=floor(gl_FragCoord.x/.5),ys=floor(gl_FragCoord.y
  p.x+=disp*seed_x*(seed/5.);p.y+=disp*seed_y*(seed/5.);vec2 o=amount*vec2(cos(angle),sin(angle));
  vec4 a=texture2D(tDiffuse,p);gl_FragColor=vec4(texture2D(tDiffuse,p+o).r,a.g,texture2D(tDiffuse,p-o).b,1.)+200.*amount*vec4(rand(vec2(xs*seed,ys*seed*50.))*.2);}`;
 // floor shadow for the playground, looked up from the ground at the physics cage (same as index.html)
-SH.shadeV=`varying float h;void main(){h=position.y;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`;
-SH.shadeF=`varying float h;void main(){gl_FragColor=vec4(vec3(.26*exp(-h*2.2)+.62*exp(-h*16.)),1.);}`;
-SH.shadeBlurF=`uniform sampler2D t;uniform vec2 d;varying vec2 vUv;void main(){float s=0.,w=0.;for(int i=-7;i<=7;i++){float k=exp(-float(i*i)/22.);s+=texture2D(t,vUv+d*float(i)).r*k;w+=k;}gl_FragColor=vec4(vec3(s/w),1.);}`;
-SH.floorV=`varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`;
-SH.floorF=`uniform sampler2D sa;varying vec3 p;void main(){float r=length(p.xz),s=texture2D(sa,p.xz/3.8+.5).r*(1.-smoothstep(1.05,1.85,r));gl_FragColor=vec4(vec3(.03),1.)*min(1.,s*.85);}`;
-
-/* ---------- shop ---------- */
 SH.worldV=`varying vec2 vUv;varying vec3 vP;void main(){vUv=uv;vP=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
 // one product on the wall; the pointer's trail uncovers the mesh view
-SH.itemF=`uniform sampler2D uMap,uBackMap,uTrail;uniform vec2 uRes;uniform float uShow,uOp;varying vec2 vUv;
-void main(){vec4 f=texture2D(uMap,vUv);if(uShow>0.){float t=clamp(texture2D(uTrail,gl_FragCoord.xy/uRes).r*1.7,0.,1.)*uShow;if(t>.004){vec4 k=texture2D(uBackMap,vUv);f.rgb=mix(f.rgb,k.rgb,t);}}gl_FragColor=f*uOp;}`;
+SH.itemF=`${PIECE}uniform sampler2D uTrail;uniform vec2 uRes;uniform float uShow,uOp;varying vec2 vUv;
+void main(){vec4 f=piece(vUv);if(uShow>0.){float t=clamp(texture2D(uTrail,gl_FragCoord.xy/uRes).r*1.7,0.,1.)*uShow;if(t>.004){vec4 k=under(vUv,f);f.rgb=mix(f.rgb,k.rgb,t);}}gl_FragColor=f*uOp;}`;
 SH.wallF=`uniform float uSp,uOp;uniform vec2 uOff;uniform vec3 uCol;varying vec3 vP;void main(){vec2 p=(vP.xy-uOff)/uSp,g=abs(fract(p)-.5)/fwidth(p);gl_FragColor=vec4(uCol,1.)*(1.-min(min(g.x,g.y),1.))*uOp;}`;
 SH.wordF=`uniform sampler2D uMap;uniform float uOp;uniform vec3 uCol;varying vec2 vUv;void main(){gl_FragColor=vec4(uCol,1.)*texture2D(uMap,vUv).a*uOp;}`;
 SH.trailF=`uniform sampler2D tPrev;uniform vec2 uA,uB;uniform float uAspect,uFade,uAdd;varying vec2 vUv;
@@ -117,12 +96,12 @@ const PLACE=`uniform float uBend,uF,uB,uWR,uWH;varying float vL,vS;vec4 place(ve
  #endif
  m.xy*=1000./(1000.+d);return projectionMatrix*m;}`;
 SH.cardV=`varying vec2 vUv;${PLACE}void main(){vUv=uv;gl_Position=place(position);}`;
-SH.cardF=`uniform sampler2D uMap;uniform vec4 uCrop;uniform float uInv,uOp;varying vec2 vUv;varying float vL,vS;void main(){vec3 c=texture2D(uMap,vUv*uCrop.xy+uCrop.zw).rgb;c=mix(c,.88-c*.52,uInv);gl_FragColor=vec4(c*vL+vS,1.)*uOp;}`;
+SH.cardF=`${CARD}uniform sampler2D uMap;uniform vec4 uCrop;uniform float uTone,uOp;varying vec2 vUv;varying float vL,vS;void main(){vec3 c=shotOf(uMap,uCrop,vUv,uTone);gl_FragColor=vec4(c*vL+vS,1.)*uOp;}`;
 // the stretched strand between two neighbours while they move
-SH.linkF=`uniform sampler2D uTexA,uTexB;uniform vec4 uCropA,uCropB,uEnd;uniform vec2 uInvs;uniform float uSide,uHeight,uPinch,uPres,uPos,uOp;varying vec2 vUv;varying float vL,vS;
-vec3 edge(sampler2D t,vec4 c,float e,float f,float v){v=clamp(mix(v,1.-v,f),.002,.998);vec2 q=vec2(mix(.002,.998,e),v);if(uSide>.5)q=q.yx;return texture2D(t,q*c.xy+c.zw).rgb;}
+SH.linkF=`${CARD}uniform sampler2D uTexA,uTexB;uniform vec4 uCropA,uCropB,uEnd;uniform vec2 uTones;uniform float uSide,uHeight,uPinch,uPres,uPos,uOp;varying vec2 vUv;varying float vL,vS;
+vec3 edge(sampler2D t,vec4 c,float e,float f,float v,float n){v=clamp(mix(v,1.-v,f),.002,.998);vec2 q=vec2(mix(.002,.998,e),v);if(uSide>.5)q=q.yx;return shotOf(t,c,q,n);}
 void main(){float s=vUv.x,pp=clamp(uPos,.05,.95),h=s<pp?.5*s/pp:.5+.5*(s-pp)/(1.-pp),tp=pow(1.-sin(3.14159265*h),4.9),hh=mix(uHeight*.5*uPinch,uHeight*.5,tp)*uPres,d=abs(vUv.y-.5)*uHeight-hh,aa=clamp(fwidth(d),.5,2.),a=(1.-smoothstep(-aa,aa,d))*smoothstep(0.,.35,uPres)*uOp;
- if(a<=.001)discard;vec3 A=edge(uTexA,uCropA,uEnd.x,uEnd.y,vUv.y),B=edge(uTexB,uCropB,uEnd.z,uEnd.w,vUv.y);A=mix(A,.88-A*.52,uInvs.x);B=mix(B,.88-B*.52,uInvs.y);gl_FragColor=vec4(mix(A,B,smoothstep(pp-.25,pp+.25,s))*vL+vS,1.)*a;}`;
+ if(a<=.001)discard;vec3 A=edge(uTexA,uCropA,uEnd.x,uEnd.y,vUv.y,uTones.x),B=edge(uTexB,uCropB,uEnd.z,uEnd.w,vUv.y,uTones.y);gl_FragColor=vec4(mix(A,B,smoothstep(pp-.25,pp+.25,s))*vL+vS,1.)*a;}`;
 // light that leaks through when the slides pull apart
 SH.gapF=`uniform float uCore,uGlow,uGap,uW;varying vec2 vUv;void main(){float h=max(uGap*.5,.5),x=abs(vUv.x-.5)*uW,l=((1.-smoothstep(h*.6,h+2.,x))*uCore+exp(-max(x-h,0.)/70.)*.3*uGlow)*3.;if(l<=.0005)discard;gl_FragColor=vec4(vec3(l),1.);}`;
 SH.flatV=`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
@@ -134,3 +113,5 @@ void main(){float pd=distance(gl_FragCoord.xy/uRes,vec2(.5))/.7071;float size=2.
  vec2 du=au+cnoise(vec3(au*3.,uTime*.1));float s=cnoise(vec3(du*3.,uTime*.2))+distance(cu,vec2(.5))*10.-uProgress*12.+2.5;
  float th=bayer8(cell)*.9375+.03,white=step(th,clamp(s,0.,1.)),reach=.55*(1.-smoothstep(.8,1.,uProgress)),fringe=step(th,s+reach)*(1.-white);
  gl_FragColor=vec4(mix(uEdge,uBody,white),1.)*max(white,fringe);}`;
+// a photo laid straight on the page
+SH.photoF=`uniform sampler2D uMap;uniform vec4 uFit;varying vec2 vUv;${PIC}void main(){gl_FragColor=pic(uMap,(vUv-uFit.xy)/uFit.zw);}`;
