@@ -1,0 +1,91 @@
+# Builds v6/live.js out of the live page's engine.js: python3 live.py engine.js live.js
+# It takes the engine's own code for loading, cloth, light and hand, and swaps the page around it for v6's.
+# If engine.js no longer has a part this needs, it stops and says which, and nothing is written.
+import re,sys
+L=open(sys.argv[1],encoding='utf8').read().split('\n')
+class Str(str):
+    def replace(s,a,b,n=-1):
+        if a not in s:raise SystemExit('engine.js changed, tools/v6/live.py needs a look. Not found: '+a[:160])
+        return Str(str.replace(s,a,b,n))
+def find(s,a=0):
+    for i in range(a,len(L)):
+        if L[i].startswith(s):return i
+    raise SystemExit('engine.js changed, tools/v6/live.py needs a look. No line starts with: '+s)
+head='''/* live.js : your clothes in live 3D, drawn into whatever picture the page asks for.
+   This is the v5.1 engine (engine.js) without its own canvas and page logic: main.js lends it a renderer.
+   shot() draws one piece into a texture, hold()/tick() run the piece you can grab.
+   Each .bin is gzip: [uint32 header length][JSON header][planar delta-coded arrays]. Light was path traced in Blender and
+   stored per vertex. cloth.js moves a coarse cage; the vertex shader hangs every detailed vertex on three cage points. */
+const LIVE=(R,cv,still,resting,on)=>{
+const T=THREE,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*t*(t*(t*6-15)+10)};
+const PANTS=w=>w==='black'||w==='grey',S={strap:true,floor:null,full:true};   // floor: null = the slab comes in when a piece is let go
+let st=null,sim=null,dirty=0,vw=1,vh=1;const tellUI=()=>on.state(sim),mesh={value:0};
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(20,1,.1,30),tl=new T.TextureLoader();'''.split('\n')
+a=find('const tex=');b=find('/* load + decode */')
+core='\n'.join(L[a:b])
+c=find('const undelta=');d=find('const EX=')
+dec='\n'.join(L[c:d])
+load='''
+/* load + decode */
+const sets={},pending={},sims={},prog={},lost={},used=[];
+async function get(w){
+  const r=await fetch(vf(PANTS(w)?w+'.bin':`m/${w}.bin`));if(!r.ok)throw Error('file '+r.status);
+  const rd=r.body.getReader(),parts=[];let n=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;prog[w]=Math.min(.99,n/BYTES[w])}
+  return new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}'''
+want=L[find('const EX=')]+'''
+const idle=()=>new Promise(r=>{const f=()=>resting()?r():setTimeout(f,60);f()});   // unpack a piece while the page is resting, so dragging never catches
+const want=w=>{if(sets[w])return Promise.resolve(sets[w]);if(pending[w]||(lost[w]||0)>2)return pending[w];return pending[w]=get(w).then(async b=>{await idle();const G=build(w,b,await Cloth.make());G.visible=false;scene.add(G);belt(G);const s=sims[w];s.loose=0;s.todo=s.p.rigid?0:60;prog[w]=1;sets[w]=G;touchSet(w);on.ready(w);return G}).catch(e=>{console.warn(e);pending[w]=null;lost[w]=(lost[w]||0)+1;prog[w]=0})};
+// three pieces stay unpacked; the ones before that give their memory back and load again when needed
+const drop3=w=>{const G=sets[w],s=sims[w];scene.remove(G);shScene.remove(s.cage);for(const m of G.children){m.geometry.dispose();for(const u of['bp','bq','br','bt','photo','inner','atl','clr'])if(m.material.uniforms[u]&&m.material.uniforms[u].value)m.material.uniforms[u].value.dispose();m.material.dispose()}delete sets[w];delete sims[w];pending[w]=null;prog[w]=0};
+const touchSet=w=>{const i=used.indexOf(w);if(i>=0)used.splice(i,1);used.push(w);for(const v of used.slice(0,-3))if(v!==(st&&st.w)&&sets[v]){used.splice(used.indexOf(v),1);drop3(v)}};'''
+e=find('function belt(G)');f=find('/* ---------- camera and hand')
+mid='\n'.join(x for x in L[e:f] if not x.startswith('const wash='))
+g=find('const fit=');h=find('function pass(w,c)')
+camsec='\n'.join(x for x in L[g:h] if x.strip())
+draw='''function pass(w,to,floorOn){const s=sims[w];for(const k in sets){sets[k].visible=k===w;sims[k].cage.visible=k===w}uni.ex.value=EX[w]||1;uni.loose.value=s.loose||0;ride(s);floor.visible=!!floorOn;if(floorOn)shadow();R.setRenderTarget(to);R.setClearColor(0,0);R.clear();R.render(scene,cam)}
+/* one piece into a picture. o.y turn, o.p tilt, o.h how much of the picture's height the piece fills, o.mesh the simulated threads */
+const wire=new T.ShaderMaterial({wireframe:true,vertexShader:`void main(){vec4 e=viewMatrix*modelMatrix*vec4(position,1.);e.z+=.02;gl_Position=projectionMatrix*e;}`,fragmentShader:`void main(){gl_FragColor=vec4(vec3(.92),1.);}`});
+const box=w=>{const s=sims[w];if(!s.box){if(s.p.rigid)s.box=[-s.r,s.r,s.base,s.base+s.top];else{const b=[9,-9,9,-9],X=s.X;for(let i=0;i<s.ns;i++){b[0]=Math.min(b[0],X[i*3]);b[1]=Math.max(b[1],X[i*3]);b[2]=Math.min(b[2],X[i*3+1]);b[3]=Math.max(b[3],X[i*3+1])}for(const k of[2,3])b[k]+=s.lift||0;s.box=b}}return s.box};
+function shot(w,to,o){if(!sets[w])return false;const s=sims[w],b=box(w),tn=Math.tan(Math.PI/18),d=(b[3]-b[2])/o.h/2/tn,cp=Math.cos(o.p),cy=(b[2]+b[3])/2,cx=s.p.rigid?0:(b[0]+b[1])/2*Math.cos(o.y);
+  cam.clearViewOffset();cam.aspect=to.width/to.height;cam.updateProjectionMatrix();cam.position.set(cx+Math.sin(o.y)*cp*d,cy+Math.sin(o.p)*d,Math.cos(o.y)*cp*d);cam.lookAt(cx,cy,0);cam.updateMatrixWorld();
+  mesh.value=o.mesh?1:0;pass(w,to,false);if(o.mesh&&!s.p.rigid){const m=s.cage,a=m.material;m.material=wire;for(const k in sims)sims[k].cage.visible=k===w;R.render(shScene,cam);m.material=a}mesh.value=0;return true}
+/* keep a piece breathing while it is on show, without anyone holding it */
+let acc2=0;const breathe=(w,dt)=>{const s=sims[w];if(!s)return;acc2=Math.min(acc2+dt,.034);if(s.todo>0){const k=Math.min(s.todo,3);s.calm=true;for(let i=0;i<k;i++)s.step(1/60);s.calm=still;s.todo-=k;s.push()}let n=0;while(acc2>=1/60&&n<2){s.step(1/60);acc2-=1/60;n++}if(n)s.push()};'''
+i=find('const ray=new T.Raycaster()');j=find('/* ---------- moving the canvas')
+hand=Str('\n'.join(L[i:j])).replace("free=()=>!!(st&&st.play&&st.play())","free=()=>!!st")
+for q in ["cv.style.cursor='ns-resize';","cv.style.cursor='grabbing';","cv.style.cursor='';"]:hand=hand.replace(q,'')
+hand=hand.replace("if(!o){if(e.pointerType==='mouse')cv.style.cursor=st&&st.link?'pointer':over(e)>=0?'grab':'ew-resize';return}","if(!o)return;").replace(";if(tap&&st&&st.link)st.link()","")
+hand=hand.replace("cv.addEventListener('pointerdown',e=>{moved=0;","cv.addEventListener('pointerdown',e=>{if(!st||e.button>0)return;moved=0;").replace("cv.addEventListener('pointermove',e=>{\n","cv.addEventListener('pointermove',e=>{if(!st)return;\n").replace("const up=e=>{","const up=e=>{if(!st)return;").replace("if(!e.ctrlKey&&!e.metaKey||!free())return;","if(!free())return;").replace("Math.exp(-e.deltaY*.01)","Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015))").replace("cv.addEventListener('keydown',e=>{const k=","cv.addEventListener('keydown',e=>{if(!st)return;const k=")
+k=find('function posed(s,q)');m=find('function frame(t)')
+look=Str('\n'.join(L[k:m])).replace("const z=(by(st.id).z||1);","const z=st.z||1;").replace("LOOK[st.id].wk||1","st.wk||1").replace("*eye.z;C.ox","*eye.z*(st.room||1);C.ox")
+tail='''/* the piece in your hands: hold(w) takes it, tick() moves and draws it, let_() puts it back */
+let ms=6,acc=0,oldY;
+const hold=(w,o)=>{let_();st={w,...o};user.y=user.p=0;user.z=1;Object.assign(eye,{y:0,p:0,z:1});spinV=0;look=null;S.full=true;oldY=undefined;if(sims[w])fresh(sims[w]);if(!S.strap)setStrap(true);S.floor=null;fu.k.value=0;tellUI()};
+const let_=()=>{if(!st)return;if(sim)sim.grab=null;hand=null;P.clear();if(sims[st.w])fresh(sims[st.w]);if(!S.strap)setStrap(true);st=null;sim=null};
+function tick(dt,to,W,H){if(!st)return false;const w=st.w;if(!sets[w]){sim=null;return false}vw=W;vh=H;cam.aspect=W/H;
+  for(const k in eye)eye[k]+=(user[k]-eye[k])*(1-Math.exp(-dt*12));if(!P.size&&Math.abs(spinV)>1e-4){user.y+=spinV;spinV*=.93}
+  if(sim!==sims[w]){sim=sims[w];follow.on=sim.held?0:1;sim.strapOn=S.strap;tellUI()}const s=sim,q=st.pose(dt);if(look){for(let i=0;i<4;i++)seen[i]+=(look[i]-seen[i])*(1-Math.exp(-dt*7));q.P=seen}else for(let i=0;i<4;i++)seen[i]=q.P[i];
+  {const g=ground()?1:0,k=fu.k.value,d=g-k;if(d)fu.k.value=Math.abs(d)<.004?g:k+d*(1-Math.exp(-dt*(g?7:3.2)))}
+  if(s.todo>0){const k=Math.min(s.todo,3);s.calm=true;for(let i=0;i<k;i++)s.step(1/60);s.calm=still;s.todo-=k}
+  watch(s,dt);posed(s,q);sway(s,C.y,dt);acc=Math.min(acc+dt,.034);let n=0;while(acc>=1/60&&n<2){const t0=performance.now();s.step(1/60);ms=ms*.95+(performance.now()-t0)*.05;acc-=1/60;n++}if(n)s.push();if(ms>11&&s.sub>5){s.sub--;ms=8}
+  s.loose=mix(s.loose||0,s.held?0:1,Math.min(1,dt*3));cam.updateProjectionMatrix();aimCam(s,C);pass(w,to,true);return true}
+const count=w=>{let v=0,t=0;for(const m of sets[w]?sets[w].children:[]){v+=m.geometry.attributes.position.count;t+=m.geometry.index.count/3}return[v,t,sims[w]&&sims[w].p.n||0]};
+return{want,shot,box,breathe,hold,let_,tick,act,prog,lost,sets,sims,count,ground,strap:setStrap,touch:touchSet,C,cam,get st(){return st},get sim(){return sim},get strapOn(){return S.strap}};
+};'''
+out=Str('\n'.join(head+[core]+load.split('\n')+[dec,want,mid,'/* ---------- camera and hand ---------- */',camsec,draw,hand,look,tail]))
+# the mesh view, in every fabric and in the silver
+n1="void main(){vec3 n=normalize(vN),v=normalize(vV);if(!gl_FrontFacing)n=-n;vec3 vc=vC;float fz=1.;"
+assert out.count(n1)==1;out=out.replace(n1,"uniform float mesh;"+n1+"if(mesh>.5){gl_FragColor=vec4(vec3(.055+.42*pow(1.-abs(dot(n,v)),1.6)),1.);return;}")
+n2="uniforms:{on:uni.on,ex:uni.ex,";assert out.count(n2)==1;out=out.replace(n2,"uniforms:{mesh,on:uni.on,ex:uni.ex,")
+n3="const oxide=f=>{const u={rdy:{value:0}}";assert out.count(n3)==1;out=out.replace(n3,"const oxide=f=>{const u={mesh,rdy:{value:0}}")
+n4="void main(){vec3 n0=normalize(vN),v=normalize(vV),";assert out.count(n4)==1;out=out.replace(n4,"uniform float mesh;"+n4,1).replace("b=cross(n0,t)*(vS<0.?-1.:1.);","b=cross(n0,t)*(vS<0.?-1.:1.);if(mesh>.5){gl_FragColor=vec4(vec3(.055+.62*pow(1.-abs(dot(n0,v)),1.6)),1.);return;}",1)
+for bad in ['stages','say.','by(','LOOK','bar(','innerWidth','scrollY']:
+    for ln in out.split('\n'):
+        if re.search(r'(?<![\w.])'+re.escape(bad),ln):raise SystemExit('engine.js changed, tools/v6/live.py needs a look. Page code left in: '+ln[:160])
+# measured sizes from models.js, and the caller's own object as the stage
+a=out.index("const box=w=>{");b=out.index("\n",a);out=Str(out[:a]+"const box=w=>SITS[w];"+out[b:])
+for x,y in(("cx=s.p.rigid?0:(b[0]+b[1])/2*Math.cos(o.y)","cx=(b[0]+b[1])/2*Math.cos(o.y)"),("st={w,...o};","st=o;o.w=w;")):
+    assert out.count(x)==1,x;out=out.replace(x,y)
+open(sys.argv[2],'w',encoding='utf8').write(out)

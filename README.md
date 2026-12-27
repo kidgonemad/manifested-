@@ -25,7 +25,7 @@ Pattern drafted with [GarmentCode](https://github.com/maria-korosteleva/GarmentC
 
 ## v6
 
-`v6/` is its own page (`/v6/`): the pixelvault.fit design, whose code is used with the owners' permission, in grey, with all eight pieces. It keeps its own copies of the models, textures and cloth code, so nothing in it depends on v5.1 and nothing in v5.1 changes with it.
+`v6/` is its own page (`/v6/`): the pixelvault.fit design, whose code is used with the owners' permission, in grey, with all eight pieces. It keeps its own copies of the models, textures and cloth code, and gets new ones from the live page by itself (see below). Nothing in v5.1 changes with it.
 
 Every piece starts as its real product photo, cut out of the white background, and turns into live 3D once the model has loaded. Home is a slider with a scan window that shows the simulated threads. Shop is an endless wall you drag, with a product page per piece (`#shop-<piece>`). Playground is a wheel or row of photos. `#cloth-<piece>` puts one piece in your hands: pull it, zip it, undo the straps, take the belt off, drop it on concrete.
 
@@ -33,9 +33,18 @@ Every piece starts as its real product photo, cut out of the white background, a
 | --- | --- |
 | `v6/index.html` | Markup, styles, title and share tags |
 | `v6/pieces.js` | Names, prices, sizes, specs, stock, photos and close-ups. Change the shop here |
+| `v6/models.js` | Where each model hangs, file sizes, cloth numbers and versions. Written by the sync, don't edit |
 | `v6/main.js` | Renderer, photos, home slider, live piece, routes, sound |
 | `v6/pages.js` | Shop and Playground. Size guide numbers are in `cm` |
-| `v6/live.js` | The v5.1 3D engine, drawing into this page's canvas |
+| `v6/live.js` | The v5.1 3D engine, drawing into this page's canvas. Built from `engine.js` by the sync, don't edit |
 | `v6/shaders.js` | Slider, wall, photo cards, blur, colour split, dither, glitch, ripple, curtain |
 | `v6/p/` | Product photos without background |
 | `v6/dotgothic16-latin.woff2` | DotGothic16 (SIL Open Font License) |
+
+### New models reach v6 by themselves
+
+When a model, a texture, `cloth.js`, `ring.js`, `engine.js` or the cloth numbers in `story.js` change on `main`, the job in `.github/workflows/v6-models.yml` starts. It copies what changed into `v6/`, rebuilds `v6/live.js`, measures the new model, clicks through every page, commits and rebuilds the site. If any step fails, v6 stays as it was and the run shows red under Actions, with the reason in one line.
+
+Names, prices, texts and photos in `v6/pieces.js` are not touched. A completely new piece needs cut-out photos in `v6/p/` and an entry there first; the job says so.
+
+By hand: `node tools/v6/sync.js`, then `node tools/v6/test.js` (needs Node, Python 3 and Playwright).

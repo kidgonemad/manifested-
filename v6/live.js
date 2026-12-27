@@ -8,7 +8,7 @@ const T=THREE,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t
 const PANTS=w=>w==='black'||w==='grey',S={strap:true,floor:null,full:true};   // floor: null = the slab comes in when a piece is let go
 let st=null,sim=null,dirty=0,vw=1,vh=1;const tellUI=()=>on.state(sim),mesh={value:0};
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(20,1,.1,30),tl=new T.TextureLoader();
-const tex=(f,rep)=>{const t=tl.load((f),()=>{dirty=3});t.colorSpace=T.NoColorSpace;t.flipY=!!rep;if(/^[yk]_/.test(f))t.format=T.RedFormat;if(rep){t.wrapS=t.wrapT=T.RepeatWrapping}t.anisotropy=Math.min(12,R.capabilities.getMaxAnisotropy());return t};
+const tex=(f,rep)=>{const t=tl.load(vf(f),()=>{dirty=3});t.colorSpace=T.NoColorSpace;t.flipY=!!rep;if(/^[yk]_/.test(f))t.format=T.RedFormat;if(rep){t.wrapS=t.wrapT=T.RepeatWrapping}t.anisotropy=Math.min(12,R.capabilities.getMaxAnisotropy());return t};
 const TONE=`
 vec3 tone(vec3 c,float ex){ // filmic curve close to the Blender renders, output in sRGB
   c*=ex; c=max(vec3(0.),c-.0016); c=(c*(6.2*c+.5))/(c*(6.2*c+1.7)+.06); c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.86);return mix(c,smoothstep(0.,1.,c),.12);
@@ -228,7 +228,7 @@ const floor=new T.Mesh(new T.CircleGeometry(4.6,96).rotateX(-Math.PI/2),new T.Sh
   c=pow(max(c,0.),vec3(1./2.2));float a=1.-smoothstep(1.7,4.3,r);a*=a*(3.-2.*a);gl_FragColor=mix(page,vec4(c*a,a),k);}`}));
 scene.add(floor);R.setClearColor(0,0);
 /* oxidized silver: satin where it is worn, black in the cuts. t = how worn (4K), x y = slope of the surface along and across the vine (4K) */
-const oxide=f=>{const u={mesh,rdy:{value:0}};let k=0;for(const[n,c]of[['atl','t'],['photo','x'],['inner','y']]){const t=tl.load((f+'-'+c+'.webp'),()=>{if(++k===3)u.rdy.value=1;dirty=3});t.colorSpace=T.NoColorSpace;t.flipY=false;t.format=T.RedFormat;t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());u[n]={value:t}}
+const oxide=f=>{const u={mesh,rdy:{value:0}};let k=0;for(const[n,c]of[['atl','t'],['photo','x'],['inner','y']]){const t=tl.load(vf(f+'-'+c+'.webp'),()=>{if(++k===3)u.rdy.value=1;dirty=3});t.colorSpace=T.NoColorSpace;t.flipY=false;t.format=T.RedFormat;t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());u[n]={value:t}}
  return new T.ShaderMaterial({uniforms:u,vertexShader:`attribute vec4 ca,tn;varying vec3 vN,vV,vT,vB;varying vec2 vU;varying float vA,vS;void main(){vec4 p=modelMatrix*vec4(position,1.);mat3 m=mat3(modelMatrix);vN=m*normal;vT=m*tn.xyz;vS=tn.w;vB=m*(ca.yzw*2.55-1.28);vA=ca.x;vU=uv;vV=cameraPosition-p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
  fragmentShader:`uniform sampler2D atl,photo,inner;uniform float rdy;varying vec3 vN,vV,vT,vB;varying vec2 vU;varying float vA,vS;
  float bx(vec3 r,vec3 d,vec2 s,float e){float z=dot(r,d);if(z<.02)return 0.;vec3 k=normalize(cross(vec3(0.,1.,0.),d));vec2 q=abs(vec2(dot(r,k),dot(r,cross(d,k)))/z)/s;return (1.-smoothstep(1.-e,1.+e,q.x))*(1.-smoothstep(1.-e,1.+e,q.y));}
@@ -252,7 +252,7 @@ const oxide=f=>{const u={mesh,rdy:{value:0}};let k=0;for(const[n,c]of[['atl','t'
 /* load + decode */
 const sets={},pending={},sims={},prog={},lost={},used=[];
 async function get(w){
-  const r=await fetch(PANTS(w)?w+'.bin':`m/${w}.bin`);if(!r.ok)throw Error('file '+r.status);
+  const r=await fetch(vf(PANTS(w)?w+'.bin':`m/${w}.bin`));if(!r.ok)throw Error('file '+r.status);
   const rd=r.body.getReader(),parts=[];let n=0;
   for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;prog[w]=Math.min(.99,n/BYTES[w])}
   return new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();

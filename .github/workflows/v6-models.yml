@@ -1,0 +1,51 @@
+# When the models, textures or 3D engine of the live page change, v6 gets them too:
+# tools/v6/sync.js brings them over, tools/v6/test.js clicks through every page, and only if all of that works it is committed.
+# If anything fails, v6 stays as it was and the run shows red under Actions.
+name: v6 models
+on:
+  push:
+    branches: [main, claude/lucid-feynman-fav7rp]
+    paths: ['*.js', '*.bin', '*.webp', 'm/**', 'tools/v6/**', '.github/workflows/v6-models.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: v6-models-${{ github.ref }}
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the test browser
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null && npm install --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
+      - name: Bring the live models into v6
+        id: sync
+        run: |
+          node tools/v6/sync.js
+          if [ -n "$(git status --porcelain v6 tools/v6)" ]; then echo "changed=1" >> "$GITHUB_OUTPUT"; git status --short v6 tools/v6; fi
+      - name: Click through every page
+        if: steps.sync.outputs.changed
+        run: node tools/v6/test.js
+      - name: Commit
+        if: steps.sync.outputs.changed
+        env:
+          WHAT: ${{ steps.sync.outputs.what }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A v6 tools/v6/state.json
+          git commit -m "v6: models from the live page (${WHAT:-versions})"
+          for i in 1 2 3; do git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0; sleep 5; done
+          exit 1
+      # a commit made by a workflow does not rebuild the site by itself, so ask for it
+      - name: Rebuild the site
+        if: steps.sync.outputs.changed && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

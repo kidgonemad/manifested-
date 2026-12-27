@@ -1,7 +1,8 @@
-/* Everything v6 says about the clothes. Names, prices, sizes and specs are the ones on v5.1.
+/* Everything v6 says about the clothes. Names, prices, sizes and specs started as the ones on v5.1; change them here.
    w: 3D file (m/<w>.bin, or black.bin / grey.bin), ph: photos [file, width, height, label], cr: close-ups [photo, across, down, height, label]
    as shares of that photo, sold: sold out, price null: not on sale yet,
-   low: wide at the top, so on phones it starts under the words, z and wk: camera distance in the 3D view. */
+   low: wide at the top, so on phones it starts under the words, z and wk: camera distance in the 3D view.
+   The 3D files themselves come from the live page, see models.js. */
 const PIECES=[
 {id:"strap-pocket-pants-ash",w:"grey",n:["Slayr","Sweats"],wash:"Ash",name:"Slayr Sweats",price:206.88,sold:1,line:"Cut and layered by hand.",say:"A pair over a pair. Two waistbands, twelve pouches on one belt, and every rip done by hand.",sizes:["XS","S","M","L"],specs:["380 GSM terry twill cotton shell","260 GSM waffle knit lining","Cargo belt with hardware","Exaggerated oversized fit","1 of 1 hand distressing","Made in Canada"],z:1.04,wk:1,many:1,ph:[["strap-pocket-pants-2",675,1107,"Front"]],cr:[[0,0.52,0.3,0.3,"Pouches"],[0,0.36,0.5,0.32,"Open knee"],[0,0.5,0.1,0.24,"Double waistband"],[0,0.8,0.52,0.3,"Second knee"],[0,0.24,0.88,0.26,"Hem"]]},
 {id:"waffle-long-sleeve",w:"waffle-long-sleeve",n:["‘Bulletproof’","Sweater"],name:"‘Bulletproof’ Sweater",price:145.88,line:"Mid-weight cotton with bullet implants.",say:"Two waffle long sleeves worn as one. Three smashed bullets set into the front. Torn across the back, and left that way.",sizes:["S","M","L"],specs:["Mid-weight 100% cotton","Custom Manifested Studios bullet implants","Free shipping on all sweaters","Ships within 3 to 5 weeks","Note: this product is not bulletproof"],z:1.06,wk:1,low:1,ph:[["waffle-long-sleeve-1",858,1084,"Front"],["waffle-long-sleeve-2",869,1050,"Back"]],cr:[[0,0.62,0.4,0.34,"Bullets"],[0,0.5,0.1,0.28,"Double neck"],[1,0.5,0.16,0.36,"Torn back"],[0,0.14,0.8,0.38,"Cuff"]]},
@@ -17,8 +18,3 @@ const PIECES=[
 const WHEEL=[[0,0],[1,0],[2,2],[3,0],[4,0],[5,0],[6,0],[7,0],[8,0],[1,1],[2,0],[3,1],[4,3],[5,1],[7,1],[8,1]];
 // the big pictures behind it: [piece, photo, across, down, height, words], as shares of the photo
 const SLIDES=[[0,0,.50,.27,.48,'TWELVE POUCHES'],[1,0,.60,.43,.46,'SMASHED BULLETS'],[2,0,.52,.52,.50,'BOUND AT THE WAIST'],[3,0,.26,.42,1.05,'PANELLED SHOULDERS'],[4,0,.38,.52,1.25,'EVERY THORN'],[5,0,.47,.42,.95,'DOUBLE WAISTBAND'],[6,0,.40,.52,.46,'DISTRESSED BY HAND'],[8,0,.50,.27,.46,'SECOND SKIN']];
-// where each 3D piece hangs, in metres: left, right, bottom, top. Measured on the drawn piece, so photo and 3D line up
-const SITS={grey:[-.336,.341,.170,1.285],black:[-.342,.346,.169,1.285],'waffle-long-sleeve':[-.325,.319,.203,1.044],'strapped-hoodie':[-.298,.297,.224,1.167],'strapped-hoodie-short':[-.314,.314,.186,.899],'leather-tee':[-.328,.328,.130,.589],'leather-leggings':[-.150,.150,.246,1.274],'camo-shorts':[-.294,.301,.127,.574],'thorn-cuff':[-.284,.284,.340,.540]};
-const BYTES={grey:6920573,"waffle-long-sleeve":3121325,"strapped-hoodie":2429236,"leather-tee":1029960,"thorn-cuff":2920451,"camo-shorts":2273308,black:6823990,"strapped-hoodie-short":2081616,"leather-leggings":1081975};
-/* Cloth numbers. gsm: weight in grams per square metre. knit: stretch stiffness in N/m, low = stretchy. bend: 1 = soft fleece, higher = stiffer. */
-const FABRIC={"black":{"gsm":640,"bend":1.6},"grey":{"gsm":640,"bend":1.6},"waffle-long-sleeve":{"gsm":520,"knit":110,"bend":0.8},"strapped-hoodie":{"gsm":420,"knit":1400,"bend":1.6},"strapped-hoodie-short":{"gsm":420,"knit":1400,"bend":1.6},"leather-tee":{"gsm":330,"knit":700,"bend":2.2},"leather-leggings":{"gsm":300,"knit":95,"bend":1.3},"camo-shorts":{"gsm":500,"knit":2500,"bend":0.35}};
