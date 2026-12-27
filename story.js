@@ -9,8 +9,8 @@ const PIECES=[
  ch:[
  {b:'Mid-weight cotton with bullet implants.',a:[.50,-.62,.05,.96],e:[.50,-.16,.05,1],roll:[.5,.5],len:.45},
  {v:'Bullets',t:'Smashed bullets.',b:'Custom Manifested Studios implants, set into the front.',a:[.60,-.42,.02,3.1],e:[.63,.30,.03,2.7],len:.8,r:1},
- {v:'Neck',t:'Double neck.',b:'One waffle crew worn inside another.',a:[.93,.42,.34,2.5],e:[.92,-.20,.42,2.7],len:.6},
- {v:'Weave',t:'100% cotton.',b:'Mid-weight waffle, ribbed top to bottom.',a:[.42,-.25,.02,4.4],e:[.36,-.05,.02,4.0],len:.55,r:1},
+ {v:'Neck',t:'Double neck.',b:'One waffle crew worn inside another.',a:[.89,.36,.26,3.2],e:[.885,-.12,.30,3.9],len:.6},
+ {v:'Weave',t:'100% cotton.',b:'Mid-weight waffle. Raised bars both ways, soft squares between.',a:[.42,-.25,.02,4.4],e:[.36,-.05,.02,4.0],len:.55,r:1},
  {t:'Push the sleeves up.',b:'Either arm. They stack where you leave them and stay on.',a:[.42,-1.15,.05,1.55],e:[.46,-.75,.05,1.5],roll:[.05,1],len:1.1},
  {t:'Torn across the back.',b:'The outer layer stops at a raw edge. The inner one carries on down.',a:[.60,-2.75,.10,1.5],e:[.62,-3.35,.08,1.7],roll:[.55,.55],len:.8,r:1},
  {t:'Let it drop.',b:'It falls with the weight of real cotton.',a:[.42,-6.0,.34,1.05],drop:1,roll:[.55,.55],len:.9},
