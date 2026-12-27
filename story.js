@@ -70,7 +70,7 @@ const PIECES=[
  ch:[
  {b:'Grey camo cargo.',a:[.5,.6,.05,.94],e:[.5,.05,.05,.98],len:.45},
  {v:'Waist',t:'Double waistband.',b:'Two gathered bands, a cotton cord through each.',a:[.82,.42,.16,2.0],e:[.78,-.18,.16,2.1],len:.7,r:1},
- {v:'Pockets',t:'Stacked pouch pockets.',b:'Eight of them, front, sides and back.',a:[.50,1.30,.05,1.75],e:[.50,.70,.05,1.7],len:.8},
+ {v:'Pockets',t:'Stacked pouch pockets.',b:'Eight of them: three in front, three behind, one on each side.',a:[.50,1.30,.08,1.75],e:[.50,.70,.08,1.7],flap:[.2,1.4],len:.8},
  {v:'Hem',t:'A pair over a pair.',b:'The second hem shows under the first.',a:[.10,.50,.06,2.3],e:[.12,-.20,.06,2.2],len:.6,r:1},
  {t:'All the way round.',b:'Three more pockets behind.',a:[.5,2.7,.05,1.05],e:[.5,3.6,.05,1.05],len:.7},
  {t:'Let them drop.',a:[.42,6.0,.34,1.05],drop:1,len:.9,r:1},
