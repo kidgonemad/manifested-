@@ -17,7 +17,7 @@ class Ring{
       for(let i=0;i<3;i++){P[i]+=V[i]*h;V[i]*=1-.12*h;W[i]*=1-.35*h}
       const q=this.Q,a=W[0]*h/2,b=W[1]*h/2,c=W[2]*h/2,w=q[3],x=q[0],y=q[1],z=q[2];q[0]+=a*w+b*z-c*y;q[1]+=b*w+c*x-a*z;q[2]+=c*w+a*y-b*x;q[3]-=a*x+b*y+c*z;const l=Math.hypot(...q);for(let i=0;i<4;i++)q[i]/=l;
       let deep=0;for(let it=0;it<3;it++)for(const p of this.pts){const r=this.rot(p),y=P[1]+r[1];if(y>.002)continue;if(!it)deep=Math.max(deep,.002-y);const v=this.at(r);if(v[1]<0){const n=[0,1,0],j=-(1+(v[1]<-.5?.32:0))*v[1]*this.mass(r,n);this.kick(r,[0,j,0]);const u=this.at(r),l=Math.hypot(u[0],u[2]);if(l>1e-4){const t=[u[0]/l,0,u[2]/l],m=Math.min(l*this.mass(r,t),.42*j);this.kick(r,[-t[0]*m,0,-t[2]*m])}}}
-      if(deep){P[1]+=deep*.5;for(let i=0;i<3;i++)W[i]*=1-1.2*h}
+      if(deep){P[1]+=deep;for(let i=0;i<3;i++)W[i]*=1-1.2*h}
       if(!this.held&&!g&&deep&&Math.hypot(...V)<.03&&Math.hypot(...W)<.12)for(let i=0;i<3;i++){V[i]*=.8;W[i]*=.8}}
     this.x.set(this.P);if(g_strain(this))this.drop()}
   drop(){this.held=false;this.body=false;this.onstate&&this.onstate()}
