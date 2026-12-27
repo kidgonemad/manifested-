@@ -27,7 +27,7 @@ Pattern drafted with [GarmentCode](https://github.com/maria-korosteleva/GarmentC
 
 `v6/` is its own page (`/v6/`): the pixelvault.fit design, whose code is used with the owners' permission, in grey, with all eight pieces. It keeps its own copies of the models, textures and cloth code, and gets new ones from the live page by itself (see below). Nothing in v5.1 changes with it.
 
-Every piece starts as its real product photo, cut out of the white background, and turns into live 3D once the model has loaded. Home is a slider with a scan window that shows the simulated threads. Shop is an endless wall you drag, with a product page per piece (`#shop-<piece>`). Playground is a wheel or row of photos. The live 3D page shows a piece empty on its rail, filled out, or on concrete: there an invisible person walks in wearing it, legs for the bottoms, chest and arms for the tops, and stands still. Nothing can fall; a hard pull only stretches the cloth.
+Every piece starts as its real product photo, cut out of the white background, and turns into live 3D once the model has loaded. Home is a slider with a scan window that shows the simulated threads. Shop is an endless wall you drag, with a product page per piece (`#shop-<piece>`). Playground is a wheel or row of photos. The live 3D page shows a piece empty on its rail, filled out, or on concrete: there an invisible person drops from the rail wearing it, lands, walks a few steps and spins once (and jumps back up when you leave), legs for the bottoms, chest and arms for the tops, and stands still. Nothing can fall; a hard pull only stretches the cloth.
 
 | File | What it is |
 | --- | --- |
@@ -37,7 +37,7 @@ Every piece starts as its real product photo, cut out of the white background, a
 | `v6/main.js` | Renderer, photos, home slider, live piece, routes, sound |
 | `v6/pages.js` | Shop and Playground. Size guide numbers are in `cm` |
 | `v6/live.js` | The v5.1 3D engine, drawing into this page's canvas. Built from `engine.js` by the sync, don't edit |
-| `v6/walk.js` | The invisible person: joints and height for each piece (`WORN`), the steps, and how the cloth rides along. A new piece without an entry there glides in instead |
+| `v6/walk.js` | The invisible person: joints and height for each piece (`WORN`), the drop, the steps, the spin and the jump, and how the cloth rides along |
 | `v6/shaders.js` | Slider, wall, photo cards, blur, colour split, dither, glitch, ripple, curtain |
 | `v6/p/` | Product photos without background |
 | `v6/dotgothic16-latin.woff2` | DotGothic16 (SIL Open Font License) |

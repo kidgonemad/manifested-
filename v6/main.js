@@ -175,7 +175,7 @@ function playState(){if(mode!=='cloth'&&view!=='cloth')return;const s=live.sim,q
   if(key!==actsH){actsH=key;box.replaceChildren(...A.map(([t,,f,v])=>{const e=btn(t,()=>live.act[f](v));e.dataset.act=f;e.setAttribute('role','switch');e.append(document.createElement('i'));return e}));glide(box,0,8);
     bar.replaceChildren(...B.map(([t,v])=>{const e=btn(t,()=>live.act.wear(v));e.dataset.worn=v;return e}));if(mode==='cloth')roomy()}
   A.forEach((a,i)=>box.children[i].setAttribute('aria-checked',!!a[1]));B.forEach((a,i)=>bar.children[i].setAttribute('aria-pressed',a[1]===live.worn));
-  const tip=live.worn===2?'Drag to turn. Pull the cloth.':s.p.rigid?'Drag it to swing it.':s.p.zip?'Drag the zip, a strap or the cloth.':s.roll?'Drag a cuff up, or pull the cloth.':'Pull the cloth. Drag beside to turn.';
+  const tip=live.worn===2?s.p.rigid?'Drag it to swing it. Drag beside to turn.':'Drag to turn. Pull the cloth.':s.p.rigid?'Drag it to swing it.':s.p.zip?'Drag the zip, a strap or the cloth.':s.roll?'Drag a cuff up, or pull the cloth.':'Pull the cloth. Drag beside to turn.';
   if(tip!==tipFor){tipFor=tip;const e=$('tip');e.textContent=tip;e.className='';clearTimeout(tipOff);tipOff=setTimeout(()=>e.className='off',7000)}}
 const nextPiece=d=>{go('cloth-'+PIECES[mod(clothP+d,N)].id,true);way=d};let way=0;$('pprev').onclick=()=>nextPiece(-1);$('pnext').onclick=()=>nextPiece(1);
 

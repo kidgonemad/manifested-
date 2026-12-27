@@ -55,8 +55,8 @@ function shot(w,to,o){if(!sets[w])return false;const s=sims[w],b=box(w),tn=Math.
 /* keep a piece breathing while it is on show, without anyone holding it */
 let acc2=0;const breathe=(w,dt)=>{const s=sims[w];if(!s)return;acc2=Math.min(acc2+dt,.034);if(s.todo>0){const k=Math.min(s.todo,3);s.calm=true;for(let i=0;i<k;i++)s.step(1/60);s.calm=still;s.todo-=k;s.push()}let n=0;while(acc2>=1/60&&n<2){s.step(1/60);acc2-=1/60;n++}if(n)s.push()};'''
 WEAR='''  wear(v){if(!sim||v===S.worn||v===0&&sim.p.rigid)return;const was=S.worn,s=sim;S.worn=v;s.grab=null;hand=null;
-    if(v===2){spinV=0;user.y=Math.round(user.y/Math.PI/2)*Math.PI*2;user.p=0;user.z=1;const w=s.walker||(s.walker=new Walker(s,st.w)),tn=Math.tan(cam.fov*Math.PI/360),d=reach_()/zoomed(s,w),h=tn*cam.aspect*d*(1+2*Math.abs(C.ox));w.start(h*(1+(1.15+.35*h)/d),still)}
-    else{if(was===2&&s.walker)s.walker.leave();if(v===1&&!s.body){s.body=true;s.hang()}else s.body=v===1}state()},
+if(v===2){spinV=0;user.y=Math.round(user.y/Math.PI/2)*Math.PI*2;user.p=0;user.z=1;const w=s.walker||(s.walker=new Walker(s,st.w)),b=box(st.w);w.start(Math.tan(cam.fov*Math.PI/360)*cam.aspect*(reach_()/zoomed(s,w)+1.1)*(1-2*Math.abs(C.ox))-(b[1]-b[0])/2-.07,C.y,still)}
+    else{const w=s.walker&&s.walker.phase?s.walker:null;if(w)w.leave(v===1);else if(v===1&&!s.body){s.body=true;s.hang()}else s.body=v===1}state()},
 '''
 i=find('const ray=new T.Raycaster()');j=find('/* ---------- moving the canvas')
 hand=Str('\n'.join(L[i:j])).replace("free=()=>!!(st&&st.play&&st.play())","free=()=>!!st")
@@ -68,7 +68,7 @@ a=hand.index('  drop(){');b=hand.index('  zip(){');hand=Str(hand[:a]+WEAR+hand[b
 hand=hand.replace("if(!o){if(e.pointerType==='mouse')cv.style.cursor=st&&st.link?'pointer':over(e)>=0?'grab':'ew-resize';return}","if(!o)return;").replace(";if(tap&&st&&st.link)st.link()","")
 hand=hand.replace("cv.addEventListener('pointerdown',e=>{moved=0;","cv.addEventListener('pointerdown',e=>{if(!st||e.button>0)return;moved=0;").replace("cv.addEventListener('pointermove',e=>{\n","cv.addEventListener('pointermove',e=>{if(!st)return;\n").replace("const up=e=>{","const up=e=>{if(!st)return;").replace("if(!e.ctrlKey&&!e.metaKey||!free())return;","if(!free())return;").replace("Math.exp(-e.deltaY*.01)","Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015))").replace("cv.addEventListener('keydown',e=>{const k=","cv.addEventListener('keydown',e=>{if(!st)return;const k=")
 k=find('function posed(s,q)');m=find('function frame(t)')
-look=Str('\n'.join(L[k:m])).replace("C.ox=q.ox||0;C.oy=q.oy||0;","C.ox=q.ox||0;C.oy=q.oy||0;{const w=walker(s),a=w?w.k:0;if(a){C.h=mix(C.h,(w.up+s.top-.05)/2,a);C.z=mix(C.z,zoomed(s,w)*eye.z,a);C.p=mix(C.p,.15+eye.p,a)}}").replace("const f=ease(follow.on);C.x=follow.x*f;C.k=follow.k*f;C.h=mix(C.h,follow.h,f);C.p=mix(C.p,Math.max(C.p,.26),f)}","}")
+look=Str('\n'.join(L[k:m])).replace("C.ox=q.ox||0;C.oy=q.oy||0;","C.ox=q.ox||0;C.oy=q.oy||0;{const w=walker(s),a=w?w.k:0;if(w)C.h+=s.lift-s.base;if(a){C.h=mix(C.h,(w.up+s.top-.05)/2+w.sky,a);C.z=mix(C.z,zoomed(s,w)*eye.z,a);C.p=mix(C.p,.15+eye.p,a)}}").replace("const f=ease(follow.on);C.x=follow.x*f;C.k=follow.k*f;C.h=mix(C.h,follow.h,f);C.p=mix(C.p,Math.max(C.p,.26),f)}","}")
 look=Str(re.sub(r'\nfunction watch\(s,dt\)\{.*','',look)).replace("const z=(by(st.id).z||1);","const z=st.z||1;").replace("LOOK[st.id].wk||1","st.wk||1").replace("*eye.z;C.ox","*eye.z*(st.room||1);C.ox")
 tail='''/* on the slab the picture runs from the ground to the top of the piece */
 const reach_=()=>{const tn=Math.tan(cam.fov*Math.PI/360);return Math.max(1.36/2/tn*1.08,1.02/2/tn/cam.aspect)},zoomed=(s,w)=>Math.min(1.36/(w.up+s.top+.17),1.02/((box(st.w)[1]-box(st.w)[0])*1.2))*(st.room||1);
@@ -82,7 +82,7 @@ const let_=()=>{if(!st)return;if(sim)sim.grab=null;hand=null;P.clear();if(sims[s
 function tick(dt,to,W,H){if(!st)return false;const w=st.w;if(!sets[w]){sim=null;return false}vw=W;vh=H;cam.aspect=W/H;
   for(const k in eye)eye[k]+=(user[k]-eye[k])*(1-Math.exp(-dt*12));if(!P.size&&Math.abs(spinV)>1e-4){user.y+=spinV;spinV*=.93}
   if(sim!==sims[w]){sim=sims[w];sim.strapOn=S.strap;tellUI()}const s=sim,q=st.pose(dt);if(look){for(let i=0;i<4;i++)seen[i]+=(look[i]-seen[i])*(1-Math.exp(-dt*7));q.P=seen}else for(let i=0;i<4;i++)seen[i]=q.P[i];
-  {const g=S.worn===2?1:0,k=fu.k.value,d=g-k;if(d)fu.k.value=Math.abs(d)<.004?g:k+d*(1-Math.exp(-dt*(g?7:3.2)))}
+  {const f=walker(sim),g=f&&f.down?1:0,k=fu.k.value,d=g-k;if(d)fu.k.value=Math.abs(d)<.004?g:k+d*(1-Math.exp(-dt*(g?7:5)))}
   if(s.todo>0){const k=Math.min(s.todo,3);s.calm=true;for(let i=0;i<k;i++)s.step(1/60);s.calm=still;s.todo-=k}
   posed(s,q);sway(s,C.y,dt);const wk=walker(s);if(wk){wk.sx=s.swx;wk.sz=s.swz}acc=Math.min(acc+dt,.034);let n=0;while(acc>=1/60&&n<2){const t0=performance.now();if(wk)wk.step(1/60,on.step);leash(s);s.step(1/60);ms=ms*.95+(performance.now()-t0)*.05;acc-=1/60;n++}if(n)s.push();if(ms>11&&s.sub>5){s.sub--;ms=8}
   for(let i=0;i<2;i++){const f=wk&&!wk.rigid?wk.feet[i]:null;fu.ft.value[i].set(f?f[0]:0,f?f[1]:0,f?f[2]:9,f?f[3]:0)}cam.updateProjectionMatrix();aimCam(s,C);pass(w,to,true);return true}
