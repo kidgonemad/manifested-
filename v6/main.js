@@ -235,9 +235,10 @@ $('logo').onclick=()=>{if(!ready)return;dithT=dithT?0:.85;if(dithT&&!still){wild
 
 /* ---------- frame ---------- */
 let last=0,tick=0,slow=0,rest=0,mean=.016,cut=null,sharp=false;
-function frame(t){requestAnimationFrame(frame);const raw=(t-last)/1000,dt=clamp(raw,.001,.05);last=t;if(!pages||ready&&document.querySelector('dialog.page[open]'))return;draw(dt,t/1000);
+function frame(t){requestAnimationFrame(frame);const raw=(t-last)/1000,dt=clamp(raw,.001,.05);last=t;if(!pages||ready&&document.querySelector('dialog.page[open]'))return;
   // when the phone can't keep up, try fewer pixels. If that doesn't help, the wait is somewhere else (a phone saving battery never draws more than 30 a second): back to sharp
-  if(ready&&raw<.25&&!document.hidden&&!sharp){mean+=(raw-mean)*.06;if(rest>0)rest-=raw;else if(cut){if(mean>cut*.85)dpr=maxDpr;sharp=true;cut=null;setSize()}else{slow=raw>1/45?slow+raw:Math.max(0,slow-raw*.5);if(slow>1.5){slow=0;rest=1.6;if(quick)quick=false;else if(maxDpr>1.5){cut=mean;dpr=1.5;setSize()}else sharp=true}}}}
+  if(ready&&raw<.25&&!document.hidden&&!sharp){mean+=(raw-mean)*.06;if(rest>0)rest-=raw;else if(cut){if(mean>cut*.85)dpr=maxDpr;sharp=true;cut=null;setSize()}else{slow=raw>1/45?slow+raw:Math.max(0,slow-raw*.5);if(slow>1.5){slow=0;rest=1.6;if(quick)quick=false;else if(maxDpr>1.5){cut=mean;dpr=1.5;setSize()}else sharp=true}}}
+  draw(dt,t/1000)}   // last: a new size empties the canvas, drawing before it would show one empty frame
 function draw(dt,now){
   tick++;dith+=(dithT-dith)*(1-Math.exp(-dt*5));if(dith<.004&&!dithT)dith=0;
   mGround.uniforms.uFlat.value=dith/.85;let out=rtScene;
