@@ -29,8 +29,9 @@ jobs:
         run: |
           node tools/v6/sync.js
           if [ -n "$(git status --porcelain v6 tools/v6)" ]; then echo "changed=1" >> "$GITHUB_OUTPUT"; git status --short v6 tools/v6; fi
+      # started by hand it always checks, also when there is nothing new
       - name: Click through every page
-        if: steps.sync.outputs.changed
+        if: steps.sync.outputs.changed || github.event_name == 'workflow_dispatch'
         run: node tools/v6/test.js
       - name: Commit
         if: steps.sync.outputs.changed
