@@ -107,7 +107,9 @@ class Cloth{
           s=e0*g.o[0]+e2*g.o[2],t=(e0*g.t[0]+e2*g.t[2])*100+6.5,u=e1*100+13.5;if(t<0||u<0||t>=13||u>=17)continue;const ti=t|0,ui=u|0,ft=t-ti,fu=u-ui,Q=m*252+ti*18+ui,H=this.ph,hi=(H[Q]*(1-fu)+H[Q+1]*fu)*(1-ft)+(H[Q+18]*(1-fu)+H[Q+19]*fu)*ft,e=hi+GP-s;
           if(e<=0||e>.06)continue;const O=this.turn(b,g.o[0],0,g.o[2],1);add(e,O[0],O[1],O[2])}
         if(!sw)continue;const l=Math.hypot(sx,sy,sz)||1,c=Math.min(bs*.35,.003);sx/=l;sy/=l;sz/=l;push(i,sx,sy,sz,c);if(h)push(j,sx,sy,sz,c);tch[k]=1;if(h)tch[k+1]=1}}
-    for(let k=0;k<T.length;k++){const f=tch[k]*.30;if(f<.01)continue;const a=T[k][0]*3,q=1/this.sub;for(let c=0;c<3;c++)x[a+c]-=(x[a+c]-o[a+c]-V[k*3+c]*q)*f}}
+    this.cling()}
+  cling(){ // friction: a cord that touches cloth is slowed, and with p.grip (m/s) it stays where it lies until something really moves it
+    const x=this.x,o=this.o,T=this.tie,V=this.td,tch=this.tc,q=1/this.sub,g=(this.p.grip||0)*q/60;if(!tch)return;for(let k=0;k<T.length;k++){let f=tch[k]*.30;if(f<.01)continue;const a=T[k][0]*3,b=k*3;if(g&&tch[k]>.35&&Math.hypot(x[a]-o[a]-V[b]*q,x[a+1]-o[a+1]-V[b+1]*q,x[a+2]-o[a+2]-V[b+2]*q)<g)f=1;for(let c=0;c<3;c++)x[a+c]-=(x[a+c]-o[a+c]-V[b+c]*q)*f}}
   /* Zip and velcro. The zip is a list of point pairs from top to bottom: pairs below the slider are held together.
      Velcro is a set of short links; they let go from the loose end first, or one by one when pulled hard. */
   rig(){const p=this.p,X=this.X;if(p.roll){this.roll=[p.roll.a,p.roll.a];this.rollTo=this.roll.slice();this.arm=new Int8Array(p.n).fill(-1);for(const[i,s]of p.roll.sleeve)this.arm[i]=s}if(p.hood){this.hood=this.hoodTo=0;this.hw=new Float32Array(p.n);for(const[i,w]of p.hood.w)this.hw[i]=w}this.zipAt=this.zipTo=0;this.vel=this.velTo=0;this.held0=null;if(p.velcro&&p.velcro.length){this.off=new Uint8Array(p.velcro.length)}
@@ -140,6 +142,7 @@ class Cloth{
     const fast=!this.held||g||lf;for(let s=0;s<S;s++){
       if(M&&fast&&s&&s%4===0&&pull<.12)this.pairs();
       if(M)M.pre(n,px,po,pv,ax,az,h,vm,damp,lie?1:0);else for(let i=0;i<n;i++){const a=i*3;v[a]+=ax*h;v[a+1]-=9.81*h;v[a+2]+=az*h;let q=Math.hypot(v[a],v[a+1],v[a+2]);q=q>vm?vm/q*damp:lie&&q<.3?damp*.955:damp;for(let c=a;c<a+3;c++){v[c]*=q;o[c]=x[c];x[c]+=v[c]*h}}
+      if(p0.poise&&this.held&&!lf){const k=p0.poise[0]*h*h,ns=p0.ns+p0.nt;for(let i=0;i<n;i++){const q=(i<ns?p0.poise[1]:p0.poise[2])*h*h,e=i<ns?k:k*2;for(let c=i*3;c<i*3+3;c+=2){const d=(X[c]-x[c])*e;x[c]+=d>q?q:d<-q?-q:d}}} // an empty garment keeps the spread it was cut with: a light sideways force, never more than a part of its weight
       if(p0.zip&&this.zipAt>0&&this.held)for(const[i,s1,f,z]of this.lap)if(z<this.zipAt){const k=f*Math.min(1,(this.zipAt-z)*6)*(p0.part||9)*h*h;x[i*3]+=s1*k;x[i*3+2]-=k*.25}
       solve(this.e,this.el,this.el.length,p0.sk||2e-9);solve(this.b,this.bl,this.bl.length,(p0.bk||6e-6)*this.limp);solve(this.l,this.ll,this.ll.length,0);
       for(const[a0,k]of this.p.chains)for(let i=a0;i<a0+k-1;i++){const a=i*3,b=a+3;let dx=x[a]-x[b],dy=x[a+1]-x[b+1],dz=x[a+2]-x[b+2];const r=Math.hypot(X[a]-X[b],X[a+1]-X[b+1],X[a+2]-X[b+2]),L=Math.hypot(dx,dy,dz)+1e-9,q=-(L-r)/L*.5;dx*=q;dy*=q;dz*=q;x[a]+=dx;x[a+1]+=dy;x[a+2]+=dz;x[b]-=dx;x[b+1]-=dy;x[b+2]-=dz}
@@ -154,7 +157,7 @@ class Cloth{
       if(g)for(let k=0;k<g.i.length;k++){const a=g.i[k]*3;for(let c=0;c<3;c++)x[a+c]+=(g.t[c]+g.d[k*3+c]-x[a+c])*.35}
       const pa=this.pa,pd=this.pd;if(pull>.12);else if(M)M.touch(px,po,pa.byteOffset,pd.byteOffset,this.np);else for(let k=0;k<this.np;k++){const a=pa[2*k]*3,b=pa[2*k+1]*3;let dx=x[a]-x[b],dy=x[a+1]-x[b+1],dz=x[a+2]-x[b+2];const L2=dx*dx+dy*dy+dz*dz,r=pd[k];if(L2>=r*r||L2<1e-12)continue;const L=Math.sqrt(L2),q=Math.min((r-L)*.5,.0016)/L;dx*=q;dy*=q;dz*=q;x[a]+=dx;x[a+1]+=dy;x[a+2]+=dz;x[b]-=dx;x[b+1]-=dy;x[b+2]-=dz;
         for(let c=0;c<3;c++){const va=x[a+c]-o[a+c],vb=x[b+c]-o[b+c],m=(va-vb)*.10;x[a+c]-=m;x[b+c]+=m}}
-      if(s&1){this.cords();this.sheets()}
+      if(s&1){this.cords();this.sheets()}else if(p0.grip)this.cling();
       const L=this.lift,nb=p0.ns+p0.nt;
       if(this.cR&&this.body&&this.held&&!lf){const C=this.c1,N=this.near;if(M)M.body(nb,px,po,L,C.byteOffset,this.cR.byteOffset,N.byteOffset);else for(let i=0;i<nb;i++){const a=i*3;if(N[a]===255)continue;for(let q=0;q<3;q++){const d=this.cone(C,N[a+q],x[a],x[a+1]-L,x[a+2])-.004;if(d>=0){if(q===0&&d>.03)break;continue}
             const c=Math.min(-d*.6,.003),k=c*.8;x[a]+=this.cx*c;x[a+1]+=this.cy*c;x[a+2]+=this.cz*c;o[a]+=this.cx*k;o[a+1]+=this.cy*k;o[a+2]+=this.cz*k;for(let e=0;e<3;e++)x[a+e]-=(x[a+e]-o[a+e])*.35}}}
