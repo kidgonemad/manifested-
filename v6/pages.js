@@ -70,7 +70,7 @@ const at=(cx,cy)=>{const[u,v]=warp(cx/X.W,1-cy/X.H),h=FOV*eye.z/2;return[(u*2-1)
 const under=(cx,cy)=>{const[a,b]=at(cx,cy),k=c=>ps*BIG[c.p]/2;return cells.find(c=>Math.abs(c.x+S.x-a)<Math.max(k(c)*FIT[c.p].w,.45)&&Math.abs(c.y+S.y-b)<Math.max(k(c)*FIT[c.p].h,.45))};
 let slots=[];
 function layoutProduct(){const r=$('strip').getBoundingClientRect(),ph=phone(),low=X.H<=520,q=$('bars').getBoundingClientRect();
-  slots=[...$('strip').children].map(e=>e.getBoundingClientRect()).filter(e=>e.width>0).map(e=>({x:e.left+e.width/2-X.W/2,y:X.H/2-e.top-e.height/2,w:e.width,h:e.height}));St.on=ph&&r.height>0;St.y=X.H/2-r.top-r.height/2;St.n=r.height;
+  slots=[...$('strip').children].map(e=>e.getBoundingClientRect()).filter(e=>e.width>0).map(e=>({x:e.left+e.width/2-X.W/2,y:X.H/2-e.top-e.height/2,w:e.width,h:e.height}));St.on=ph&&r.height>0&&r.width>X.W*.9;St.y=X.H/2-r.top-r.height/2;St.n=r.height;
   const under=ph&&PIECES[S.sel?S.sel.p:X.focused].low?document.querySelector('.col.l').getBoundingClientRect().bottom:0,top=low?50:ph?Math.max($('buy').getBoundingClientRect().bottom,under)+4:72,bot=low?X.H-14:ph?q.top-10:q.top-30,off=ph?.24:.12,p=S.sel?S.sel.p:X.focused,F=FIT[p],k=ps*BIG[p]*X.H/FOV,room=ph||low?X.W*(low?.4:.9):Math.max(240,document.querySelector('.col.r').getBoundingClientRect().left-document.querySelector('.col.l').getBoundingClientRect().right-70),t=X.H*(1-warp(.5,1-top/X.H)[1]),b=X.H*(1-warp(.5+off,1-bot/X.H)[1]),hp=(b-t)*.97;prodZ=Math.max(F.h*k/hp,F.w*k/room);S.dy=(X.H/2-(t+b)/2)*FOV*prodZ/X.H}
 const itemPx=()=>ps*BIG[S.sel?S.sel.p:X.focused]/(FOV*prodZ)*X.H;
 
@@ -100,15 +100,15 @@ function drawThumbs(to,dt,op){const p=S.sel?S.sel.p:X.focused,G=photo[p];bendU.u
   e.addEventListener('pointermove',q=>{const d=St.drag;if(!d)return;const o=q.clientX-d.x;if(Math.abs(o)>5)moved=true;if(moved)snd.drag();St.tgt=d.t-o/(St.n+6);St.t0=performance.now()});
   for(const n of['pointerup','pointercancel'])e.addEventListener(n,()=>{St.drag=null;St.t0=performance.now()});e.addEventListener('click',()=>{if(!moved)openPhotos()});e.addEventListener('keydown',q=>{if(q.key==='Enter'||q.key===' '){q.preventDefault();openPhotos()}})}
 
-/* photos full screen: UPWARD / RIGHTWARD */
+/* photos full screen: upward or rightward */
 const phL=layer(),phC=[],phK=[];const NP=6;for(let i=0;i<NP;i++){phC.push(card(phL));phK.push(link(phL))} // every piece has six pictures
 const Ph={k:0,open:false,cur:0,tgt:0,side:0,sideT:0,gap:0,lag:0,edge:0,tier:0,bend:0,drag:null,v:0};
 function openPhotos(){if(Ph.open)return;snd.click();$('photos').showModal();document.body.classList.add('photos');Ph.open=true;Ph.tgt=0;Ph.cur=still?0:5;Ph.edge=Ph.tier=Ph.bend=Ph.gap=0}
 const closePhotos=()=>{Ph.open=false;document.body.classList.remove('photos');Ph.drag=null;snd.click()};
 $('photos').addEventListener('close',closePhotos);$('phx').onclick=()=>$('photos').close();
-$('phs').onclick=()=>{Ph.sideT=1-Ph.sideT;Ph.tgt=Math.round(Ph.tgt);snd.click();$('phs').querySelectorAll('i').forEach((e,i)=>e.classList.toggle('on',i===Ph.sideT))};
+$('phs').onclick=e=>{const b=e.target.closest('button');if(!b)return;Ph.sideT=+b.dataset.v;Ph.tgt=Math.round(Ph.tgt);snd.click();for(const q of $('phs').children)q.setAttribute('aria-pressed',q===b)};
 {const e=$('photos'),c=q=>Ph.sideT?q.clientX:q.clientY;const pitch=()=>phC[0].scale[Ph.sideT?'x':'y']+50;
-  e.addEventListener('pointerdown',q=>{if(q.target.closest('button'))return;try{e.setPointerCapture(q.pointerId)}catch(_){}Ph.drag={p:c(q),t:performance.now(),x0:q.clientX,y0:q.clientY,far:false};Ph.v=0});
+  e.addEventListener('pointerdown',q=>{if(q.target.closest('button,.seg'))return;try{e.setPointerCapture(q.pointerId)}catch(_){}Ph.drag={p:c(q),t:performance.now(),x0:q.clientX,y0:q.clientY,far:false};Ph.v=0});
   e.addEventListener('pointermove',q=>{const d=Ph.drag;if(!d)return;const n=c(q),o=(n-d.p)/pitch()*1.25,t=performance.now();d.p=n;Ph.tgt+=o;Ph.v+=(o/Math.max((t-d.t)/1e3,.004)-Ph.v)*.4;d.t=t;if(Math.hypot(q.clientX-d.x0,q.clientY-d.y0)>6)d.far=true;if(d.far)snd.drag()});
   e.addEventListener('pointerup',q=>{const d=Ph.drag;if(!d)return;Ph.drag=null;if(performance.now()-d.t<100)Ph.tgt+=clamp(Ph.v*.15,-2,2);if(!d.far&&Math.abs(q.clientX-X.W/2)>phC[0].scale.x*.6&&Math.abs(q.clientY-X.H/2)>40)e.close()});e.addEventListener('pointercancel',()=>Ph.drag=null);
   e.addEventListener('wheel',q=>{q.preventDefault();Ph.tgt-=(q.deltaX+q.deltaY)*(q.deltaMode===1?.18:.006);snd.drag()},{passive:false});
@@ -125,11 +125,11 @@ function drawPhotos(src,dt){Ph.k+=((Ph.open?1:0)-Ph.k)*(1-Math.exp(-dt*(still?60
 
 /* what the product page says */
 const li=t=>{const e=document.createElement('li');e.textContent=t;return e},shut=P=>P.sold?'SOLD OUT':P.price?'':'NOT ON SALE YET';
-function say(){const P=PIECES[S.sel?S.sel.p:X.focused];$('pull').textContent=live.sets[P.w]?P.id==='thorn-cuff'?'[ TAP TO SWING IT ]':'[ TAP TO PULL THE CLOTH ]':'[ TAP FOR LIVE 3D ]'}
+function say(){const P=PIECES[S.sel?S.sel.p:X.focused];$('pull').textContent=live.sets[P.w]?P.id==='thorn-cuff'?'TAP TO SWING IT':'TAP TO PULL THE CLOTH':'TAP FOR LIVE 3D'}
 function paint(){const P=PIECES[S.sel?S.sel.p:X.focused],no=shut(P),wash=!!P.wash;if(!P.sizes.includes(size))size=P.sizes[P.sizes.length>1?P.sizes.indexOf('M'):0];
   $('prod').setAttribute('aria-label',TITLE(P));$('pn').textContent=P.name;$('pw').textContent=P.wash||'';$('pw').hidden=!wash;$('pp').textContent=CASH(P);$('ps').textContent=P.sold?'Sold out':'';$('ps').hidden=!P.sold;$('pd').textContent=P.line;$('pm').replaceChildren(...P.specs.slice(0,2).flatMap((t,i)=>i?[document.createElement('br'),t]:[t]));
   $('size').replaceChildren(...P.sizes.map(v=>{const b=document.createElement('button');b.type='button';b.dataset.v=v;b.textContent=v;b.setAttribute('aria-pressed',v===size);return b}));$('fit').hidden=!wash;
-  $('washes').hidden=!wash;$('wash').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===P.id));$('buy').disabled=!!no;$('buy').textContent=`[ ${no||'BUY NOW'} ]`;
+  $('washes').hidden=!wash;$('wash').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===P.id));$('buy').disabled=!!no;$('buy').textContent=no||'BUY NOW';
   $('dn').textContent=TITLE(P);$('dt').textContent=P.say;$('mt').replaceChildren(...P.specs.map(li));$('order').textContent=`${TITLE(P)}, ${P.sizes.length>1?'size '+size:'one size'}, ${CASH(P)}.`;say()}
 $('size').onclick=e=>{const b=e.target.closest('button');if(!b)return;size=b.dataset.v;snd.click();paint();[...$('size').children].find(q=>q.dataset.v===size).focus()};
 $('wash').onclick=e=>{const b=e.target.closest('button');if(b)X.go('shop-'+b.dataset.v,true)};

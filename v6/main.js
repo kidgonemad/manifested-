@@ -18,6 +18,20 @@ const scramble=(el,text,{chars=text.replace(/\s/g,''),ms=50,steps=10,sweep=false
     el.textContent=[...text].map((c,i)=>/\s/.test(c)||(sweep&&i<=text.length*t/steps)?c:pickOf(chars)).join('')},ms))};
 document.querySelectorAll('[data-s]').forEach(b=>{const t=b.textContent;b.setAttribute('aria-label',t.replace(/[[\]]/g,''));b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')scramble(b,t,{chars:GLYPH,ms:40,sweep:true})})});
 
+// a bar of choices (.seg): the light pill slides to the chosen one, and a finger can slide it there
+const seg=box=>{let set=false,d=null,skip=0;const all=()=>[...box.querySelectorAll('button')],put=(b=box.querySelector('[aria-pressed=true]'))=>{if(b&&!b.offsetWidth)return;box.classList.toggle('jump',!set);box.style.setProperty('--x',(b?b.offsetLeft:0)+'px');box.style.setProperty('--w',(b?b.offsetWidth:0)+'px');if(!set){void getComputedStyle(box,'::before').translate;box.classList.remove('jump');set=!!b}};
+  new MutationObserver(()=>put()).observe(box,{subtree:true,childList:true,attributeFilter:['aria-pressed']});new ResizeObserver(()=>{set=false;put()}).observe(box);
+  box.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(b&&!e.button)d={id:e.pointerId,b,far:false}});
+  addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;const b=all().find(b=>{const r=b.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<r.right});if(b&&b!==d.b){d.b=b;d.far=true;put(b)}});
+  for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(!d||e.pointerId!==d.id)return;const{b,far}=d;d=null;if(!far)return;skip=performance.now()+60;if(n==='pointerup'&&b.getAttribute('aria-pressed')!=='true')b.click();else put()});
+  box.addEventListener('click',e=>{if(e.isTrusted&&performance.now()<skip)e.stopPropagation()},true)};
+document.querySelectorAll('.seg').forEach(seg);
+// something new glides in
+const glide=(el,x,y)=>{if(!still)el.animate([{opacity:0,translate:x+'px '+y+'px'},{opacity:1,translate:'0 0'}],{duration:500,easing:'cubic-bezier(.32,.72,0,1)'})};
+document.addEventListener('touchstart',()=>{},{passive:true}); // iOS shows a pressed button only with this
+// the ring around a button is for people on a keyboard
+addEventListener('keydown',()=>document.body.classList.add('keys'),true);addEventListener('pointerdown',()=>document.body.classList.remove('keys'),true);
+
 /* ---------- sound: made in the browser, off until asked for ---------- */
 const snd=(()=>{let ac=null,out=null,hum=null,on=false,lastDrag=0;
   const tone=(f0,f1,d,g,type='square')=>{if(!on)return;const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);a.gain.setValueAtTime(g,t);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a).connect(out);o.start(t);o.stop(t+d)};
@@ -25,7 +39,7 @@ const snd=(()=>{let ac=null,out=null,hum=null,on=false,lastDrag=0;
   return{click:()=>tone(1500,700,.05,.05),drag:()=>{const n=performance.now();if(n-lastDrag<120)return;lastDrag=n;tone(260,180,.03,.03)},woosh:()=>air(.9,.35,300,1800),drop:()=>{air(.3,.5,500,90);tone(90,45,.28,.22,'sine')},step:k=>{air(.09,.34*k,900,240);tone(84,48,.12,.16*k,'sine')},
     toggle(){on=!on;try{if(on&&!ac){ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createGain();out.connect(ac.destination);hum=ac.createGain();hum.gain.value=0;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=220;for(const q of[55,55.4,82.6]){const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=q;o.connect(f);o.start()}f.connect(hum).connect(out)}
       if(ac){ac.resume();hum.gain.setTargetAtTime(on?.05:0,ac.currentTime,.3)}}catch(e){on=false}return on}}})();
-$('sound').onclick=()=>{const on=snd.toggle();$('sound').setAttribute('aria-pressed',on);$('sound').textContent=on?'SOUND ON':'SOUND';snd.click()};
+$('sound').onclick=()=>{const on=snd.toggle();$('sound').setAttribute('aria-pressed',on);snd.click()};
 
 /* ---------- readouts ---------- */
 const TITLE=p=>p.name+(p.wash?' ‘'+p.wash+'’':''),CASH=p=>p.price?'$'+p.price.toFixed(2):'Not on sale yet',THEM=p=>p.many?'them':'it';
@@ -148,7 +162,7 @@ const mPhoto=fx(SH.photoF,{uMap:V(blank),uFit:{value:new T.Vector4(0,0,1,1)}},{t
 // keep the piece clear of the header and of the buttons
 const roomy=()=>{const d=$('dock').getBoundingClientRect(),side=H<=520,top=$('name').getBoundingClientRect().bottom+2,low=side?16:H-d.top+8,wide=side?W-d.width-32:W,hd=1.36*1.08,wd=1.02*H/wide;stage.room=Math.max(hd,1.02*H/W)/Math.max(hd*H/Math.max(H-top-low,120),wd);stage.oy=(low-top)/2/H;stage.ox=(wide-W)/2/W;
   const[f,w,h]=PIECES[clothP].ph[0],k=Math.min((H-top-low)*.9/h,wide*.8/w);mPhoto.uniforms.uMap.value=pic(f).t;mPhoto.uniforms.uFit.value.set((wide-w*k)/2/W,(low+(H-top-low-h*k)/2)/H,w*k/W,h*k/H)};
-const take=p=>{clothP=p;focus_(p);const q=PIECES[p],P0=[.5,-.35,TILT(q),.98];Object.assign(stage,{z:q.z,wk:q.wk});live.hold(q.w,Object.assign(stage,{pose:()=>({P:P0,oy:stage.oy,ox:stage.ox})}));live.want(q.w);$('pname').textContent=TITLE(q);tipFor='';playState();roomy()};
+const take=p=>{clothP=p;focus_(p);const q=PIECES[p],P0=[.5,-.35,TILT(q),.98];Object.assign(stage,{z:q.z,wk:q.wk});live.hold(q.w,Object.assign(stage,{pose:()=>({P:P0,oy:stage.oy,ox:stage.ox})}));live.want(q.w);if($('pname').textContent!==TITLE(q)){$('pname').textContent=TITLE(q);glide($('pname'),way*16,0)}way=0;tipFor='';playState();roomy()};
 let tipT=0;
 function playFrame(dt){pass(mGround,rtScene);if(live.tick(dt,rtPlay,W,H))pass(mPlay,rtScene);else{pass(mPhoto,rtScene);if(performance.now()-tipT>200){tipT=performance.now();const w=PIECES[clothP].w;$('tip').className='';$('tip').textContent=(live.lost[w]||0)>0&&!live.prog[w]?'The 3D file didn\'t load. Check the connection and reload.':`Loading 3D ${Math.round((live.prog[w]||0)*100)}%`}}}
 // switches for the piece itself: [name, on, what it does]. One bar for how it is shown: empty on its rail, filled out, or worn on the concrete
@@ -157,13 +171,13 @@ function playState(){if(mode!=='cloth'&&view!=='cloth')return;const s=live.sim,q
   const A=[],b=(t,on,f,v)=>A.push([t,on,f,v]);
   if(s.hw)b('Hood up',!(s.hoodTo>.5||s.again),'hood');if(s.p.zip)b('Zipped',s.zipTo<=.5,'zip');if(s.off)b('Strapped',s.stuck(),'velcro');
   if(s.roll){b('Left sleeve up',s.rollTo[0]>.72,'sleeve',0);b('Right sleeve up',s.rollTo[1]>.72,'sleeve',1)}if(q.id.startsWith('strap-pocket'))b('Belt on',live.strapOn,'strap');
-  const B=s.p.rigid?[['Hanging',1],['Concrete',2]]:[['Hanging',0],['Filled out',1],['Concrete',2]],key=q.id+A.map(a=>a[0]),btn=(t,f)=>{const e=document.createElement('button');e.type='button';e.textContent=t;e.onclick=()=>{snd.click();f()};return e};
-  if(key!==actsH){actsH=key;box.replaceChildren(...A.map(([t,,f,v])=>{const e=btn(t,()=>live.act[f](v));e.dataset.act=f;e.setAttribute('role','switch');return e}));
-    bar.replaceChildren(document.createElement('i'),...B.map(([t,v])=>{const e=btn(t,()=>live.act.wear(v));e.dataset.worn=v;return e}));bar.style.setProperty('--n',B.length);if(mode==='cloth')roomy()}
-  A.forEach((a,i)=>box.children[i].setAttribute('aria-checked',!!a[1]));B.forEach((a,i)=>{const on=a[1]===live.worn;bar.children[i+1].setAttribute('aria-pressed',on);if(on)bar.style.setProperty('--at',i)});
+  const B=s.p.rigid?[['Hanging',1],['Concrete',2]]:[['Hanging',0],['Filled out',1],['Concrete',2]],key=q.id+A.map(a=>a[0]),btn=(t,f)=>{const e=document.createElement('button');e.type='button';e.textContent=t;e.onclick=()=>{snd.click();f();playState()};return e};
+  if(key!==actsH){actsH=key;box.replaceChildren(...A.map(([t,,f,v])=>{const e=btn(t,()=>live.act[f](v));e.dataset.act=f;e.setAttribute('role','switch');e.append(document.createElement('i'));return e}));glide(box,0,8);
+    bar.replaceChildren(...B.map(([t,v])=>{const e=btn(t,()=>live.act.wear(v));e.dataset.worn=v;return e}));if(mode==='cloth')roomy()}
+  A.forEach((a,i)=>box.children[i].setAttribute('aria-checked',!!a[1]));B.forEach((a,i)=>bar.children[i].setAttribute('aria-pressed',a[1]===live.worn));
   const tip=live.worn===2?'Drag to turn. Pull the cloth.':s.p.rigid?'Drag it to swing it.':s.p.zip?'Drag the zip, a strap or the cloth.':s.roll?'Drag a cuff up, or pull the cloth.':'Pull the cloth. Drag beside to turn.';
   if(tip!==tipFor){tipFor=tip;const e=$('tip');e.textContent=tip;e.className='';clearTimeout(tipOff);tipOff=setTimeout(()=>e.className='off',7000)}}
-const nextPiece=d=>go('cloth-'+PIECES[mod(clothP+d,N)].id,true);$('pprev').onclick=()=>nextPiece(-1);$('pnext').onclick=()=>nextPiece(1);
+const nextPiece=d=>{go('cloth-'+PIECES[mod(clothP+d,N)].id,true);way=d};let way=0;$('pprev').onclick=()=>nextPiece(-1);$('pnext').onclick=()=>nextPiece(1);
 
 /* ---------- pointer ---------- */
 const ptr={in:false,mouse:false,hold:false,ui:false,x:0,y:0,wx:0,wy:0};let holdT=0;
@@ -199,7 +213,7 @@ const go=(h,swapIt)=>{if(location.hash.slice(1)===h||(h==='home'&&!location.hash
 let busy=Promise.resolve();
 const LABEL={home:'Manifested Studios: slider of every piece. Left and right arrow keys move between them. Enter opens the piece in front.',shop:'Shop wall. Arrow keys move the wall, Enter opens the piece in the middle.',playground:'Wheel of product photos. Left and right arrow keys turn it.',cloth:'The piece in live 3D. Drag it to pull it, drag beside it to turn. Arrow keys turn it too.'};
 function show(h){const[p,i]=route(h);if(p===view&&i===item)return;const same=p===view;if(p==='cloth'&&!same)from=view==='shop'&&item>=0?'shop-'+PIECES[item].id:view==='home'?'home':'playground';view=p;item=i;
-  $('toshop').setAttribute('aria-current',p==='shop'?'page':'false');$('toplay').setAttribute('aria-current',p==='playground'||p==='cloth'?'page':'false');
+  paintModes();
   if(same){if(mode==='shop'&&p==='shop')pages.shop.route(i);else if(mode==='cloth'&&p==='cloth'&&i>=0){snd.woosh();take(i)}return}
   document.body.dataset.page='';snd.woosh();busy=busy.then(()=>curtain(0,.7,inOut)).then(()=>{swap();return curtain(1,1.1,outQ)})}
 let moved=false; // a page opened from its link keeps the browser's own focus
@@ -209,7 +223,8 @@ function swap(){const v=view;document.body.dataset.page=v;$('play').inert=v!=='c
   hud(true);if(v==='cloth')take(item>=0?item:focusP);
   else if(v==='shop')pages.shop.enter(item);else if(v==='playground')pages.playground.enter();else u.cur=u.tgt=Math.round(u.cur)+mod(-focusP-Math.round(u.cur),N);
   dpr=maxDpr;cut=null;sharp=false;slow=0;setSize();if(moved)cv.focus({preventScroll:true});moved=true}
-const paintModes=()=>{const k=view==='cloth'?2:gridOn?1:0;$('modes').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===k))};
+// where you are: the dot in the header, the pill in the playground bar
+const paintModes=()=>{for(const[b,on]of[['toshop',view==='shop'],['toplay',view==='playground'||view==='cloth']])$(b).setAttribute('aria-current',on?'page':'false');const k=view==='cloth'?2:gridOn?1:0;$('modes').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===k))};
 let gridOn=false;$('modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.v;if(k==='cloth'){go('cloth');return}gridOn=k==='grid';pages.playground.grid(gridOn?1:0);snd.click();if(view==='cloth')go('playground');paintModes()};
 addEventListener('hashchange',()=>{if(ready)show(location.hash.slice(1)||'home')});
 $('home').onclick=()=>go('home');$('toshop').onclick=()=>go('shop',view==='shop');$('toplay').onclick=()=>go('playground');$('hang').onclick=()=>go(from);
@@ -236,7 +251,7 @@ function draw(dt,now){
 
 /* ---------- start ---------- */
 const ctx={$,T,R,V,V2,fx,pass,clamp,mod,ss,lag,still,touch,snd,scramble,pic,FIT,TILT,TITLE,CASH,THEM,pieceU,wear,lv,liven,live,fitLive,rtScene,rtB,fxs,speedFx,tier:tierOf,edgeBlur,mGround,cv,go,focus:focus_,get W(){return W},get H(){return H},get quick(){return quick},get tick(){return tick},get page(){return mode},get focused(){return focusP}};
-const snapView=()=>{$('toshop').setAttribute('aria-current',view==='shop'?'page':'false');swap()};
+const snapView=()=>swap();
 setSize();addEventListener('resize',setSize);
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();$('load').classList.remove('gone');fail('The 3D view stopped. Reload the page.')});
 {const first=PIECES.map(p=>pic(p.ph[0][0]));let n=0;for(const o of first)o.p.then(()=>{load.p=Math.min(.98,++n/N)});
