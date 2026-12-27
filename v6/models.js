@@ -1,6 +1,6 @@
 /* models.js : written by tools/v6/sync.js from the live page's models. Don't edit it by hand, the next sync replaces it. */
 // where each 3D piece hangs, in metres: left, right, bottom, top. Measured on the drawn piece, so photo and 3D line up
-const SITS={grey:[-0.336,0.341,0.17,1.285],black:[-0.342,0.346,0.169,1.285],"waffle-long-sleeve":[-0.325,0.319,0.203,1.044],"strapped-hoodie":[-0.298,0.297,0.224,1.167],"strapped-hoodie-short":[-0.314,0.314,0.186,0.899],"leather-tee":[-0.328,0.328,0.13,0.589],"leather-leggings":[-0.15,0.15,0.246,1.274],"camo-shorts":[-0.294,0.301,0.127,0.574],"thorn-cuff":[-0.284,0.284,0.34,0.54]};
+const SITS={grey:[-0.336,0.341,0.17,1.285],black:[-0.342,0.346,0.169,1.285],"waffle-long-sleeve":[-0.326,0.318,0.203,1.044],"strapped-hoodie":[-0.298,0.297,0.224,1.167],"strapped-hoodie-short":[-0.314,0.314,0.186,0.899],"leather-tee":[-0.328,0.328,0.13,0.589],"leather-leggings":[-0.15,0.15,0.246,1.274],"camo-shorts":[-0.294,0.301,0.127,0.574],"thorn-cuff":[-0.284,0.284,0.34,0.54]};
 // size of each model file, for the loading readout
 const BYTES={grey:6920573,"waffle-long-sleeve":3121325,"strapped-hoodie":2429236,"leather-tee":1029960,"thorn-cuff":2920451,"camo-shorts":2273308,black:6823990,"strapped-hoodie-short":2081616,"leather-leggings":1081975};
 /* Cloth numbers. gsm: weight in grams per square metre. knit: stretch stiffness in N/m, low = stretchy. bend: 1 = soft fleece, higher = stiffer. */
