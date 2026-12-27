@@ -40,6 +40,7 @@ const PIECES=[
  {t:'The belt comes off.',b:'Clip hardware at each side of the waist.',a:[.72,-1.05,.08,1.7],e:[.72,-1.25,.08,1.65],strap:0,len:.6},
  {v:'Waist',t:'Double waistband.',b:'A pair over a pair, with a drawcord on both.',a:[.84,-.45,.16,2.3],e:[.84,.10,.18,2.2],strap:0,len:.6,r:1},
  {v:'Knees',t:'Distressed by hand.',b:'Ripped through to the waffle lining. No two alike.',a:[.44,-.30,.03,2.2],e:[.44,.12,.03,2.1],len:.6},
+ {v:'Side pockets',t:'Big side pockets.',b:'Two snaps on each, waffle knit under the flap.',a:[.46,-1.25,.10,2.6],e:[.46,-1.62,.16,2.6],flap:[.2,1.4],len:.8,r:1},
  {v:'Hem',t:'Long enough to stack.',b:'The hem is torn open at the back so it pools over a boot.',grey:['380 GSM terry twill.','Over a 260 GSM waffle knit lining.'],a:[.13,-.75,.12,2.3],e:[.13,-.35,.12,2.4],len:.6,r:1},
  {t:'Let them drop.',b:'Both layers and twelve pouches go down together.',a:[.42,-.5,.34,1.05],drop:1,len:.9},
  {t:'Your turn.',a:[.5,-.12,.05,.98],play:1,len:.35}]},

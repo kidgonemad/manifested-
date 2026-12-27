@@ -107,7 +107,11 @@ class Cloth{
           s=e0*g.o[0]+e2*g.o[2],t=(e0*g.t[0]+e2*g.t[2])*100+6.5,u=e1*100+13.5;if(t<0||u<0||t>=13||u>=17)continue;const ti=t|0,ui=u|0,ft=t-ti,fu=u-ui,Q=m*252+ti*18+ui,H=this.ph,hi=(H[Q]*(1-fu)+H[Q+1]*fu)*(1-ft)+(H[Q+18]*(1-fu)+H[Q+19]*fu)*ft,e=hi+GP-s;
           if(e<=0||e>.06)continue;const O=this.turn(b,g.o[0],0,g.o[2],1);add(e,O[0],O[1],O[2])}
         if(!sw)continue;const l=Math.hypot(sx,sy,sz)||1,c=Math.min(bs*.35,.003);sx/=l;sy/=l;sz/=l;push(i,sx,sy,sz,c);if(h)push(j,sx,sy,sz,c);tch[k]=1;if(h)tch[k+1]=1}}
+    if(p.lay)this.apart(push);
     this.cling()}
+  apart(push){ // four laces hang side by side: they never slide behind one another
+    const x=this.x,C=this.p.chains.filter(c=>!c[2]===!!this.strapOn),O=this.p.lay.order,g=this.p.lay.gap;if(C.length<4)return;const u=C[O[3]][0]*3,v=C[O[0]][0]*3;let lx=x[u]-x[v],ly=x[u+1]-x[v+1],lz=x[u+2]-x[v+2];const l=Math.hypot(lx,ly,lz)||1;lx/=l;ly/=l;lz/=l;
+    for(let q=0;q<3;q++){const A=C[O[q]],B=C[O[q+1]];for(let i=A[0]+2;i<A[0]+A[1];i++){let bd=.0009,b=-1,bs=0;for(let j=B[0]+2;j<B[0]+B[1];j++){const dx=x[j*3]-x[i*3],dy=x[j*3+1]-x[i*3+1],dz=x[j*3+2]-x[i*3+2],e=dx*lx+dy*ly+dz*lz,d=dx*dx+dy*dy+dz*dz-e*e;if(d<bd&&Math.abs(e)<.03){bd=d;b=j;bs=e}}if(b<0||bs>=g)continue;const c=Math.min((g-bs)*.22,.0012);push(i,-lx,-ly,-lz,c);push(b,lx,ly,lz,c)}}}
   cling(){ // friction: a cord that touches cloth is slowed, and with p.grip (m/s) it stays where it lies until something really moves it
     const x=this.x,o=this.o,T=this.tie,V=this.td,tch=this.tc,q=1/this.sub,g=(this.p.grip||0)*q/60;if(!tch)return;for(let k=0;k<T.length;k++){let f=tch[k]*.30;if(f<.01)continue;const a=T[k][0]*3,b=k*3;if(g&&tch[k]>.35&&Math.hypot(x[a]-o[a]-V[b]*q,x[a+1]-o[a+1]-V[b+1]*q,x[a+2]-o[a+2]-V[b+2]*q)<g)f=1;for(let c=0;c<3;c++)x[a+c]-=(x[a+c]-o[a+c]-V[b+c]*q)*f}}
   /* Zip and velcro. The zip is a list of point pairs from top to bottom: pairs below the slider are held together.
