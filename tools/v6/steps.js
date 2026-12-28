@@ -2,7 +2,8 @@
    Prints: steps, how far a sole slides or sinks while it is on the ground, how far a leg is too short, how much cloth is deeper than 4 mm in the body,
    the fastest cloth point and the longest pull in the fabric. film: writes moments of it as json (cones and cloth) */
 const fs=require('fs'),F=require('./fit.js'),A=process.argv.slice(2),film=(A.find(a=>a.startsWith('film:'))||'').slice(5),who=A.filter(a=>/^[wm]$/.test(a)),P=A.filter(a=>F.PIECES.includes(a));
-const sd=(C,cR,k,x,y,z)=>{const o=k*6,ax=C[o],ay=C[o+1],az=C[o+2],bx=C[o+3]-ax,by=C[o+4]-ay,bz=C[o+5]-az,ra=cR[k*2],rb=cR[k*2+1],l=Math.hypot(bx,by,bz)||1e-9,px=x-ax,py=y-ay,pz=z-az,t=(px*bx+py*by+pz*bz)/l,q=Math.sqrt(Math.max(0,px*px+py*py+pz*pz-t*t)),s=(ra-rb)/l,c=Math.sqrt(Math.max(0,1-s*s)),u=t+q*s/(c||1e-9);return u<=0?Math.hypot(t,q)-ra:u>=l?Math.hypot(t-l,q)-rb:q*c+t*s-ra};
+// distance to a rounded cone, below 0: inside
+const sd=(C,cR,k,x,y,z)=>{const o=k*6,ax=C[o],ay=C[o+1],az=C[o+2],bx=C[o+3]-ax,by=C[o+4]-ay,bz=C[o+5]-az,ra=cR[k*2],rb=cR[k*2+1],l=Math.hypot(bx,by,bz)||1e-9,px=x-ax,py=y-ay,pz=z-az,t=(px*bx+py*by+pz*bz)/l,q=Math.sqrt(Math.max(0,px*px+py*py+pz*pz-t*t)),s=(ra-rb)/l,c=Math.sqrt(Math.max(0,1-s*s)),u=t+q*s/(c||1e-9);if(s*s>=1)return Math.min(Math.hypot(t,q)-ra,Math.hypot(t-l,q)-rb);return u<=0?Math.hypot(t,q)-ra:u>=l?Math.hypot(t-l,q)-rb:q*c+t*s-ra};
 const load=()=>new Function(['cloth.js','body.js','v6/walk.js'].map(f=>fs.readFileSync(F.ROOT+f,'utf8')).join('\n')+';return{Cloth,Body,Walker}')();
 async function walk(E,w,p,see){const s=await F.wear(E,w,p);for(let i=0;i<300;i++){s.step(1/60);s.skin()}s.calm=false;const W=s.walker=new E.Walker(s,w,p),m=s.cR.length/2,S=E.Body.form(w,p).tag.map((t,k)=>t==='foot'?k:-1).filter(k=>k>=0),r={slide:0,sink:0,short:0,deep:{},fast:0,plan:0},old=s.x.slice(),run={},prun=[];
  W.start(.24,-.35,false);let n=0;const world=(x,z)=>{const a=W.at,C=Math.cos(a[2]),Q=Math.sin(a[2]);return[a[0]+x*C+z*Q,a[1]-x*Q+z*C]};

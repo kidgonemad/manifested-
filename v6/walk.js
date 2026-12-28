@@ -11,7 +11,7 @@
 const GAIT={w:{step:.45,pace:1.85,roll:.062,yaw:.070,chest:.045,sway:.016,side:.012,arm:.27,bend:.24,out:.05},
             m:{step:.49,pace:1.74,roll:.026,yaw:.038,chest:.085,sway:.017,side:.003,arm:.33,bend:.17,out:.12}};
 /* half the distance between the feet, walking, standing and turning, [her, him]. Wide legs need more room */
-const APART={'':{go:[.056,.080],stand:[.080,.110],turn:[.112,.125]},'camo-shorts':{go:[.066,.088],stand:[.098,.125],turn:[.110,.130]},black:{go:[.100,.118],stand:[.130,.150],turn:[.130,.145]}};APART.grey=APART.black;
+const APART={'':{go:[.056,.080],stand:[.080,.110],turn:[.120,.125]},'camo-shorts':{go:[.066,.088],stand:[.098,.125],turn:[.110,.130]},black:{go:[.100,.118],stand:[.130,.150],turn:[.130,.145]}};APART.grey=APART.black;
 const EASE=v=>{v=v<0?0:v>1?1:v;return v*v*(3-2*v)},BETW=(a,b,v)=>EASE((v-a)/(b-a)),MIX=(a,b,u)=>a+(b-a)*u;
 const BONES=11;   // hips; thigh, shin, foot of side +; the same of side -; upper arm and forearm +; and -. What follows none of them stays with the chest
 class Walker{
@@ -81,7 +81,7 @@ class Walker{
     for(const i of this.li){this.put(W,i*BONES,this.Y,i*3,o);for(let c=0;c<3;c++){const a=i*3+c,d=(o[c]-D[a])*f;D[a]=o[c];x[a]+=d;O[a]+=d}}}
   /* ---- the scene: ready (still on the rail, the camera steps back, the slab appears far below) > fall > land > walk (and turn) > stand;
      crouch > jump > catch (the rail has it again). lift is how high the piece is, k how far the camera has gone over to the slab, near how far
-     from the picture of the drop to the closer one of standing, sky how much higher it looks for a moment. from: the side the camera looks from */
+     from the picture of the drop to the one of standing, sky how much higher it looks for a moment. from: the side the camera looks from */
   start(room,from,still){if(this.phase&&this.phase!=='ready'){this.redo=[room,from,still];this.fill=true;return}   // on their way up: they come right back
     const s=this.s;this.redo=null;this.quit=false;this.plan(room,from);this.still=still;this.clk=0;this.near=this.sky=0;this.lo=s.base;this.sleeves(true);if(still){this.dress();return}
     this.go('ready');this.a0=this.at.slice();this.T=.9;this.lo0=null;if(!s.body){s.body=true;s.hang();this.T=1.35}s.grab=null}
@@ -121,16 +121,17 @@ class Walker{
     if(this.phase==='land'){const w=9;for(let i=0;i<4;i++){this.v+=(-w*w*this.y-1.4*w*this.v)*dt/4;this.y+=this.v*dt/4}this.hold(this.air(0,this.up+this.y,1-EASE(t/.42)),this.up+this.y);this.force(dt);if(this.quit&&this.v>0){this.quit=false;this.go('jump');this.from()}else if(t>.62){this.go('walk');this.g=-.4;this.p1=this.pose0}}
     else if(this.phase==='walk'){const g=this.g,P=this.G.pace,r=g<this.n-.6?P:g<this.m-.6?2.45:1.7;this.near=EASE((g+.4)/(this.n+.6));this.r=(this.r||P)+(r-(this.r||P))*.08;this.g=Math.min(this.end,g+dt*this.r);if(Math.floor(g+.6)!==Math.floor(this.g+.6)&&this.g+.6<this.m+2&&this.g>0)hit(this.g>this.n?.55:1);
       const p=this.pose(this.g),u=EASE((this.g+.4)/.5),q=u<1?{...this.mix(this.p1,p,u),foot:p.foot}:p;this.ride(q,Math.min(p.up,MIX(s.lift,p.up,u<1?.35:1)));this.force(dt);this.pose0=q;if(this.g>=this.end)this.go('stand')}
-    else if(this.phase==='stand'){this.clk+=dt;this.near=1;const p=this.pose(this.end);this.ride(p,p.up);this.pose0=p;s.swx=this.sx||0;s.swz=this.sz||0}
+    else if(this.phase==='stand'){this.clk+=dt;this.near=1+(this.top?EASE((this.clk-.3)/1.9):0);const p=this.pose(this.end);this.ride(p,p.up);this.pose0=p;s.swx=this.sx||0;s.swz=this.sz||0}
     else if(this.phase==='crouch'){const u=EASE(t/.28),y=MIX(this.u0,this.up-.15,u);this.hold({...this.mix(this.p0,this.air(0,y),u),foot:this.p0.foot},y);this.force(dt);if(t>=.28){this.go('jump');this.from()}}
     else if(this.phase==='jump'){const u=Math.min(1,t/.40),q=u<.3?u*u/.3:1-(1-u)*(1-u)/.7,y=MIX(this.u0,top,q),a=EASE((y-this.up)/.24),o=.6*EASE(t/.36);if(t-dt<=0)hit(.9);this.k=this.k0*(1-EASE(t/1.0));this.sky=Math.max(0,y-this.up)*.9;this.turn(EASE(t/1.0));this.hold(this.mix({...this.p0,foot:y<this.up?this.p0.foot:this.p0.foot.map(f=>[...f.slice(0,4),y-this.up])},this.air(a,y,o),BETW(this.up-.02,this.up+.10,y)),y);this.force(dt);if(u>=1){this.p2=this.pose0;this.t1=t;this.go('catch');this.u0=s.lift}}
     else if(this.phase==='catch'){if(!this.t1){this.t1=0;this.p2=this.p0}const v=EASE((t+this.t1)/1.0),u=EASE(t/.6),y=MIX(this.u0,this.lo,u);this.k=Math.min(this.k,this.k0*(1-v));this.turn(v);if(t>.45&&s.body&&!this.fill&&!this.redo)s.body=false;   // arms down first, then they let go
       this.hold(this.mix(this.p2,this.rest(y),EASE(t/.45)),y,true);this.sky*=.93;if(t+this.t1>=1.0&&t>=.6){const a=this.redo;this.t1=0;this.reset();if(a)this.start(...a)}}}
   turn(u){for(let i=0;i<3;i++)this.at[i]=this.a0[i]*(1-u)}
-  dress(){const s=this.s;this.g=this.end;this.k=this.near=1;this.go('stand');if(s.roll)s.roll=s.rollTo.slice();
+  dress(){const s=this.s;this.g=this.end;this.k=1;this.near=this.top?2:1;this.clk=9;this.go('stand');if(s.roll)s.roll=s.rollTo.slice();
     const hood=s.hw?s.hoodTo:0;s.grab=null;s.body=true;s.held=true;s.c1.set(this.c0);this.D.fill(0);s.place(this.up);if(hood){s.hoodTo=1;s.hood=.02}this.ride(this.pose0=this.pose(this.g),this.pose0.up,true);s.v.fill(0);s.todo=90}
-  /* the two pictures the camera goes between, the drop and standing: how far it tips down, and what has to be seen: [side, height, towards you] */
-  shots(half,low){const h=this.s.top+.03,b=this.up+h,k=half+.03;return[{p:.15,see:[[this.x0+k,b+RISE,-1.3],[this.x0+k,0,-.85],[k,.05,.1]]},{p:this.top?.24:.15,see:[[k,b,-.12],[k,b,.12],[k,this.top?low:-.03,.12]]}]}
+  /* the pictures the camera goes between: the drop, the whole person with their feet, and for a top, once they stand, closer, with the slab still in
+     the picture: how far it tips down, and what has to be seen: [side, height, towards you] */
+  shots(half,low){const h=this.s.top+.03,b=this.up+h,k=half+.03;return[{p:.15,see:[[this.x0+k,b+RISE,-1.3],[this.x0+k,0,-.85],[k,.05,.1]]},{p:.15,see:[[k,b,-.12],[k,b,.12],[k,-.02,.16]]},...(this.top?[{p:.28,see:[[k,b,-.12],[k,b,.12],[k,low,0]]}]:[])]}
 }
 const RISE=.36,LIFT=.72,PUSH=1;   // how far they fall; how far the heel tips up behind; how far long sleeves are pushed up
 /* the bracelet: nobody wears it. It drops from its hook onto the slab, bounces a little and lies there, and goes back up in one move. Same words as Walker */
