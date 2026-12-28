@@ -13,7 +13,7 @@ rw=X[first];T=lambda a:torch.tensor(a,dtype=torch.float32)
 mat=Material(density=g('rho',.33),tri_ke=g('ke',60),tri_ka=g('ka',60),edge_ke=g('b',.01),friction=.5)
 dt=g('dt',1/300);phy=PhysicsConfig(dt=dt,gravity=g('grav',9.81),damping_rate=g('damp',6))
 m=ModelBuilder(T(rw),torch.tensor(FW)).build(mat,phy)
-dm,ar,good=flat(g('mix',.5),g('ex',1),g('ey',1));m.dm_inverse=T(np.linalg.inv(dm)).contiguous();m.face_area=T(ar)
+dm,ar,good=flat(g('mix',.5),g('ex',1),g('ey',1),give(pose));m.dm_inverse=T(np.linalg.inv(dm)).contiguous();m.face_area=T(ar)
 # seams, piping and hems are built bends: they keep the shape they were made in, only the plain leather wants to lie flat
 bd=m.bending_indices.numpy();e0,e1,o0,o1=rw[bd[:,2]],rw[bd[:,3]],rw[bd[:,0]],rw[bd[:,1]];n0=np.cross(e1-e0,o0-e0);n1=np.cross(o1-e0,e1-e0);an=np.arccos(np.clip((n0*n1).sum(1)/np.linalg.norm(n0,axis=1)/np.linalg.norm(n1,axis=1),-1,1));soft=np.exp(-(an/.22)**2)+.02;bnd=bands();soft=soft*np.where(bnd[bd[:,2]]&bnd[bd[:,3]],g('band',8),1)
 m.bending_weight=(m.bending_weight*T(soft)).contiguous()
@@ -26,7 +26,7 @@ if os.environ.get('KINK'):
     k*=g('kink',.6)*(soft>.3);print('kinked edges %.0f%% p99 %.2f rad'%((np.abs(k)>.02).mean()*100,np.percentile(np.abs(k),99)),flush=True);m.bending_weight=T(np.r_[m.bending_weight.numpy(),k]).contiguous()
 bod=pose['body'] and pose['held']
 hdr=json.load(open(D+'form.json'))
-if bod:bv,bf=body(hdr,pose['lift'])
+if bod:bv,bf=body(np.c_[np.array(pose['c1']).reshape(-1,6),np.array(pose['cR']).reshape(-1,2)] if 'c1' in pose else hdr,pose['lift'])
 else:
     if pose['held']:bv,bf=np.zeros((0,3)),np.zeros((0,3),int)
     else:

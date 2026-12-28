@@ -72,8 +72,8 @@ function acts(){const box=el('.acts'),s=E.sim;if(!box)return;if(!s){box.innerHTM
   if(s.hw)o+=B(s.hoodTo>.5||s.again?'Hood up':'Hood down','hood');
   if(s.p.zip)o+=B(s.zipTo>.5?'Zip up':'Unzip','zip');if(s.off)o+=B(s.stuck()?'Undo straps':'Close straps','velcro');if(s.roll)o+=B('Left sleeve up','sleeve:0',s.rollTo[0]>.72)+B('Right sleeve up','sleeve:1',s.rollTo[1]>.72);
   if(s.fl)o+=B(s.flTo.every(v=>v>.5)?'Close pockets':'Open pockets','pockets');
-  if(cur===PANTS)o+=B(S.strap?'Belt off':'Belt on','strap')+B(S.wash==='black'?'Show Ash':'Show Black','wash');if(!s.p.rigid)o+=B('Filled out','fill',!!s.body||!h&&S.full,!h);o+=B('Concrete','floor',E.ground())+B(h?'Drop '+it:'Pick '+it+' up','drop');
-  if(box._h!==o){box._h=o;box.innerHTML=o}
+  if(cur===PANTS)o+=B(S.strap?'Belt off':'Belt on','strap')+B(S.wash==='black'?'Show Ash':'Show Black','wash');if(!s.p.rigid)o+=B('Filled out','fill',!!s.body||!h&&S.full,!h);if(s.me&&h&&s.body)o+=`<span class="who" role="group" aria-label="Body shape">${B('Woman','who:0',S.who==='w')+B('Man','who:1',S.who==='m')}</span>`;o+=B('Concrete','floor',E.ground())+B(h?'Drop '+it:'Pick '+it+' up','drop');
+  if(box._h!==o){const a=document.activeElement,k=box.contains(a)&&a.dataset.act;box._h=o;box.innerHTML=o;const n=k&&el(`[data-act="${k}"]`,box);if(n)n.focus({preventScroll:true})}
   const tip=el('.tip');if(tip)tip.textContent=h?s.p.rigid?'Drag it to swing it.':s.fl?'Tap any pocket to open it. Drag the cloth to pull it.':s.p.zip?'Drag the zip, peel a strap, or pull the cloth.':s.roll?'Drag a cuff up the arm, or pull the cloth.':'Drag the cloth to pull it. Drag beside it to turn.':`Lift ${it} high to hang ${it} back.`;
   if(E.st)E.st.el.classList.toggle('concrete',E.ground())}
 E.on('state',acts);

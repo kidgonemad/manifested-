@@ -65,7 +65,10 @@ const dress=async(w,G,sim)=>{const buf=got[w],S0=plain[w];if(!buf||!S0||!sim.tt)
   // in three small steps, one per frame, so a phone keeps its frame rate
   const kw=H.names.indexOf('worn'),Pt=new Float32Array(nb),oP=64*sim.Hh*KP*4;
   let a=E,b=Q,mo=0,turn=0;const Tg=new Float32Array(nb*K);
-  const steps=[()=>{a=E;b=Q;feel();for(let k=0;k<K;k++)for(let i=0;i<nb;i++){const f=(k*nb+i)*12,v=i*12;let d=0;for(let c=0;c<12;c++){const e=V[v+c]-FS[f+c];d+=e*e}E[i*K+k]=d}},
+  const base=()=>{const B=sim.me;if(!B||kw<0)return;const u=sim.was?0:sim.wear||0;if(u===1&&B.quiet>36&&B.quiet!==B.fq&&(B.fn||0)<90){B.fq=B.quiet;const n=B.fn=(B.fn||0)+1,F=B.fv||(B.fv=new Float32Array(nb*12));for(let i=0;i<F.length;i++)F[i]+=(V[i]-F[i])/n}
+   // from one person to the other in half a second, like the cloth
+   const T=B.fv;if(!T)return;const M=sim.fm||(sim.fm=T.slice()),k=first?1:.12;for(let i=0;i<M.length;i++){M[i]+=(T[i]-M[i])*k;V[i]-=(M[i]-FS[kw*nb*12+i])*(sim.wear||0)}};
+  const steps=[()=>{a=E;b=Q;feel();base();for(let k=0;k<K;k++)for(let i=0;i<nb;i++){const f=(k*nb+i)*12,v=i*12;let d=0;for(let c=0;c<12;c++){const e=V[v+c]-FS[f+c];d+=e*e}E[i*K+k]=d}},
    ()=>{for(let r=0;r<H.r;r++){ring(a,b,K);[a,b]=[b,a]}
     // how far a patch is from the way it was photographed: 1 = untouched, 0 = really pulled or bent
     for(let i=0;i<nb;i++){const q=Math.max(0,Math.min(1,(a[i*K+kw]-H.keep[0])/(H.keep[1]-H.keep[0])));const z=1-q*q*(3-2*q);Pt[i]=mo===2?H.lie+(1-H.lie)*z:z}

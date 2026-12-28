@@ -9,12 +9,16 @@ const fs=require('fs'),path=require('path'),crypto=require('crypto'),{execFileSy
 const V=ROOT+'/v6/',STATE=__dirname+'/state.json',read=f=>fs.readFileSync(f,'utf8'),sha=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0,12);
 const stop=m=>{console.error('STOPPED: '+m);process.exit(1)},all=process.argv.includes('--measure');
 // what may come from the live page: models, textures, and the files that move the cloth, its folds and the cuff
-const OURS=/^(m\/[\w-]+\.(webp|bin)|[\w-]+\.(webp|bin)|cloth\.js|ring\.js|folds\.js)$/,list=d=>[...fs.readdirSync(d),...fs.readdirSync(d+'/m').map(f=>'m/'+f)].filter(f=>OURS.test(f)).sort();
+const OURS=/^(m\/[\w-]+\.(webp|bin)|[\w-]+\.(webp|bin)|cloth\.js|body\.js|ring\.js|folds\.js)$/,list=d=>[...fs.readdirSync(d),...fs.readdirSync(d+'/m').map(f=>'m/'+f)].filter(f=>OURS.test(f)).concat(fs.existsSync(d+'body.js')||d!==V?[]:['body.js']).sort();
 const keep=JSON.parse(read(__dirname+'/keep.json')).files;
 const seen=fs.existsSync(STATE)?JSON.parse(read(STATE)):{},now={},news=[];
-const take=f=>{fs.copyFileSync(ROOT+'/'+f,V+f);now[f]=sha(ROOT+'/'+f);news.push(f)};
+/* v6 has people in the clothes, the live page a simple filling. The calculated folds of the tee compare the cloth with the tee on that filling,
+   so on somebody it would think it is pulled everywhere and lose the creases of its photo. In v6 it first looks how it lies on the person who wears it
+   while nobody touches it, and compares with that. */
+const OWN={'folds.js':[["const steps=[()=>{a=E;b=Q;feel();","const base=()=>{const B=sim.me;if(!B||kw<0)return;const u=sim.was?0:sim.wear||0;if(u===1&&B.quiet>36&&B.quiet!==B.fq&&(B.fn||0)<90){B.fq=B.quiet;const n=B.fn=(B.fn||0)+1,F=B.fv||(B.fv=new Float32Array(nb*12));for(let i=0;i<F.length;i++)F[i]+=(V[i]-F[i])/n}\n   // from one person to the other in half a second, like the cloth\n   const T=B.fv;if(!T)return;const M=sim.fm||(sim.fm=T.slice()),k=first?1:.12;for(let i=0;i<M.length;i++){M[i]+=(T[i]-M[i])*k;V[i]-=(M[i]-FS[kw*nb*12+i])*(sim.wear||0)}};\n  const steps=[()=>{a=E;b=Q;feel();base();"]]};
+const take=f=>{let own=OWN[f]&&read(ROOT+'/'+f);if(own){for(const[a,b]of OWN[f]){if(own.split(a).length!==2)stop(f+' changed, tools/v6/sync.js needs a look. Not found: '+a);own=own.replace(a,()=>b)}fs.writeFileSync(V+f,own)}else fs.copyFileSync(ROOT+'/'+f,V+f);now[f]=sha(ROOT+'/'+f);news.push(f)};
 for(const f of list(V)){if(keep.includes(f)){now[f]='kept';if(fs.existsSync(ROOT+'/'+f)&&sha(ROOT+'/'+f)!==sha(V+f))console.log(`KEPT: ${f} in v6 stays as it is, the live page has a different one (tools/v6/keep.json).`);continue}if(!fs.existsSync(ROOT+'/'+f)){if(seen[f])now[f]=seen[f];continue}now[f]=sha(ROOT+'/'+f);if(now[f]!==seen[f])take(f)}
-for(const f of['engine.js','story.js'])now[f]=sha(ROOT+'/'+f);now['tools/v6/live.py']=sha(__dirname+'/live.py');const engine=now['engine.js']!==seen['engine.js']||now['tools/v6/live.py']!==seen['tools/v6/live.py'];
+for(const f of['engine.js','story.js'])now[f]=sha(ROOT+'/'+f);now['tools/v6/live.py']=sha(__dirname+'/live.py');now['tools/v6/sync.js']=sha(__filename);if(now['tools/v6/sync.js']!==seen['tools/v6/sync.js'])for(const f in OWN)if(!news.includes(f)&&!keep.includes(f))take(f);const engine=now['engine.js']!==seen['engine.js']||now['tools/v6/live.py']!==seen['tools/v6/live.py'];
 const story=new Function(read(ROOT+'/story.js')+';return{PIECES,FABRIC}')(),shop=new Function(read(V+'pieces.js')+';return PIECES')();
 const old=new Function(read(V+'models.js')+';return{SITS,BYTES}')(),SITS=old.SITS,bin=w=>/^(black|grey)$/.test(w)?w+'.bin':'m/'+w+'.bin',known=new Set(shop.map(p=>p.ph[0][0].replace(/-\d+$/,'')));
 for(const p of story.PIECES)if(!known.has(p.id))console.log(`NOTE: the live page has a piece v6 doesn't show yet: ${p.id}. It needs cut-out photos in v6/p/ and an entry in v6/pieces.js.`);
