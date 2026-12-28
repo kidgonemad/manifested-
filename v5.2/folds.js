@@ -44,7 +44,7 @@ const cut=(s,a,b)=>{if(!s.includes(a))throw Error('folds.js does not fit this en
 const blank=(a,t=T.FloatType)=>{const q=new T.DataTexture(a,1,1,T.RGBAFormat,t);q.needsUpdate=true;return q},ZERO=blank(new Float32Array(4)),ONE=blank(new Float32Array([0,0,0,1])),NONE=new T.InstancedBufferAttribute(new Uint32Array(3),3,false,1e6);   // NONE: "not on the sheet" for every point at once
 
 /* While a piece is being put together its shaders learn about folds. Nothing shows until there are some, and nothing has to be prepared twice later */
-const sew=(w,G,sim)=>{if(!SETS[w]||sim.sheet)return;const U={fS:{value:ZERO},fD:{value:ONE},fon:{value:0},atS:{value:null},clS:{value:null}},seen=new Set();sim.sheet={U,G};
+const sew=(w,G,sim)=>{if(!SETS[w]||sim.sheet)return;const U={fS:{value:ZERO},fD:{value:ONE},fon:{value:0},atS:{value:null},clS:{value:null},a0:null,c0:null},seen=new Set();sim.sheet={U,G};
  for(const m of G.children){const M=m.material;if(!M.vertexShader||!M.vertexShader.includes('void hang(')||!M.uniforms.bp)continue;m.geometry.setAttribute('fi',NONE);if(M.defines.ROLL)m.geometry.setAttribute('fi2',NONE);if(seen.has(M))continue;seen.add(M);const u=M.uniforms;Object.assign(u,{fS:U.fS,fD:U.fD,fon:U.fon});sim.sheet.u=u;
   let s=cut(M.vertexShader,' vec3 rot(vec4 q,vec3 v)',HEAD+' vec3 rot(vec4 q,vec3 v)');
   s=cut(s,'hang(vec3(b2.x,b2.z,-b2.y),N2,bi2,bw2,p,n,1.-mx);hang(X,N,bi,bw,p,n,mx);','{vec3 Xa=vec3(b2.x,b2.z,-b2.y),Na=N2,Xb=X,Nb=N;crease(Xa,Na,fi2,1.-mx);crease(Xb,Nb,fi,mx);hang(Xa,Na,bi2,bw2,p,n,1.-mx);hang(Xb,Nb,bi,bw,p,n,mx);}');
@@ -55,8 +55,8 @@ const sew=(w,G,sim)=>{if(!SETS[w]||sim.sheet)return;const U={fS:{value:ZERO},fD:
   if(M.defines.ATLAS){s=cut(s,'#ifdef HOODM\n  vE*=mx;','vE*=1.-fon;vF*=1.-fon;\n  #ifdef HOODM\n  vE*=mx;');  // the drawn creases of v5.1 step aside
    let f=M.fragmentShader;const a=u.atl&&u.atl.value,c=u.clr&&u.clr.value,own=a&&!M.defines.METAL;
    f=cut(f,'uniform sampler2D map,','varying float vP;uniform float loose;uniform sampler2D atS,clS;uniform sampler2D map,');
-   if(own){u.atS=U.atS;M.defines.SMOOTH=1;f=cut(f,'vec3 q=texture2D(atl,vT,-.5).rgb;','vec2 gx=dFdx(vT)*.707,gy=dFdy(vT)*.707;vec3 q=texture2D(atl,vT,-.5).rgb;if(vP<.997)q=mix(textureGrad(atS,vT,gx,gy).rgb,q,vP);')}
-   if(own&&c&&SETS[w].c){u.clS=U.clS;f=cut(f,'vec3 a=pow(texture2D(clr,vT,-.6+2.6*nearK).rgb,vec3(2.2))','vec3 a=pow(mix(texture2D(clS,vT,-.6+2.6*nearK).rgb,texture2D(clr,vT,-.6+2.6*nearK).rgb,vP),vec3(2.2))');f=cut(f,'vc*=pow(texture2D(clr,vT,-.6+2.6*nearK).rgb,vec3(2.2));','vc*=pow(mix(texture2D(clS,vT,-.6+2.6*nearK).rgb,texture2D(clr,vT,-.6+2.6*nearK).rgb,vP),vec3(2.2));')}
+   if(own){u.atS=U.atS;U.a0=U.atS.value=a;M.defines.SMOOTH=1;f=cut(f,'vec3 q=texture2D(atl,vT,-.5).rgb;','vec2 gx=dFdx(vT)*.707,gy=dFdy(vT)*.707;vec3 q=texture2D(atl,vT,-.5).rgb;if(vP<.997)q=mix(textureGrad(atS,vT,gx,gy).rgb,q,vP);')}
+   if(own&&c&&SETS[w].c){u.clS=U.clS;U.c0=U.clS.value=c;f=cut(f,'vec3 a=pow(texture2D(clr,vT,-.6+2.6*nearK).rgb,vec3(2.2))','vec3 a=pow(mix(texture2D(clS,vT,-.6+2.6*nearK).rgb,texture2D(clr,vT,-.6+2.6*nearK).rgb,vP),vec3(2.2))');f=cut(f,'vc*=pow(texture2D(clr,vT,-.6+2.6*nearK).rgb,vec3(2.2));','vc*=pow(mix(texture2D(clS,vT,-.6+2.6*nearK).rgb,texture2D(clr,vT,-.6+2.6*nearK).rgb,vP),vec3(2.2));')}
    if(M.defines.SKIN){const o=f.indexOf('{ // coated stretch leather'),e=f.indexOf('#else',o);if(o<0||e<0)throw Error('folds.js does not fit this engine.js: leather');f=f.slice(0,o)+'vec3 c0=c,cn;float sh=max(vP,loose);if(sh<.996)'+LEATHER+'\n  cn=c;c=c0;if(sh>.004)'+f.slice(o,e)+'c=sh<.004?cn:sh>.996?c:mix(cn,c,sh);\n  '+f.slice(e);Object.assign(M.defines,SHINE[w])}
    M.fragmentShader=f}
   if(w==='leather-tee'&&m.geometry.attributes.position.count<1000)M.defines.LABEL=1;   // the neck label sits a little deeper than its stitches
@@ -210,12 +210,12 @@ const make=async(w,b,sim,smooth,stop)=>{const{G,u,U}=sim.sheet,go=bites(stop),hl
       for(let r=0;r<2;r++)for(let k=1;k<CH.length-1;k++)if(CH[k][2]&&CH[k+1][2])for(let c=0;c<3;c++)cs[k*3+c]=.5*cs[k*3+c]+.25*(cs[k*3-3+c]+cs[k*3+3+c]);
       for(let k=0;k<CH.length;k++){const i=CH[k][0]*4;tp[i]+=cs[k*3];tp[i+1]+=cs[k*3+1];tp[i+2]+=cs[k*3+2]}};bpT.image.data=tp}
   /* ---------- on, and off again ---------- */
-  let live=true;await go();for(const f of put)f();U.fS.value=S1.texture;U.fD.value=S2.texture;U.atS.value=smooth.s;U.clS.value=smooth.c;
+  let live=true;await go();for(const f of put)f();U.fS.value=S1.texture;U.fD.value=S2.texture;U.atS.value=smooth.s||U.a0;U.clS.value=smooth.c||U.c0;
   const drawn=!!u.bt&&!!u.bt.value||G.children.some(m=>m.material.uniforms&&m.material.uniforms.bt&&m.material.uniforms.bt.value);
   const beat=()=>{for(const f of swaps)f();if(!drawn)sim.squeeze();steps[turn]();turn=(turn+1)%steps.length;show();if(carry)carry()};
   const pick=()=>{for(const f of steps)f();show();if(carry)carry()};
   sim.folds={H,K,nb,n,W,Hh,Pt,Tg,oP,U,E,V:V12,D:null,names:H.names,X0,N0,sb,sw,I,S1,S2,steps,show,pick,feel,draw,beat,want:SU,carry,mb:(n*K*8+n*16*5+n*16+sim.W*Hh*(KP+1)*16)/1048576,
-   off(){live=false;U.fon.value=0;U.fS.value=ZERO;U.fD.value=ONE;U.atS.value=U.clS.value=null;for(const k in V)if(V[k].value!==ZERO)V[k].value.dispose();S1.dispose();S2.dispose();m1.dispose();m2.dispose();smooth.s&&smooth.s.dispose();smooth.c&&smooth.c.dispose();for(const M of G.children)for(const k of['fi','fi2'])if(M.geometry.attributes[k])M.geometry.setAttribute(k,NONE);bpT.image.data=tp0;delete sim.on;sim.folds=null}};
+   off(){live=false;U.fon.value=0;U.fS.value=ZERO;U.fD.value=ONE;U.atS.value=U.a0;U.clS.value=U.c0;for(const k in V)if(V[k].value!==ZERO)V[k].value.dispose();S1.dispose();S2.dispose();m1.dispose();m2.dispose();smooth.s&&smooth.s.dispose();smooth.c&&smooth.c.dispose();for(const M of G.children)for(const k of['fi','fi2'])if(M.geometry.attributes[k])M.geometry.setAttribute(k,NONE);bpT.image.data=tp0;delete sim.on;sim.folds=null}};
   if(!drawn)for(let i=0;i<12;i++)sim.squeeze();pick();
   if(!sim.sheet.push){const push=sim.sheet.push=sim.push;sim.push=()=>{push();if(sim.folds)sim.folds.beat()}}return sim.folds};
 
@@ -223,8 +223,8 @@ const make=async(w,b,sim,smooth,stop)=>{const{G,u,U}=sim.sheet,go=bites(stop),hl
 const busy={};let R0=null;
 const sheet=f=>new Promise((ok,no)=>new T.TextureLoader().load(vf(f),t=>{t.colorSpace=T.NoColorSpace;t.flipY=false;t.anisotropy=8;ok(t)},undefined,()=>no(Error('are without their smooth sheet '+f))));
 const open=async(w,sim)=>{const F=SETS[w];if(!F||sim.folds||busy[w]||sim.noFolds)return;const me=busy[w]={},stop=()=>busy[w]!==me;
-  try{if(!HAVE(F.f))throw Error('are not calculated yet');if(R0&&!can(R0))throw Error('need a newer graphics card, this one can\'t blend them');const need=[F.s,F.c].filter(Boolean);for(const f of need)if(!HAVE(f))throw Error('are without their smooth sheet '+f);
-    const r=await fetch(vf(F.f));if(!r.ok)throw Error('file '+r.status);const b=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),[s,c]=await Promise.all([F.s?sheet(F.s):null,F.c?sheet(F.c):null]);if(stop())throw 0;await make(w,b,sim,{s,c},stop)}
+  try{if(!HAVE(F.f))throw Error('are not calculated yet');if(R0&&!can(R0))throw Error('need a newer graphics card, this one can\'t blend them');const got=f=>f&&(HAVE(f)?sheet(f):note(w,'work without '+f+' for now: the photo creases stay in the colour'));
+    const r=await fetch(vf(F.f));if(!r.ok)throw Error('file '+r.status);const b=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),[s,c]=await Promise.all([got(F.s),got(F.c)]);if(stop())throw 0;await make(w,b,sim,{s,c},stop)}
   catch(e){if(e!==0){sim.noFolds=e.message||String(e);note(w,sim.noFolds+'. It keeps the look of v5.1')}}finally{if(busy[w]===me)delete busy[w]}};
 const close=(w,sim)=>{delete busy[w];if(sim&&sim.folds)sim.folds.off()};
 // called by the engine every now and then with the piece whose page is open
