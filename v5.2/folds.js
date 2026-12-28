@@ -96,9 +96,10 @@ const pass=(n,D,U,f)=>new T.ShaderMaterial({defines:D,uniforms:U,depthTest:false
  ${f}`});
 const FAR=`uniform highp sampler2D fd,nz,fl;uniform int ur[KP],un;uniform float gain,rest,loose;
  void main(){ivec2 c=ivec2(gl_FragCoord.xy);int i=c.y*${SW}+c.x;if(i>=NV){gl_FragColor=vec4(0.);return;}
-  vec4 a=texelFetch(pc,c,0),S=vec4(0.);float P=per(a,KP).x;
+  vec4 a=texelFetch(pc,c,0),S=vec4(0.),M=per(a,KP);float P=M.x;
   for(int r=0;r<un;r++){int j=ur[r];vec4 g=per(a,j);for(int k=0;k<4;k++){if(g[k]<.004)continue;int t=i+(j*4+k)*NV;S+=g[k]*texelFetch(fd,ivec2(t%FW,t/FW),0);}}
-  S*=gain*(1.-P*(1.-rest));vec3 n=texelFetch(nz,c,0).xyz;float d=dot(S.xyz,n);if(d<0.)S.xyz-=n*d*.85*loose;   // lying down: folds rise away from the layer below, never through it
+  S*=gain*(1.-P*(1.-rest));vec3 n=texelFetch(nz,c,0).xyz;float d=dot(S.xyz,n);if(d<0.){S.xyz-=n*d*.85*loose;d*=1.-.85*loose;}   // lying down: folds rise away from the layer below, never through it
+  float q=d>0.?M.y:M.z;S.xyz=(S.xyz-n*d)*M.w+n*d*M.w/(1.+abs(d)*M.w*q);   // in the hollow of a knee there is little room: folds may only go as far as the cloth on the other side of the bend lets them
   #ifdef FLAT
   S.xyz+=texelFetch(fl,c,0).xyz*(1.-P);
   #endif
@@ -159,18 +160,21 @@ const make=async(w,b,sim,smooth,stop)=>{const{G,u,U}=sim.sheet,go=bites(stop),hl
   const draw=R=>{const l=sim.loose||0;if(Math.abs(l-lie.value)>.002){lie.value=l;stale=true}if(!stale)return;stale=false;const o=R.getRenderTarget();quad.material=m1;R.setRenderTarget(S1);R.render(flat,eye);quad.material=m2;R.setRenderTarget(S2);R.render(flat,eye);R.setRenderTarget(o)};
 
   /* ---------- which folds belong to this moment: compare stretch (sim.tt) and bending with every calculated position ---------- */
-  const E=new Float32Array(nb*K),Q=new Float32Array(nb*K),AJ=sim.adj,off=64*Hh*4,FS=new Float32Array(nb*K*12),Gw=[1,1,1,Math.SQRT2,Math.SQRT2,Math.SQRT2];for(let i=0;i<nb*K;i++)for(let c=0;c<6;c++){FS[i*12+c]=F[i*6+c]*H.sf*Gw[c]/H.s;FS[i*12+6+c]=Bd[i*6+c]*H.sb0*Gw[c]/H.sb}await go();
+  const oP=64*Hh*KP*4,E=new Float32Array(nb*K),Q=new Float32Array(nb*K),AJ=sim.adj,off=64*Hh*4,FS=new Float32Array(nb*K*12),Gw=[1,1,1,Math.SQRT2,Math.SQRT2,Math.SQRT2];for(let i=0;i<nb*K;i++)for(let c=0;c<6;c++){FS[i*12+c]=F[i*6+c]*H.sf*Gw[c]/H.s;FS[i*12+6+c]=Bd[i*6+c]*H.sb0*Gw[c]/H.sb}await go();
   const cf=v2?Z.cf:sim.f,ed=[],eq=[];{const seen=new Set();for(let t=0;t<cf.length;t+=3)for(let k=0;k<3;k++){const a=cf[t+k],b=cf[t+(k+1)%3],i=Math.min(a,b),j=Math.max(a,b),h=i*4096+j;if(i===j||seen.has(h))continue;seen.add(h);ed.push(i,j)}}
   const NN=new Float32Array(nb*3),ways=x=>{const N=NN,f=cf;N.fill(0);for(let k=0;k<f.length;k+=3){const a=f[k]*3,b=f[k+1]*3,c=f[k+2]*3,ux=x[b]-x[a],uy=x[b+1]-x[a+1],uz=x[b+2]-x[a+2],vx=x[c]-x[a],vy=x[c+1]-x[a+1],vz=x[c+2]-x[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;N[a]+=nx;N[a+1]+=ny;N[a+2]+=nz;N[b]+=nx;N[b+1]+=ny;N[b+2]+=nz;N[c]+=nx;N[c+1]+=ny;N[c+2]+=nz}for(let i=0;i<nb*3;i+=3){const l=Math.sqrt(N[i]*N[i]+N[i+1]*N[i+1]+N[i+2]*N[i+2])||1;N[i]/=l;N[i+1]/=l;N[i+2]/=l}return N};
-  const ne=ed.length/2,deg=new Float32Array(nb),N1=ways(X);for(let e=0;e<ne;e++){const i=ed[2*e]*3,j=ed[2*e+1]*3;let x=X[j]-X[i],y=X[j+1]-X[i+1],z=X[j+2]-X[i+2];const L=Math.hypot(x,y,z)||1;x/=L;y/=L;z/=L;eq.push(x*x,y*y,z*z,x*y,x*z,y*z,1/L,((N1[j]-N1[i])*x+(N1[j+1]-N1[i+1])*y+(N1[j+2]-N1[i+2])*z)/L);deg[i/3]++;deg[j/3]++}
-  const Ed=Uint16Array.from(ed),Eq=Float32Array.from(eq),V12=new Float32Array(nb*12),Rn=new Float32Array(nb*6),Rb=new Float32Array(nb*6);
+  const ne=ed.length/2,deg=new Float32Array(nb),N1=ways(X);let up=0;for(let i=0;i<n;i+=7){const j=sb[i*3]*3;up+=N0[i*4]*N1[j]+N0[i*4+1]*N1[j+1]+N0[i*4+2]*N1[j+2]}up=up<0?-1:1;for(let e=0;e<ne;e++){const i=ed[2*e]*3,j=ed[2*e+1]*3;let x=X[j]-X[i],y=X[j+1]-X[i+1],z=X[j+2]-X[i+2];const L=Math.hypot(x,y,z)||1;x/=L;y/=L;z/=L;eq.push(x*x,y*y,z*z,x*y,x*z,y*z,1/L,((N1[j]-N1[i])*x+(N1[j+1]-N1[i+1])*y+(N1[j+2]-N1[i+2])*z)/L);deg[i/3]++;deg[j/3]++}
+  const Ed=Uint16Array.from(ed),Eq=Float32Array.from(eq),V12=new Float32Array(nb*12),Rn=new Float32Array(nb*6),Rb=new Float32Array(nb*6),Ro=new Float32Array(nb*4),Rp=new Float32Array(nb*4),room=H.room||[1.2,.35,.7];let fresh=false;
   // neighbours once, packed: the mean over a patch is taken many times
   const from=new Uint32Array(nb+1),to=[],nx=Array.from({length:nb},()=>[]);if(v2)for(let e=0;e<ne;e++){nx[ed[2*e]].push(ed[2*e+1]);nx[ed[2*e+1]].push(ed[2*e])}else for(let i=0;i<nb;i++)for(let g=i*12;g<i*12+12;g++){const j=AJ[g];if(j<0)break;if(j<nb)nx[i].push(j)}for(let i=0;i<nb;i++){to.push(...nx[i]);from[i+1]=to.length}const To=Uint16Array.from(to);
   const ring=(a,b,m)=>{for(let i=0;i<nb;i++){const o=i*m,s=from[i],e=from[i+1],f=1/(e-s+1);for(let k=0;k<m;k++)b[o+k]=a[o+k];for(let g=s;g<e;g++){const q=To[g]*m;for(let k=0;k<m;k++)b[o+k]+=a[q+k]}for(let k=0;k<m;k++)b[o+k]*=f}};
-  const feel=()=>{const x=sim.xd,t=sim.tt,N=ways(x);Rn.fill(0);for(let e=0;e<ne;e++){const a=Ed[2*e],b=Ed[2*e+1],i=a*3,j=b*3,q=e*8,dx=x[j]-x[i],dy=x[j+1]-x[i+1],dz=x[j+2]-x[i+2],l=Math.sqrt(dx*dx+dy*dy+dz*dz)+1e-9,k=((N[j]-N[i])*dx+(N[j+1]-N[i+1])*dy+(N[j+2]-N[i+2])*dz)/l*Eq[q+6]-Eq[q+7];for(let c=0;c<6;c++){const v=k*Eq[q+c];Rn[a*6+c]+=v;Rn[b*6+c]+=v}}
+  const feel=()=>{const x=sim.xm||sim.xd,t=sim.tt,N=ways(x);Rn.fill(0);for(let i=0;i<nb*4;i+=4){Ro[i]=Ro[i+1]=0;Ro[i+2]=1}for(let e=0;e<ne;e++){const a=Ed[2*e],b=Ed[2*e+1],i=a*3,j=b*3,q=e*8,dx=x[j]-x[i],dy=x[j+1]-x[i+1],dz=x[j+2]-x[i+2],l=Math.sqrt(dx*dx+dy*dy+dz*dz)+1e-9,k=((N[j]-N[i])*dx+(N[j+1]-N[i+1])*dy+(N[j+2]-N[i+2])*dz)/l*Eq[q+6]-Eq[q+7];for(let c=0;c<6;c++){const v=k*Eq[q+c];Rn[a*6+c]+=v;Rn[b*6+c]+=v}
+     // how sharply it is bent here, hollow or round (1/m), and the shortest any edge has become
+     const y=up*((N[j]-N[i])*dx+(N[j+1]-N[i+1])*dy+(N[j+2]-N[i+2])*dz)/(l*l),u=l*Eq[q+6];for(const o of[a*4,b*4]){if(-y>Ro[o])Ro[o]=-y;if(y>Ro[o+1])Ro[o+1]=y;if(u<Ro[o+2])Ro[o+2]=u}}
+    for(let i=0;i<nb*4;i+=4)Ro[i+2]=hermite(room[1],room[2],Ro[i+2]);ring(Ro,Rp,4);for(let i=0;i<nb;i++){const o=oP+i*4,q=i*4,u=Rp[q]*room[0]-W[o+1],v=Rp[q+1]*room[0]-W[o+2],w=Rp[q+2]-W[o+3];if(u*u+v*v>.25||w*w>1e-4)fresh=true;W[o+1]+=u*.5;W[o+2]+=v*.5;W[o+3]+=w*.5}
     for(let i=0;i<nb;i++){const f=2/(deg[i]||1);for(let c=0;c<6;c++)Rn[i*6+c]*=f}ring(Rn,Rb,6);ring(Rb,Rn,6);
     for(let i=0;i<nb;i++)for(let c=0;c<6;c++){V12[i*12+c]=(c<3?t[i*4+c]:t[off+i*4+c-3])*Gw[c]/H.s;V12[i*12+6+c]=Rn[i*6+c]*Gw[c]/H.sb}};
-  let first=true,last=0,a=E,c_=Q,mo=0,turn=0;const whole=new Float32Array(K),mem=H.mem>0,Me=mem?new Float32Array(nb*K):null;if(mem)for(let i=0;i<nb;i++)for(let k=0;k<K;k++)Me[i*K+k]=(H.mode0||[])[k]||0;
+  for(let i=0;i<nb;i++)W[oP+i*4+3]=1;let first=true,last=0,a=E,c_=Q,mo=0,turn=0;const whole=new Float32Array(K),mem=H.mem>0,Me=mem?new Float32Array(nb*K):null;if(mem)for(let i=0;i<nb;i++)for(let k=0;k<K;k++)Me[i*K+k]=(H.mode0||[])[k]||0;
   // a hand on the cloth: the fabric around it can't keep the creases of a photo
   let grab=null,g0=null,close=null;const Dn=new Float32Array(nb),hand=()=>{if(!v2)return 0;const g=sim.grab;if(g!==grab){grab=g;if(g&&g.i[0]<nb){const s=g.i[0];g0=[sim.x[s*3],sim.x[s*3+1],sim.x[s*3+2]];Dn.fill(9);Dn[s]=0;const q=[s];for(let h=0;h<q.length&&h<4e4;h++){const i=q[h];for(let e=from[i];e<from[i+1];e++){const j=To[e],d=Dn[i]+Math.hypot(X[i*3]-X[j*3],X[i*3+1]-X[j*3+1],X[i*3+2]-X[j*3+2]);if(d<.16&&d<Dn[j]-1e-5){Dn[j]=d;q.push(j)}}}close=Float32Array.from(Dn,d=>1-hermite(.075,.15,d))}}
     if(!g||!close||g.i[0]>=nb)return 0;const s=g.i[0]*3;return hermite(.004,.03,Math.hypot(sim.x[s]-g0[0],sim.x[s+1]-g0[1],sim.x[s+2]-g0[2]))};
@@ -180,7 +184,7 @@ const make=async(w,b,sim,smooth,stop)=>{const{G,u,U}=sim.sheet,go=bites(stop),hl
   const man=()=>{if(!sim.me)return 0;const m=sim.me.who==='m'?1:0;if(!sim.was)return m;const u=clip(sim.turned,0,1),q=u*u*(3-2*u);return m?q:1-q};
   const calm=()=>{const b=man(),A=kW*nb*12,M=kM*nb*12,L=mine&&b>0;if(L){if(known<40&&!sim.grab&&sim.held&&sim.body&&!sim.was){for(let i=0;i<nb*12;i++)mine[i]+=(V12[i]-mine[i])*(known?.15:1);known++}}else if(mine)known=0;
     for(let i=0;i<nb*12;i++)Rf[i]=b>0?(1-b)*FS[A+i]+b*(L?mine[i]:FS[M+i]):FS[A+i];for(let i=0;i<nb;i++){let d=0;for(let c=i*12;c<i*12+12;c++){const e=V12[c]-Rf[c];d+=e*e}Rd[i]=d}for(let r=0;r<H.r;r++){ring(Rd,Re,1);[Rd,Re]=[Re,Rd]}return!sim.grab&&(L&&known<40||!!sim.me&&!sim.me.lay&&sim.held&&sim.body)};   // body.js has not seen yet how it lies on this person: nothing to compare with, the photo stays
-  const Pt=new Float32Array(nb).fill(1),oP=64*Hh*KP*4,Tg=new Float32Array(nb*K),far=(i0,i1)=>{for(let i=i0;i<i1;i++){const v=i*12;for(let k=0;k<K;k++){const f=(k*nb+i)*12;let d=0;for(let c=0;c<12;c++){const e=V12[v+c]-FS[f+c];d+=e*e}E[i*K+k]=d}}};
+  const Pt=new Float32Array(nb).fill(1),Tg=new Float32Array(nb*K),far=(i0,i1)=>{for(let i=i0;i<i1;i++){const v=i*12;for(let k=0;k<K;k++){const f=(k*nb+i)*12;let d=0;for(let c=0;c<12;c++){const e=V12[v+c]-FS[f+c];d+=e*e}E[i*K+k]=d}}};
   const steps=[()=>{a=E;c_=Q;feel()},()=>far(0,nb>>1),()=>far(nb>>1,nb),
    ()=>{for(let r=0;r<H.r;r++){ring(a,c_,K);[a,c_]=[c_,a]}
     // how far a patch is from the way it was photographed: 1 = untouched, 0 = really pulled or bent
@@ -196,10 +200,10 @@ const make=async(w,b,sim,smooth,stop)=>{const{G,u,U}=sim.sheet,go=bites(stop),hl
   const show=()=>{const t=performance.now(),dt=Math.min(.1,(t-last)/1000);last=t;const e=first?1:H.ease,learn=first?0:1-Math.exp(-dt/(mo===2||sim.grab?1.2:1e9)),fade=1-Math.exp(-dt/(H.fade||20)),lie=mo===2?0:1,bk=first?1:1-Math.exp(-dt/H.back);first=false;let most=0;top.fill(0);
     for(let k=0;k<K;k++){const r=k>>2,o=r*64*Hh*4+(k&3);let mx=0;for(let i=0;i<nb;i++){const j=i*K+k,q=o+i*4;let g=Tg[j];if(mem){if(learn>1e-6)Me[j]+=(Tg[j]-Me[j])*learn;else Me[j]+=(((H.mode0||[])[k]||0)-Me[j])*fade;g+=Me[j]*H.mem*lie}const d=(g-W[q])*e,v=W[q]+=d;if(v>mx)mx=v;if(d>most)most=d;else if(-d>most)most=-d}if(mx>top[r])top[r]=mx}
     for(let i=0;i<nb;i++){const q=oP+i*4,z=Pt[i]-W[q],d=z*(z<0?e:bk);W[q]+=d;if(d>most)most=d;else if(-d>most)most=-d}
-    if(U.fon.value<1){U.fon.value=Math.min(1,U.fon.value+dt*2.5);stale=true}if(most>5e-5){let c=0;for(let r=0;r<KP;r++)if(top[r]>.003)ur[c++]=r;un.value=c;fw.needsUpdate=true;stale=true}};
+    if(U.fon.value<1){U.fon.value=Math.min(1,U.fon.value+dt*2.5);stale=true}if(most>5e-5||fresh){fresh=false;let c=0;for(let r=0;r<KP;r++)if(top[r]>.003)ur[c++]=r;un.value=c;fw.needsUpdate=true;stale=true}};
   // the shift of the few sheet points that are needed here: [x,y,z] at rest, before the cage turns it
-  const SU=new Float32Array(nw*3),wu=new Float32Array(K),here=(j,o)=>{const p=want[j];for(let k=0;k<K;k++){let g=0;for(let c=0;c<3;c++)g+=sw[p*3+c]*W[((k>>2)*64*Hh+sb[p*3+c])*4+(k&3)];wu[k]=g}let ph=0;for(let c=0;c<3;c++)ph+=sw[p*3+c]*W[oP+sb[p*3+c]*4];const f=(1-ph*(1-H.rest))*U.fon.value;let x=0,y=0,z=0;for(let k=0;k<K;k++){const g=wu[k];if(g<.004)continue;const q=(k*nw+j)*3;x+=g*DW[q];y+=g*DW[q+1];z+=g*DW[q+2]}
-    x*=f;y*=f;z*=f;const l=sim.loose||0,d=x*N0[p*4]+y*N0[p*4+1]+z*N0[p*4+2];if(d<0&&l>0){const q=d*.85*l;x-=N0[p*4]*q;y-=N0[p*4+1]*q;z-=N0[p*4+2]*q}if(fl){const q=(1-ph)*H.sd*U.fon.value;x+=fl[p*3]*q;y+=fl[p*3+1]*q;z+=fl[p*3+2]*q}o[0]=x;o[1]=y;o[2]=z;return o};
+  const SU=new Float32Array(nw*3),wu=new Float32Array(K),here=(j,o)=>{const p=want[j];for(let k=0;k<K;k++){let g=0;for(let c=0;c<3;c++)g+=sw[p*3+c]*W[((k>>2)*64*Hh+sb[p*3+c])*4+(k&3)];wu[k]=g}let ph=0,mo_=0,mi=0,ms=0;for(let c=0;c<3;c++){const g=sw[p*3+c],q=oP+sb[p*3+c]*4;ph+=g*W[q];mo_+=g*W[q+1];mi+=g*W[q+2];ms+=g*W[q+3]}const f=(1-ph*(1-H.rest))*U.fon.value;let x=0,y=0,z=0;for(let k=0;k<K;k++){const g=wu[k];if(g<.004)continue;const q=(k*nw+j)*3;x+=g*DW[q];y+=g*DW[q+1];z+=g*DW[q+2]}
+    x*=f;y*=f;z*=f;const l=sim.loose||0,A=N0[p*4],B=N0[p*4+1],C=N0[p*4+2];let d=x*A+y*B+z*C;x-=A*d;y-=B*d;z-=C*d;if(d<0)d*=1-.85*l;d=d*ms/(1+Math.abs(d)*ms*(d>0?mo_:mi));x=x*ms+A*d;y=y*ms+B*d;z=z*ms+C*d;if(fl){const q=(1-ph)*H.sd*U.fon.value;x+=fl[p*3]*q;y+=fl[p*3+1]*q;z+=fl[p*3+2]*q}o[0]=x;o[1]=y;o[2]=z;return o};
   const s0=[0,0,0],on=sim.on;sim.on=t=>{const e=live&&eyes.get(t[2]);if(!e)return on.call(sim,t);const r=t[2].slice(),w=[1-e[3][0]-e[3][1],e[3][0],e[3][1]];for(let k=0;k<3;k++){here(e[k],s0);for(let c=0;c<3;c++)r[c]+=w[k]*s0[c]}return on.call(sim,[t[0],t[1],r,t[3]])};
   // rigid things and cords
   let carry=null;const bpT=u.bp.value,tp0=bpT.image.data;if(corner){const tp=new Float32Array(sim.tp),q=sim.q,SC=new Float32Array(nb*3),need=new Uint8Array(nb),turned=j=>{if(need[j])return;need[j]=1;here(corner[j],s0);const x=s0[0],y=s0[1],z=s0[2],a=q[j*4],b=q[j*4+1],c=q[j*4+2],w=q[j*4+3],tx=2*(b*z-c*y),ty=2*(c*x-a*z),tz=2*(a*y-b*x);SC[j*3]=x+w*tx+b*tz-c*ty;SC[j*3+1]=y+w*ty+c*tx-a*tz;SC[j*3+2]=z+w*tz+a*ty-b*tx};
@@ -214,7 +218,7 @@ const make=async(w,b,sim,smooth,stop)=>{const{G,u,U}=sim.sheet,go=bites(stop),hl
   const drawn=!!u.bt&&!!u.bt.value||G.children.some(m=>m.material.uniforms&&m.material.uniforms.bt&&m.material.uniforms.bt.value);
   const beat=()=>{for(const f of swaps)f();if(!drawn)sim.squeeze();steps[turn]();turn=(turn+1)%steps.length;show();if(carry)carry()};
   const pick=()=>{for(const f of steps)f();show();if(carry)carry()};
-  sim.folds={H,K,nb,n,W,Hh,Pt,Tg,oP,U,E,V:V12,D:null,names:H.names,X0,N0,sb,sw,I,S1,S2,steps,show,pick,feel,draw,beat,want:SU,carry,mb:(n*K*8+n*16*5+n*16+sim.W*Hh*(KP+1)*16)/1048576,
+  sim.folds={H,K,nb,n,W,Hh,Pt,Tg,oP,U,E,V:V12,D:null,names:H.names,X0,N0,sb,sw,I,S1,S2,steps,show,pick,feel,draw,beat,want:SU,carry,room,redo(){let c=0;for(let r=0;r<KP;r++)ur[c++]=r;un.value=c;fw.needsUpdate=true;stale=true},mb:(n*K*8+n*16*5+n*16+sim.W*Hh*(KP+1)*16)/1048576,
    off(){live=false;U.fon.value=0;U.fS.value=ZERO;U.fD.value=ONE;U.atS.value=U.a0;U.clS.value=U.c0;for(const k in V)if(V[k].value!==ZERO)V[k].value.dispose();S1.dispose();S2.dispose();m1.dispose();m2.dispose();smooth.s&&smooth.s.dispose();smooth.c&&smooth.c.dispose();for(const M of G.children)for(const k of['fi','fi2'])if(M.geometry.attributes[k])M.geometry.setAttribute(k,NONE);bpT.image.data=tp0;delete sim.on;sim.folds=null}};
   if(!drawn)for(let i=0;i<12;i++)sim.squeeze();pick();
   if(!sim.sheet.push){const push=sim.sheet.push=sim.push;sim.push=()=>{push();if(sim.folds)sim.folds.beat()}}return sim.folds};

@@ -22,7 +22,8 @@ piece(){ export PIECE="$WORK/$1"; mkdir -p "$PIECE/first" "$PIECE/run"; case $1 
   one(){ [ -f "$PIECE/$1/$2.npz" ]||"$PY" "$H/drape.py" "$2" "$PIECE/$1/$2.npz" "${@:3}" > "$PIECE/$1/$2.log" 2>&1; }; export -f one
   printf 'empty\nfloor0\nfloor1\n'|xargs -P$J -I{} bash -c 'one first {} n=32'    # first without kinks, to see where the floor bends the cloth
   "$PY" -c "import json;print('\n'.join(json.load(open('$PIECE/poses.json'))['order']))"|FLAT="$PIECE/first" KINK=1 xargs -P$J -I{} bash -c 'one run {} n=36'
-  "$PY" "$H/check2.py" "$PIECE/run"; "$PY" "$H/look2.py" "$PIECE/look.png" "$PIECE"/run/{worn,pull0,empty,floor0}.npz
+  "$PY" "$H/calm.py" "$PIECE/run"                                                 # softer where cloth is pinched or sinks into a gap of the mannequin
+  "$PY" "$H/check2.py" "$PIECE/run"; PAGE=1 "$PY" "$H/look2.py" "$PIECE/look.png" "$PIECE"/run/{pull0,pull1,empty,floor0}.npz
   "$PY" "$H/pack2.py" "$PIECE/run" "$ROOT/v5.2/m/$1-folds.bin"; }
 for p in "$@"; do ( if [ "$p" = leather-tee ]; then tee; else piece "$p"; fi ); done
 cd "$ROOT"; node tools/v5.2/build.js; node tools/v5.2/test.js

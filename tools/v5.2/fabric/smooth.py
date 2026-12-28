@@ -138,10 +138,10 @@ def segments(isl,ln,part): # what lies between the lines: a strap, a stripe, a p
     h,w=isl.shape;m=isl>=0;l,n=label(m&~binary_dilation(ln,np.ones((3,3))));c=np.bincount(l.ravel(),minlength=n+1);k=np.zeros(n+1,int);big=np.nonzero(c>900)[0];big=big[big>0];k[big]=np.arange(1,len(big)+1);s=k[l]
     i=DT(s==0,return_distances=False,return_indices=True);near=s[i[0],i[1]];same=(isl[i[0],i[1]]==isl)&m;return np.where(same,near,0),len(big)
 def room(O,m): # the space between the panels: the panels' own values run on softly, wide steps first, fine ones near the border. No streaks and no hard edge, so small versions of the sheet pick up nothing strange
-    h,w=m.shape;m=m.astype(np.float32);F=None
+    h,w=m.shape;F=np.broadcast_to(np.median(O[m][::97],0),O.shape).astype(np.float32);m=m.astype(np.float32)   # far from every panel: the usual value of the cloth
     for s in(128,64,32,16,8,4,2,1.2):
         k=max(1,int(s//6));H,W=-(-h//k)*k,-(-w//k)*k;p=lambda x:np.pad(x,((0,H-h),(0,W-w))).reshape(H//k,k,W//k,k).mean((1,3));n=gaussian_filter(p(m),s/k,mode='constant');y=(np.arange(h)+.5)/k-.5;x=(np.arange(w)+.5)/k-.5;up=lambda q:map_coordinates(q,np.meshgrid(y,x,indexing='ij'),order=1,mode='nearest').astype(np.float32)
-        V=np.dstack([up(gaussian_filter(p(O[...,c]*m),s/k,mode='constant')/np.maximum(n,1e-6)) for c in range(O.shape[2])]);a=up(np.clip(n*4,0,1))[...,None];F=V if F is None else F*(1-a)+V*a
+        V=np.dstack([up(gaussian_filter(p(O[...,c]*m),s/k,mode='constant')/np.maximum(n,1e-6)) for c in range(O.shape[2])]);a=up(np.clip(n*4,0,1))[...,None];F=F*(1-a)+V*a
     return np.where(m[...,None]>0,O,F)
 def join(B,D,F,reach=60): # two panels cut apart in the sheet but sewn edge to edge meet at the same brightness and tint: half of the step on each side, running out over `reach` mm
     isl=D['isl'];m=isl>=0;e=np.zeros_like(m)
@@ -247,15 +247,17 @@ def main(piece,out,quality=None):
         comp=Cs/C;L=light(x[...,0])*(lum(x[...,3]) if hood else 1);v=w*np.maximum(C,.02);near=lp((L**pw*v).astype(np.float32),w,S['wide']/u)/np.maximum(lp((v*comp**pw).astype(np.float32),w,S['wide']/u),1e-5);k=part[b['pi']];far=k[0]/k[1];Kb=near**S['even']*far**(1-S['even']);fld=[np.log2(np.maximum(Kb,1e-9))/pw+np.log2(Cs)]
         if hood:q1=w*(.03+q*(1-band));t=lp(x[...,3:],q1,S['wide']/u);t0=(x[...,3:]*q1[...,None]).sum((0,1))/q1.sum();fld+=[t[...,k]*.7+t0[k]*.3 for k in range(3)]
         b['Z']=Z.astype(np.float32);b['f']=np.dstack(fld).astype(np.float32)
-    # grain as strong as in the photo: quiet cloth is a little calmer than the average, so the three finest sizes (1, 2, 4 dots) are lifted to it
+    # grain as strong as usual in the photo: the middle of all spots that show grain at all (some hidden cloth is blank there), so creases don't count. The three finest sizes (1, 2, 4 dots) and every channel by themselves
     for g in range(len(S['groups'])):
-        T=[b for b in B if b['g']==g]
+        T=[b for b in B if b['g']==g];E=[[],[]]
         if not T:continue
-        fine_=lambda x,w:[x-lp(x,w,1),lp(x,w,1)-lp(x,w,2),lp(x,w,2)-lp(x,w,4)];E=np.zeros((2,3,K))
+        fine_=lambda x,w:[x-lp(x,w,1),lp(x,w,1)-lp(x,w,2),lp(x,w,2)-lp(x,w,4)]
         for b in T:
             i=(b['band']<.3)&b['ms'];b['fb']=fine_(b['Z'],b['w'])
-            for n_,q in enumerate((fine_(b['x'],b['w']),b['fb'])):E[n_]+=[(v[i].astype(np.float64)**2).sum(0) for v in q]
-        G=np.clip(.95*np.sqrt(E[0]/np.maximum(E[1],1e-9)),1,1.5);print('  grain of','+'.join(S['groups'][g]),'lifted by',G[:,0].round(2),'(light, 1 2 4 dots)')
+            for e,q in zip(E,(fine_(b['x'],b['w']),b['fb'])):e.append(np.stack([np.sqrt(np.maximum(lp(v*v,b['w'],24),0))[i][::23] for v in q],1))
+        E=[np.concatenate(e) for e in E];y=E[0][:,0,0];live=y>.35*np.median(y[y>.25]) if (y>.25).any() else y>=0
+        G=np.median(E[0][live],0)/np.maximum(np.median(E[1][live],0),1e-3)/np.array([[.9],[.96],[1]]);G=np.clip(G,1,[[2.4],[1.9],[1.4]])   # webp takes a tenth of the finest size; much more of the coarse one looks blotchy
+        print('  grain of','+'.join(S['groups'][g]),'lifted by',*G.T.round(2)[[0,3] if hood else [0]],'(1 2 4 dots; light, colour)')
         for b in T:
             for v,a in zip(b.pop('fb'),G):b['Z']+=v*(a-1)*(1-b['band'])[...,None]
     F=join(B,D,[b['f'] for b in B])
@@ -265,11 +267,14 @@ def main(piece,out,quality=None):
         o[...,0]=unlight(lt);O[c]=np.where(b['ms'][...,None],o+b['Z'],O[c])
     if S['keep']:k=KEEP[S['keep']](D,M,ln,th,seg)[...,None];O=O*(1-k)+X*k
     O[...,0]+=ink;X=A if not hood else X
-    done=seg>0;O=room(O,done)
+    done=seg>0;d=(X[done].mean(0,np.float64)-O[done].mean(0,np.float64)).clip(-3,3);O[done]+=d;print('  panels: mean moved by',d.round(1));H=O-lp(O,done.astype(np.float32),4);H=H.clip(-3*H[done].std(0),3*H[done].std(0));O=room(O,done)
+    # near a border the grain runs on (mirrored), further out the room has the photo's own usual level: small versions of the sheet mix both into the panel's edge
+    r,(iy,ix)=DT(~done,return_indices=True);yy,xx=np.indices(done.shape);my,mx=(2*iy-yy).clip(0,done.shape[0]-1),(2*ix-xx).clip(0,done.shape[1]-1);O+=(H[my,mx]*(done[my,mx]&~done&(r<72))[...,None])*(1-step(16,72,r))[...,None]
+    w=step(8,40,r)*~done;O+=w[...,None]*((X-O)[~done].sum(0,np.float64)/max(w.sum(),1)).astype(np.float32)
     small=m&~done;O[small]=X[small];O=np.clip(O,0,255);print('  after  mean',O[...,:3].reshape(-1,3).mean(0,np.float64).round(1),'sd',O[...,:3].reshape(-1,3).std(0,np.float64).round(1))
     os.makedirs(out,exist_ok=True)
     def save(Q,f,like):
-        im=Image.fromarray(Q.round().astype(np.uint8),'YCbCr').convert('RGB');lim=os.path.getsize(like)*1.08;qs=[quality] if quality else [92,90,88,85,82,78]
+        im=Image.fromarray(Q.round().astype(np.uint8),'YCbCr').convert('RGB');lim=os.path.getsize(like)*1.15;qs=[quality] if quality else [92,90,88,85,82,78]
         for q in qs:
             im.save(f,quality=q,method=6)
             if os.path.getsize(f)<=lim:break

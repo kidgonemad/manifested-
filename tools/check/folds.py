@@ -12,6 +12,8 @@ if not os.path.exists(f):
 def read(p):b=gzip.open(p).read();n=struct.unpack('<I',b[:4])[0];return json.loads(b[4:4+n]),b[4+n:]
 H,D=read(f);size=os.path.getsize(f);say('size of the file',size<=4*1048576,'%.2f MB'%(size/1048576),'4 MB')
 M,B=read(os.path.join(ROOT,{'black':'black.bin','grey':'grey.bin'}.get(w,f'm/{w}.bin')));P=M['phys'];ns=P['ns'];C=np.frombuffer(B,'<f4',P['bones']*3,P['x']).reshape(-1,3).astype(float);F=np.frombuffer(B,'<u2',P['nf']*3,P['f']).reshape(-1,3).astype(int);F=F[(F<ns).all(1)]
+if w=='leather-tee' and H.get('v',1)==1: # the tee keeps its first format, one shift per point of the drawn skin. Shift, spikes, seams and "through itself" are measured in the page (page.js, folds)
+    nm=H['names'];say('belongs to today\'s model',np.allclose(H['lo'],M['lo'],atol=1e-6) and np.allclose(H['hi'],M['hi'],atol=1e-6) and H['nb']==ns,f"{H['nb']} cage points",f'{ns}, same size');say('a multiple of four positions, all named',H['k']%4==0 and len(nm)==H['k'],str(H['k']),'a multiple of 4');say('woman and man worn','worn' in nm and 'worn-m' in nm,', '.join(v for v in nm if v.startswith('worn')) or 'none','worn, worn-m');sys.exit()
 if H.get('v')!=2:say('format',False,f"v {H.get('v')}",'2');sys.exit()
 K,n,nf,m=H['k'],H['n'],H['nf'],H['m'];L=(m+1)*(m+2)//2;IJ=[(i,j,m-i-j) for i in range(m+1) for j in range(m+1-i)];at={a:q for q,a in enumerate(IJ)}
 def rows(o,r,c,scale):a=np.frombuffer(D,'u1',r*c*2,o).astype(np.int64);z=a[:r*c]|a[r*c:]<<8;return np.cumsum(((z>>1)^-(z&1)).reshape(c,r),1).T*scale

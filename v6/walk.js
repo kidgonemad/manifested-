@@ -7,9 +7,9 @@
    Lengths are metres in the piece's own space: y 0 is its lowest hem. up = how high that hem is above the slab when worn.
    The bracelet has nobody inside: Fall, at the end, lets it drop. */
 /* how the two walk. step: length, pace: steps a second. roll, yaw: how far the hips tip and turn, chest: the shoulders against them,
-   sway: how far they shift over the standing foot, side: how much further the hips go than the chest. arm: swing, bend: elbows. out: toes point outwards */
-const GAIT={w:{step:.45,pace:1.85,roll:.062,yaw:.070,chest:.045,sway:.016,side:.012,arm:.27,bend:.24,out:.05},
-            m:{step:.49,pace:1.74,roll:.026,yaw:.038,chest:.085,sway:.017,side:.003,arm:.33,bend:.17,out:.12}};
+   sway: how far they shift over the standing foot, side: how much further the hips go than the chest. arm: swing, bend: elbows, rest: a little more bent while standing. out: toes point outwards */
+const GAIT={w:{step:.45,pace:1.85,roll:.062,yaw:.070,chest:.045,sway:.016,side:.012,arm:.27,bend:.24,rest:.24,out:.05},
+            m:{step:.49,pace:1.74,roll:.026,yaw:.038,chest:.085,sway:.017,side:.003,arm:.33,bend:.17,rest:.10,out:.12}};
 /* half the distance between the feet, walking, standing and turning, [her, him]. Wide legs need more room */
 const APART={'':{go:[.056,.080],stand:[.080,.110],turn:[.120,.125]},'camo-shorts':{go:[.066,.088],stand:[.098,.125],turn:[.110,.130]},black:{go:[.100,.118],stand:[.130,.150],turn:[.130,.145]}};APART.grey=APART.black;
 const EASE=v=>{v=v<0?0:v>1?1:v;return v*v*(3-2*v)},BETW=(a,b,v)=>EASE((v-a)/(b-a)),MIX=(a,b,u)=>a+(b-a)*u;
@@ -109,12 +109,12 @@ class Walker{
     let up=this.up-(.010+this.dip*(1-Math.cos(2*Math.PI*g))/2)*Math.min(1,A*1.2)+.0008*Math.sin(t*1.6)*idle;up=Math.min(up,this.room(g,this.reach()));
     const C=Math.cos(at[2]),S=Math.sin(at[2]),foot=[];for(const k of[0,1]){const f=this.foot(k?-1:1,g),x=f[0]-at[0],z=f[1]-at[1],F=this.feet[k],a=f[2]+(k?-1:1)*this.psi,e=this.tip(0,0,f[3]);F[0]=f[0]+Math.sin(a)*e[0];F[1]=f[1]+Math.cos(a)*e[0];F[2]=Math.max(0,e[1])+f[4];F[3]=f[2];foot.push([x*C-z*S,x*S+z*C,f[2]-at[2],f[3],f[4]])}
     const out=g>n-1?.16*EASE(g-n+1)*EASE((this.end-g)/1.8):0;   // the arms lift a little in the turn
-    return{up,foot,hip:this.top?[G.side*c*A,h[3],h[2]-at[2]]:[0,h[3],0],arm:[-1,1].map(k=>{const f=k*d*A;return[.04+f*G.arm,G.bend*(.6+.4*A)+.24*Math.max(0,f),this.hang-out]})}}
+    return{up,foot,hip:this.top?[G.side*c*A,h[3],h[2]-at[2]]:[0,h[3],0],arm:[-1,1].map(k=>{const f=k*d*A;return[.04+f*G.arm,G.bend*(.6+.4*A)+G.rest*(1-A)+.24*Math.max(0,f),this.hang-out]})}}
   /* what moving does to the cloth: stopping swings it on, falling makes it light, landing heavy, turning throws it outwards */
   force(dt){const p=this.at,s=this.s,lim=(q,m)=>q<-m?-m:q>m?m:q,K=this.kick||(this.kick={x:p[0],z:p[1],a:p[2],y:s.lift,vx:0,vz:0,w:0,vy:null,ax:0,az:0,al:0}),vx=(p[0]-K.x)/dt,vz=(p[1]-K.z)/dt,w=Math.atan2(Math.sin(p[2]-K.a),Math.cos(p[2]-K.a))/dt,vy=(s.lift-K.y)/dt;
     K.ax+=((vx-K.vx)/dt-K.ax)*.25;K.az+=((vz-K.vz)/dt-K.az)*.25;K.al+=((w-K.w)/dt-K.al)*.2;const ay=K.vy===null?0:lim((vy-K.vy)/dt,24)*.75;K.x=p[0];K.z=p[1];K.a=p[2];K.y=s.lift;K.vx=vx;K.vz=vz;K.w=w;K.vy=vy;
     const C=Math.cos(p[2]),S=Math.sin(p[2]),ax=lim(-K.ax,2.6)*.85-vx*.22,az=lim(-K.az,2.6)*.85-vz*.22;s.swx=(this.sx||0)+ax*C-az*S;s.swz=(this.sz||0)+ax*S+az*C;s.hushT=.9;s.hush=0;
-    const o=Math.min(w*w,40)*.8*dt,l=lim(K.al,14)*.5*dt,y=-lim(ay,18)*dt,v=s.v,x=s.x;if(o>1e-4||Math.abs(l)>1e-4||Math.abs(y)>1e-4)for(let i=0;i<s.n*3;i+=3){const a=x[i],b=x[i+2];v[i]+=a*o-b*l;v[i+1]+=y;v[i+2]+=b*o+a*l}}
+    const o=Math.min(w*w,40)*.8*dt,l=lim(K.al,14)*.5*dt,y=-lim(ay,18)*dt,v=s.v,x=s.x;if(o>1e-4||Math.abs(l)>1e-4||Math.abs(y)>1e-4){const H=s.hw&&s.hood>0?s.hw:null;/* a hood that lies on the back stays there, it isn't thrown over the head */for(let i=0;i<s.n*3;i+=3){const a=x[i],b=x[i+2],f=H?1-.9*s.hood*(H[i/3]||0):1;v[i]+=(a*o-b*l)*f;v[i+1]+=y>0?y*f:y;v[i+2]+=(b*o+a*l)*f}}}
   step(dt,onStep){if(!this.phase)return;this.t+=dt;const s=this.s,G=9,top=this.up+RISE,hit=k=>onStep&&onStep(k);let t=this.t;
     if(this.phase==='ready'){const u=EASE(t/this.T),q=this.way(-1);if(this.lo0===null){this.lo0=s.lift;this.k0=this.k}for(let i=0;i<3;i++)this.at[i]=MIX(this.a0[i],q[i],u);this.k=MIX(this.k0,1,u);const y=MIX(this.lo0,top,u);this.hold(this.mix(this.rest(y),this.air(.35,top),EASE((t/this.T-.6)/.4)),y,true);if(t>=this.T&&!(s.tween>0)&&s.wear>=1&&!s.was||t>4){this.lo0=null;this.go('fall');this.kick=null}}
     else if(this.phase==='fall'){const y=top-G*t*t/2,v=G*t;if(y>this.up){this.hold(this.air(MIX(.35,.9,EASE(t/.12))*(1-EASE((t-.1)/.18)),y,MIX(.35,1,EASE(t/.26))),y);this.force(dt)}else{this.go('land');this.y=0;this.v=-Math.min(v,2.6);hit(1.7);t=0}}
@@ -137,17 +137,18 @@ const RISE=.36,LIFT=.72,PUSH=1;   // how far they fall; how far the heel tips up
 /* the bracelet: nobody wears it. It drops from its hook onto the slab, bounces a little and lies there, and goes back up in one move. Same words as Walker */
 class Fall{
   constructor(s){this.s=s;this.w='';this.rigid=true;this.at=[0,0,0];this.feet=[[0,0,9,0],[0,0,9,0]];this.phase='';this.up=0;this.t=this.k=this.sky=this.near=0}
-  start(room,from,still){const s=this.s;s.grab=null;this.still=still;this.fill=true;if(still){this.k=this.near=1;this.let();for(let i=0;i<360;i++)s.step(1/60);this.go('stand');this.lie=s.P.slice();return}if(this.phase&&this.phase!=='lift')return;this.k0=this.k;this.go('ready')}
+  start(room,from,still){const s=this.s;s.grab=null;this.still=still;this.fill=true;if(still){this.k=this.near=1;this.let();for(let i=0;i<360;i++)s.step(1/60);this.rest_();this.go('stand');return}if(this.phase&&this.phase!=='lift')return;this.k0=this.k;this.go('ready')}
   let(){const s=this.s;s.held=false;s.V[1]=Math.min(0,s.V[1]);s.W[0]+=.5;s.W[2]+=.32}   // never quite level, so one side lands first
-  leave(){const s=this.s;if(!this.phase)return;s.grab=null;if(this.still){s.held=true;s.place();this.reset();return}if(this.phase==='lift')return;this.k0=this.k;this.p0=s.P.slice();this.q0=s.Q.slice();s.held=true;this.go('lift')}
+  rest_(){const s=this.s;this.lie=s.P.slice();this.bed=[s.P.slice(),s.Q.slice()]}   // it has stopped rocking on its thorns: from now on it lies dead still, until somebody lifts it
+  leave(){const s=this.s;if(!this.phase)return;this.bed=null;this.calm=0;s.grab=null;if(this.still){s.held=true;s.place();this.reset();return}if(this.phase==='lift')return;this.k0=this.k;this.p0=s.P.slice();this.q0=s.Q.slice();s.held=true;this.go('lift')}
   go(p){this.phase=p;this.t=0}
-  reset(){this.phase='';this.k=this.near=0;this.lie=null;if(!this.s.held){this.s.held=true;this.s.place()}}
+  reset(){this.phase='';this.k=this.near=0;this.lie=this.bed=null;this.calm=0;if(!this.s.held){this.s.held=true;this.s.place()}}
   get busy(){return!!this.phase&&this.phase!=='stand'}
   get down(){return this.phase&&this.phase!=='lift'}
   step(dt,onStep){if(!this.phase)return;this.t+=dt;const s=this.s,t=this.t;
     if(this.phase==='ready'){this.k=MIX(this.k0,1,EASE(t/.5));if(t>=.5){this.let();this.go('fall')}}
-    else if(this.phase==='fall'){let lo=9;if(!this.hit){for(const p of s.pts)lo=Math.min(lo,s.P[1]+s.rot(p)[1]);if(lo<.004){this.hit=true;onStep&&onStep(1.2)}}this.near=EASE((t-.25)/.8);const v=Math.hypot(...s.V)+Math.hypot(...s.W)*.1;if(t>.8&&v<.02||t>3){this.hit=false;this.near=1;this.lie=s.P.slice();this.go('stand')}}
-    else if(this.phase==='stand'){this.near=1;if(!s.grab&&Math.hypot(...s.V)<.02)this.lie=s.P.slice()}
+    else if(this.phase==='fall'){let lo=9;if(!this.hit){for(const p of s.pts)lo=Math.min(lo,s.P[1]+s.rot(p)[1]);if(lo<.004){this.hit=true;onStep&&onStep(1.2)}}this.near=EASE((t-.25)/.8);const v=Math.hypot(...s.V)+Math.hypot(...s.W)*.1;this.calm=v<.012?(this.calm||0)+dt:0;if(t>.8&&this.calm>.35||t>4){this.hit=false;this.near=1;this.rest_();this.go('stand')}}
+    else if(this.phase==='stand'){this.near=1;if(s.grab){this.bed=null;this.calm=0}else if(this.bed){s.P=this.bed[0].slice();s.Q=this.bed[1].slice();s.V=[0,0,0];s.W=[0,0,0]}else{const v=Math.hypot(...s.V)+Math.hypot(...s.W)*.1;this.calm=v<.012?(this.calm||0)+dt:0;if(this.calm>.35)this.rest_()}}
     else{const u=EASE(t/.75),h=s.home(),q=this.q0,k=q[3]<0?-1:1,Q=[q[0]*(1-u),q[1]*(1-u),q[2]*(1-u),q[3]*(1-u)+k*u],l=Math.hypot(...Q);for(let i=0;i<3;i++){s.P[i]=MIX(this.p0[i],h[i],u);s.V[i]=s.W[i]=0}s.Q=Q.map(v=>v/l);this.k=this.k0*(1-u);if(t>=.75)this.reset()}}
   shots(half){const s=this.s,b=s.base+s.top+.03,r=half+.02;return[{p:.15,see:[[r,b,0],[r,0,r]]},{p:.30,see:[[r,s.top*1.15,-r],[r,0,r]]}]}
 }

@@ -1,5 +1,6 @@
 {
  "black.bin": "0928daae410d",
+ "body.js": "77e1e8f3398f",
  "c_ropewaffle.webp": "3c17bcaae2a5",
  "cloth.js": "972b4dae88ae",
  "concrete.webp": "046118074654",
@@ -58,7 +59,8 @@
  "t_twill.webp": "40a08a856448",
  "t_waffle.webp": "cc21393cd9e4",
  "t_welt.webp": "b1cb42612e65",
- "tools/v6/live.py": "36ffd9c1e6f0",
+ "tools/v6/live.py": "80c48e911283",
+ "tools/v6/sync.js": "7f6fbffc3dee",
  "y_braid.webp": "42d6d9f8855a",
  "y_cord.webp": "97e7b5ec8b87",
  "y_heather.webp": "053f5c387e8e",

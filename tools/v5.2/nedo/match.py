@@ -1,4 +1,5 @@
 # which folds belong to a moment: what a patch of cloth "feels" (stretch and bending) against every calculated position. Used by pack.py and check.py, and the page does the same.
+import os
 from cloth import *
 import scipy.sparse as sp
 e=np.r_[CF[:,[0,1]],CF[:,[1,2]],CF[:,[2,0]]];AD=sp.coo_matrix((np.ones(len(e)*2),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),(nb,nb)).tocsr();AD.data[:]=1;SM=sp.diags(1/(np.asarray(AD.sum(1)).ravel()+1))@(AD+sp.eye(nb));EE=np.unique(np.sort(e,1),axis=0)
@@ -24,8 +25,21 @@ def level(d,E,L,lim,n): # neighbours may not be shifted further apart than lim t
         if not c:break
     return d
 SE=np.unique(np.sort(np.r_[FW[:,[0,1]],FW[:,[1,2]],FW[:,[2,0]]],1),axis=0).astype(np.int64);SL=np.linalg.norm(X[SE[:,0]]-X[SE[:,1]],axis=1)
-def fold(z,n): # the shift in the cloth's own frame. Where three cage points are twisted against each other the turn can hardly be undone: a little damping keeps the shift small there
+CALM=[];LOW=[];WIDE=float(os.environ.get('WIDE','.05'))
+def wide(d): # the wide, even part of a shift, over about 10 cm along the cloth (front and back don't mix)
+    if not LOW:
+        from scipy.sparse.linalg import splu
+        w=1/np.maximum(SL,2e-3)**2;w*=2/np.bincount(SE.ravel(),np.r_[w,w].reshape(2,-1).T.ravel(),nw).mean();A=sp.coo_matrix((np.r_[w,w],(np.r_[SE[:,0],SE[:,1]],np.r_[SE[:,1],SE[:,0]])),(nw,nw)).tocsr();h2=np.mean(SL**2)
+        LOW.append(splu((sp.eye(nw)+WIDE**2/h2*(sp.diags(np.asarray(A.sum(1)).ravel())-A)).tocsc()))
+    return LOW[0].solve(LOW[0].solve(d))
+def fold(z,n,all=False): # the shift in the cloth's own frame. Where three cage points are twisted against each other the turn can hardly be undone: a little damping keeps the shift small there
     R=turnmat(PJ['out'][n]);g=(z['y']-z['x0']).astype(float);d=np.linalg.solve(np.einsum('vji,vjk->vik',R,R)+.01*np.eye(3),1.01*np.einsum('vji,vj->vi',R,g)[...,None])[...,0]
+    if not all and WIDE: # folds only: NeDO also lets the whole piece slide down the body by up to 3 cm, and the print would slide along with every pull. Under the hand nothing changes
+        s=wide(d);q=PJ['out'][n]
+        if q['grab']:p=C[q['grab'][0]];r=np.linalg.norm(X-p,axis=1);s*=(1-np.exp(-(r/.05)**2))[:,None]
+        d=d-s
+        if not CALM:CALM.append(np.load(D+'calm.npy')[:,None] if os.path.exists(D+'calm.npy') else None)
+        if CALM[0] is not None:d=d*CALM[0] # softer where the cloth is pinched, see calm.py
     l=np.linalg.norm(d,axis=1);d*=np.minimum(1,.05/np.maximum(l,1e-9))[:,None];return level(d,SE,SL,.9,60)
 def dist(n,R,F,B,s,sb,r):
     d=np.stack([((F[n]-F[k])**2)@G6/(s*s)+((B[n]-B[k])**2)@G6/(sb*sb) for k in R],1)

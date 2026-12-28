@@ -1,9 +1,9 @@
 # How often does a sheet of cloth pass through itself?  Counts the edges that go through a triangle they don't belong to.
 # pierce.py <file> …   a file: u32 points, u32 triangles, then float32 x y z per point and u32 a b c per triangle. Points that lie on each other must already be one point.
-# prints: file, edges, pierced edges
-import sys,numpy as np,numba as nb
+# prints: file, edges, pierced edges, and with WHERE=1 the places with the most of them (cm: x, height, z)
+import os,sys,numpy as np,numba as nb
 @nb.njit(cache=True)
-def hits(P,F,E,c):
+def find(P,F,E,c):
     lo=np.empty(3)
     for k in range(3):lo[k]=P[:,k].min()-c
     M=1<<20;cnt=np.zeros(M+1,np.int64);m=len(F);pos=np.zeros(M+1,np.int64);I=np.empty(1,np.int64)
@@ -23,7 +23,7 @@ def hits(P,F,E,c):
                         h=((x*73856093)^(y*19349663)^(z*83492791))&(M-1)
                         if r==0:cnt[h]+=1
                         else:I[pos[h]]=t;pos[h]+=1
-    seen=np.full(m,-1);bad=0
+    seen=np.full(m,-1);bad=0;at=np.zeros(len(E),np.bool_)
     for e in range(len(E)):
         a,b=E[e];hit=False;x0=[0,0,0];x1=[0,0,0]
         for k in range(3):x0[k]=int((min(P[a,k],P[b,k])-lo[k])/c);x1[k]=int((max(P[a,k],P[b,k])-lo[k])/c)
@@ -46,10 +46,12 @@ def hits(P,F,E,c):
                         if V<0 or U+V>1:continue
                         T=(vx*qx+vy*qy+vz*qz)/D
                         if T>1e-6 and T<1-1e-6:hit=True
-        bad+=hit
-    return bad
+        bad+=hit;at[e]=hit
+    return bad,at
+def hits(P,F,E,c):return find(P,F,E,c)[0]
 def edges(F):return np.unique(np.sort(np.r_[F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]],1),axis=0)
 if __name__=='__main__':
     for f in sys.argv[1:]:
         b=open(f,'rb').read();n,m=(int(v) for v in np.frombuffer(b,'<u4',2));P=np.frombuffer(b,'<f4',n*3,8).reshape(-1,3).astype(float);F=np.frombuffer(b,'<u4',m*3,8+n*12).reshape(-1,3).astype(np.int64);F=F[(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2])];E=edges(F)
-        print(f,len(E),int(hits(P,F,E,.008)),flush=True)
+        n,at=find(P,F,E,.008);print(f,len(E),int(n),flush=True)
+        if os.environ.get('WHERE') and n:q,c=np.unique(np.round(P[E[at,0]]/.05).astype(int)*5,axis=0,return_counts=True);o=np.argsort(-c)[:7];print('   ',', '.join('%s: %d'%(tuple(int(v) for v in q[i]),c[i]) for i in o))

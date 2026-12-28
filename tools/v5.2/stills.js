@@ -10,8 +10,9 @@ srv.listen(0,async()=>{const b=await pw.chromium.launch({args:['--use-gl=angle',
  for(const id of ids){const p=await open(id);await p.waitForFunction(v2=>{try{const s=(0,eval)('E').sim;return s&&(!v2||s.folds||s.noFolds)}catch(e){return false}},PAGE!=='/',{timeout:90000,polling:250});const no=await p.evaluate(()=>(0,eval)('E').sim.noFolds);if(no)console.warn(id,'without folds:',no);
   const cards=await p.evaluate(id=>(0,eval)('PIECES').find(p=>p.id===id).ch.map((c,i)=>({...c,i})).filter(c=>!c.i||c.t&&!c.play&&!c.drop),id);
   for(const c of cards){const[w,h]=c.i?[372,560]:[380,547],u=await p.evaluate(async([c,w,h])=>{const E=(0,eval)('E'),m=E.sim,mid=k=>c.i?(c.a[k]+c.e[k])/2:[.5,-.14,.05,1.02][k],end=v=>v===undefined?undefined:Array.isArray(v)?v[1]:v;E.hold=true;Object.assign(E.st.el.style,{position:'fixed',inset:'auto',left:0,top:0,width:w+'px',height:h+'px',minHeight:0,maxHeight:'none',zIndex:99});
-     // the page holds the piece, as it does while somebody scrolls
-     const q={P:[0,1,2,3].map(mid),zip:end(c.zip)||0,flap:Math.min(1,end(c.flap)||0),hood:end(c.hood)||0,vel:end(c.vel)||0,roll:end(c.roll),strap:c.strap===0?0:1,tug:c.tug?{q:c.tug,f:1}:null,ox:0,oy:0,rule:true};E.st.pose=()=>q;E.size();
-     for(let i=0;i<330;i++){E.tick(1/60);if(i%30===29)await new Promise(r=>setTimeout(r,0))}E.dirty=2;E.tick(1/60);const s=document.createElement('canvas');s.width=w*2;s.height=h*2;s.getContext('2d').drawImage(E.cv,0,0,s.width,s.height);return s.toDataURL('image/webp',.88)},[c,w,h]);
+     // the page holds the piece, as it does while somebody scrolls. The cards hang 7 % lower, like those of v5.1: above them stands their text
+     const q={P:[0,1,2,3].map(mid),zip:c.zip?Math.max(...[].concat(c.zip)):0,flap:Math.min(1,end(c.flap)||0),hood:end(c.hood)||0,vel:end(c.vel)||0,roll:end(c.roll),strap:c.strap===0?0:1,tug:c.tug?{q:c.tug,f:1}:null,ox:0,oy:c.i?-.07:0,rule:true};E.st.pose=()=>q;E.size();
+     // only the last steps are drawn: without a graphics card drawing takes nearly all the time
+     const draw=E.R.render;E.R.render=()=>{};for(let i=0;i<330;i++){if(i===318)E.R.render=draw;E.tick(1/60);if(i%30===29)await new Promise(r=>setTimeout(r,0))}E.dirty=2;E.tick(1/60);const s=document.createElement('canvas');s.width=w*2;s.height=h*2;s.getContext('2d').drawImage(E.cv,0,0,s.width,s.height);return s.toDataURL('image/webp',.88)},[c,w,h]);
    fs.writeFileSync(`${OUT}/${id}-${c.i}.webp`,Buffer.from(u.split(',')[1],'base64'));console.log(id+'-'+c.i)}await p.context().close()}
  await b.close();srv.close();if(bad)process.exit(1)});

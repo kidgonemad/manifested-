@@ -45,7 +45,7 @@ if __name__=='__main__':
     Z={n:np.load(f'{run}/{n}.npz') for n in R};DK=np.stack([fold(Z[n],n) for n in R]);F={n:feat(n) for n in R};B={n:sm(bend(n)) for n in R};N0=normals(X);way=lambda d:normals(X+d);er=lambda a,b:np.degrees(np.arccos(np.clip((a*b).sum(1),-1,1)));hit=lambda P:int(pierced(P.astype(float),FL,ED,.008).sum())
     print(os.path.basename(os.environ['PIECE']),len(R),'positions',nw,'points');bad=[];S=[]
     for i,n in enumerate(R):
-        l=np.linalg.norm(DK[i],axis=1)*1e3;sp=spikes(DK[i]);off=np.percentile(np.linalg.norm(np.einsum('vij,vj->vi',turnmat(PJ['out'][n]),DK[i])-(Z[n]['y']-Z[n]['x0']),axis=1),99)*1e3;ref=[k for k in('worn','worn-m','empty') if k in F];ph=photo(n,F,B,H) if ref else np.zeros(nb);x=np.array(PJ['out'][n]['x']).reshape(-1,3)[:nb];g=PJ['out'][n]['grab'];hand=''
+        l=np.linalg.norm(DK[i],axis=1)*1e3;sp=spikes(DK[i]);off=np.percentile(np.linalg.norm(np.einsum('vij,vj->vi',turnmat(PJ['out'][n]),fold(Z[n],n,True))-(Z[n]['y']-Z[n]['x0']),axis=1),99)*1e3;ref=[k for k in('worn','worn-m','empty') if k in F];ph=photo(n,F,B,H) if ref else np.zeros(nb);x=np.array(PJ['out'][n]['x']).reshape(-1,3)[:nb];g=PJ['out'][n]['grab'];hand=''
         if g:q=np.linalg.norm(x-x[g[0]],axis=1);hand=' at the hand %3.0f%%, 30 cm away %3.0f%%'%(ph[q<.06].mean()*100,ph[q>.3].mean()*100)
         t='%-8s shift mm p50/p99/max %4.1f %5.1f %5.1f | off NeDO p99 %.2f | spikes %.3f%% | photo share %3.0f%%%s'%(n,*np.percentile(l,[50,99,100]),off,sp*100,ph.mean()*100,hand)
         rest=[k for k in R if k!=n and mode(k)==mode(n)]
@@ -54,7 +54,8 @@ if __name__=='__main__':
             t+=' | faces off: no folds %.1f, picked %.1f, best single %.1f, strength %.0f%%'%(er(N0,T)[a].mean(),er(way(d),T)[a].mean(),best,100*er(way(d),N0)[a].mean()/er(T,N0)[a].mean());S.append((er(N0,T)[a].mean(),er(way(d),T)[a].mean(),best))
             if 'quick' not in opt:
                 if mode(n)==2:q=(d*N0).sum(1);d=d-N0*np.where(q<0,q*.85,0)[:,None]
-                Pg=Z[n]['x0']+np.einsum('vij,vj->vi',turnmat(PJ['out'][n]),d*H['gain']);h=[hit(Z[n]['x0']),hit(Z[n]['y']),hit(Pg)];t+=' | pierced: v5.1 %d, NeDO %d, page %d'%tuple(h);bad.append((n,*h))
+                un=1-sum(bw[:,k]*ph[bi[:,k]] for k in range(3))*(1-H['rest']) # where the photo's creases stay, the page draws less of the folds
+                Pg=Z[n]['x0']+np.einsum('vij,vj->vi',turnmat(PJ['out'][n]),d*un[:,None]*H['gain']);h=[hit(Z[n]['x0']),hit(Z[n]['y']),hit(Pg)];t+=' | pierced: v5.1 %d, NeDO %d, page %d'%tuple(h);bad.append((n,*h))
         elif 'quick' not in opt:h=[hit(Z[n]['x0']),hit(Z[n]['y'])];t+=' | pierced: v5.1 %d, NeDO %d'%tuple(h);bad.append((n,*h,h[1]))
         print(t,flush=True)
     if S:print('mean, degrees off: no folds %.1f, picked %.1f, best single %.1f'%tuple(np.mean(S,0)))
