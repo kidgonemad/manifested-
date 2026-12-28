@@ -12,7 +12,7 @@ from scipy.ndimage import gaussian_filter,distance_transform_edt as DT,binary_di
 from scipy.spatial import cKDTree
 # grain: groups of parts cut from the same cloth. band: how far a seam's own light reaches (mm, full / gone). keep: gathers and ribs that are sewn in, they are not creases. even: how much of the broad light of an area stays
 SET={'leather-leggings':dict(groups=[['skin']],band=(4,13),cut=5,quiet=22,wide=85,even=.42,calm=2,pw=2.9,keep='waist',cloud=1),
- 'camo-shorts':dict(groups=[['cloth','cloth_b'],['cloth_p','cloth_f']],band=(4,12),cut=5,quiet=30,wide=45,even=.6,calm=.5,pw=1,keep='elastic'),
+ 'camo-shorts':dict(groups=[['cloth','cloth_b'],['cloth_p','cloth_f']],band=(4,12),cut=5,quiet=30,wide=45,even=.6,calm=.5,pw=1,keep='elastic',comp=0),
  'waffle-long-sleeve':dict(groups=[['waffle','waffleP','waffleM'],['rib','ribP','ribM']],band=(4,13),cut=7,quiet=30,wide=60,even=.6,calm=.5,pw=1,keep=None),
  'strapped-hoodie':dict(groups=[['fleece','hood','vest'],['rib'],['loop'],['waffle']],band=(4,13),cut=7,quiet=30,wide=60,even=.6,calm=.5,pw=1,keep=None),
  'strapped-hoodie-short':dict(groups=[['fleece','hood','vest'],['rib'],['loop'],['waffle']],band=(4,13),cut=7,quiet=30,wide=60,even=.6,calm=.5,pw=1,keep=None)}
@@ -137,12 +137,18 @@ def lines(M,D,sheet,edge_mm=2.2): # pixels on sewn threads, panel borders and ed
 def segments(isl,ln,part): # what lies between the lines: a strap, a stripe, a panel. Pixels on a line belong to the nearest one
     h,w=isl.shape;m=isl>=0;l,n=label(m&~binary_dilation(ln,np.ones((3,3))));c=np.bincount(l.ravel(),minlength=n+1);k=np.zeros(n+1,int);big=np.nonzero(c>900)[0];big=big[big>0];k[big]=np.arange(1,len(big)+1);s=k[l]
     i=DT(s==0,return_distances=False,return_indices=True);near=s[i[0],i[1]];same=(isl[i[0],i[1]]==isl)&m;return np.where(same,near,0),len(big)
+def room(O,m): # the space between the panels: the panels' own values run on softly, wide steps first, fine ones near the border. No streaks and no hard edge, so small versions of the sheet pick up nothing strange
+    h,w=m.shape;m=m.astype(np.float32);F=None
+    for s in(128,64,32,16,8,4,2,1.2):
+        k=max(1,int(s//6));H,W=-(-h//k)*k,-(-w//k)*k;p=lambda x:np.pad(x,((0,H-h),(0,W-w))).reshape(H//k,k,W//k,k).mean((1,3));n=gaussian_filter(p(m),s/k,mode='constant');y=(np.arange(h)+.5)/k-.5;x=(np.arange(w)+.5)/k-.5;up=lambda q:map_coordinates(q,np.meshgrid(y,x,indexing='ij'),order=1,mode='nearest').astype(np.float32)
+        V=np.dstack([up(gaussian_filter(p(O[...,c]*m),s/k,mode='constant')/np.maximum(n,1e-6)) for c in range(O.shape[2])]);a=up(np.clip(n*4,0,1))[...,None];F=V if F is None else F*(1-a)+V*a
+    return np.where(m[...,None]>0,O,F)
 def join(B,D,F,reach=60): # two panels cut apart in the sheet but sewn edge to edge meet at the same brightness and tint: half of the step on each side, running out over `reach` mm
     isl=D['isl'];m=isl>=0;e=np.zeros_like(m)
     for a,b in((np.s_[1:],np.s_[:-1]),(np.s_[:,1:],np.s_[:,:-1])):x=isl[a]!=isl[b];e[a]|=x;e[b]|=x
     P,I,V,bx=[],[],[],[]
     for i,b in enumerate(B):y,x=np.nonzero(e[b['c']]&b['ms']);P.append(D['P'][b['c']][y,x]);V.append(F[i][y,x]);I.append(np.full(len(y),i));bx.append(D['N'][b['c']][y,x])
-    P,I,V,N=map(np.concatenate,(P,I,V,bx));d,j=cKDTree(P).query(P,k=24,distance_upper_bound=.0022);ok=np.isfinite(d);j=np.where(ok,j,0);ok&=(I[j]!=I[:,None])&((N[j]*N[:,None]).sum(2)>.6);has=ok.any(1);k=np.argmax(ok,1);diff=(V[j[np.arange(len(P)),k]]-V)*.5;big=0
+    P,I,V,N=map(np.concatenate,(P,I,V,bx));d,j=cKDTree(P).query(P,k=24,distance_upper_bound=.0022);ok=np.isfinite(d);j=np.where(ok,j,0);ok&=(I[j]!=I[:,None])&((N[j]*N[:,None]).sum(2)>.6);has=ok.any(1);k=np.argmax(ok,1);diff=(V[j[np.arange(len(P)),k]]-V)*.5;has&=np.abs(diff[:,0])<.5;diff[:,0]=np.clip(diff[:,0],-.35,.35);big=0   # a bigger step is a shadow on one side (a pocket, a layer on top), that one is right
     for i,b in enumerate(B):
         q=(I==i)&has
         if q.sum()<20:continue
@@ -241,6 +247,17 @@ def main(piece,out,quality=None):
         comp=Cs/C;L=light(x[...,0])*(lum(x[...,3]) if hood else 1);v=w*np.maximum(C,.02);near=lp((L**pw*v).astype(np.float32),w,S['wide']/u)/np.maximum(lp((v*comp**pw).astype(np.float32),w,S['wide']/u),1e-5);k=part[b['pi']];far=k[0]/k[1];Kb=near**S['even']*far**(1-S['even']);fld=[np.log2(np.maximum(Kb,1e-9))/pw+np.log2(Cs)]
         if hood:q1=w*(.03+q*(1-band));t=lp(x[...,3:],q1,S['wide']/u);t0=(x[...,3:]*q1[...,None]).sum((0,1))/q1.sum();fld+=[t[...,k]*.7+t0[k]*.3 for k in range(3)]
         b['Z']=Z.astype(np.float32);b['f']=np.dstack(fld).astype(np.float32)
+    # grain as strong as in the photo: quiet cloth is a little calmer than the average, so the three finest sizes (1, 2, 4 dots) are lifted to it
+    for g in range(len(S['groups'])):
+        T=[b for b in B if b['g']==g]
+        if not T:continue
+        fine_=lambda x,w:[x-lp(x,w,1),lp(x,w,1)-lp(x,w,2),lp(x,w,2)-lp(x,w,4)];E=np.zeros((2,3,K))
+        for b in T:
+            i=(b['band']<.3)&b['ms'];b['fb']=fine_(b['Z'],b['w'])
+            for n_,q in enumerate((fine_(b['x'],b['w']),b['fb'])):E[n_]+=[(v[i].astype(np.float64)**2).sum(0) for v in q]
+        G=np.clip(.95*np.sqrt(E[0]/np.maximum(E[1],1e-9)),1,1.5);print('  grain of','+'.join(S['groups'][g]),'lifted by',G[:,0].round(2),'(light, 1 2 4 dots)')
+        for b in T:
+            for v,a in zip(b.pop('fb'),G):b['Z']+=v*(a-1)*(1-b['band'])[...,None]
     F=join(B,D,[b['f'] for b in B])
     for b,f in zip(B,F):
         c=b['c'];o=np.zeros_like(b['x']);o[...,1:3]=128;lt=2**f[...,0]/np.maximum(D['C'][c],.004)
@@ -248,8 +265,7 @@ def main(piece,out,quality=None):
         o[...,0]=unlight(lt);O[c]=np.where(b['ms'][...,None],o+b['Z'],O[c])
     if S['keep']:k=KEEP[S['keep']](D,M,ln,th,seg)[...,None];O=O*(1-k)+X*k
     O[...,0]+=ink;X=A if not hood else X
-    # room around the panels: the nearest pixel of the panel, softened, so small versions of the sheet never pick up a neighbour
-    done=seg>0;i=DT(~done,return_distances=False,return_indices=True);pad=O[i[0],i[1]];far=DT(~done);O=np.where(done[...,None],O,pad);neutral=np.array([156,128,128]+[150,128,128][:K-3],np.float32);t=step(14,26,far)[...,None];O=np.where(done[...,None],O,pad*(1-t)+neutral*t)
+    done=seg>0;O=room(O,done)
     small=m&~done;O[small]=X[small];O=np.clip(O,0,255);print('  after  mean',O[...,:3].reshape(-1,3).mean(0,np.float64).round(1),'sd',O[...,:3].reshape(-1,3).std(0,np.float64).round(1))
     os.makedirs(out,exist_ok=True)
     def save(Q,f,like):

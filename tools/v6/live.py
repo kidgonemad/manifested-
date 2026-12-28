@@ -39,7 +39,7 @@ want=L[find('const EX=')]+'''
 const idle=()=>new Promise(r=>{const f=()=>resting()?r():setTimeout(f,60);f()});   // unpack a piece while the page is resting, so dragging never catches
 // somebody gets in and the cloth comes to rest before anybody sees it, a few steps at a time
 const settle=async(s,n)=>{if(s.p.rigid)return;s.calm=true;for(let i=0;i<n;i++){s.step(1/60);if(i%6===5)await idle()}s.calm=still};
-const want=w=>{if(sets[w])return Promise.resolve(sets[w]);if(pending[w]||(lost[w]||0)>2)return pending[w];return pending[w]=get(w).then(async b=>{await Folds.load(w);await idle();const G=build(w,b,await Cloth.make());G.visible=false;scene.add(G);belt(G);const s=sims[w];s.loose=0;s.todo=0;await settle(s,160);if(Folds.has(w))await Folds.dress(w,G,s);prog[w]=1;sets[w]=G;touchSet(w);on.ready(w);return G}).catch(e=>{console.warn(e);pending[w]=null;lost[w]=(lost[w]||0)+1;prog[w]=0})};
+const want=w=>{if(sets[w])return Promise.resolve(sets[w]);if(pending[w]||(lost[w]||0)>2)return pending[w];return pending[w]=get(w).then(async b=>{await Folds.load(w);await idle();const G=build(w,b,await Cloth.make());G.visible=false;scene.add(G);belt(G);const s=sims[w];s.loose=0;s.todo=0;await settle(s,160);if(s.me){s.dress('m',true);await settle(s,150);s.dress('w',true);await settle(s,30)}/* both know how it lies on them before anybody looks */if(Folds.has(w))await Folds.dress(w,G,s);prog[w]=1;sets[w]=G;touchSet(w);on.ready(w);return G}).catch(e=>{console.warn(e);pending[w]=null;lost[w]=(lost[w]||0)+1;prog[w]=0})};
 // three pieces stay unpacked; the ones before that give their memory back and load again when needed
 const drop3=w=>{const G=sets[w],s=sims[w];scene.remove(G);shScene.remove(s.cage);for(const m of G.children){m.geometry.dispose();for(const u of['bp','bq','br','bt','photo','inner','atl','clr','fd','fn','fw','atp'])if(m.material.uniforms[u]&&m.material.uniforms[u].value)m.material.uniforms[u].value.dispose();m.material.dispose()}delete sets[w];delete sims[w];pending[w]=null;prog[w]=0};
 const touchSet=w=>{const i=used.indexOf(w);if(i>=0)used.splice(i,1);used.push(w);for(const v of used.slice(0,-3))if(v!==(st&&st.w)&&sets[v]){used.splice(used.indexOf(v),1);drop3(v)}};'''
@@ -57,8 +57,10 @@ function shot(w,to,o){if(!sets[w])return false;const s=sims[w],b=box(w),tn=Math.
 /* keep a piece breathing while it is on show, without anyone holding it */
 let acc2=0;const breathe=(w,dt)=>{const s=sims[w];if(!s)return;acc2=Math.min(acc2+dt,.034);if(s.todo>0){const k=Math.min(s.todo,3);s.calm=true;for(let i=0;i<k;i++)s.step(1/60);s.calm=still;s.todo-=k;s.push()}let n=0;while(acc2>=1/60&&n<2){s.step(1/60);acc2-=1/60;n++}if(n)s.push()};'''
 WEAR='''  wear(v){if(!sim||v===S.worn||v===0&&sim.p.rigid)return;const was=S.worn,s=sim;S.worn=v;s.grab=null;hand=null;
-if(v===2){spinV=0;user.y=Math.round(user.y/Math.PI/2)*Math.PI*2;user.p=0;user.z=1;const w=s.walker||(s.walker=new Walker(s,st.w)),b=box(st.w);w.start(Math.tan(cam.fov*Math.PI/360)*cam.aspect*(reach_()/zoomed(s,w)+1.1)*(1-2*Math.abs(C.ox))-(b[1]-b[0])/2-.07,C.y,still)}
+if(v===2){front();const w=s.walker&&(s.p.rigid||s.walker.phase||s.walker.who===S.who)?s.walker:s.walker=s.p.rigid?new Fall(s):new Walker(s,st.w,S.who);w.start(...from_())}
     else{const w=s.walker&&s.walker.phase?s.walker:null;if(w)w.leave(v===1);else if(v===1&&!s.body){s.body=true;s.hang()}else s.body=v===1}state()},
+  // a woman or a man. On the concrete the one jumps up and the other comes down, filled out the shape changes, empty there is nobody
+  who(v){if(v===S.who)return;S.who=v;const s=sim,w=walker(s);if(s&&s.me){if(w&&S.worn===2){front();w.swap(v,from_())}else if(w)w.next=v;else if(still||S.worn!==1)clean(s,v);else s.dress(v)}state()},
 '''
 # who is inside: body.js knows the shapes
 assert dec.count("const sim=new Cloth(H,buf,B,wm)")==1;dec=dec.replace("const sim=new Cloth(H,buf,B,wm)","H.phys.form=Body.form(w,'w')||H.phys.form;const sim=new Cloth(H,buf,B,wm)")
@@ -72,11 +74,14 @@ a=hand.index('  drop(){');b=hand.index('  zip(){');hand=Str(hand[:a]+WEAR+hand[b
 hand=hand.replace("if(!o){if(e.pointerType==='mouse')cv.style.cursor=st&&st.link?'pointer':over(e)>=0?'grab':'ew-resize';return}","if(!o)return;").replace(";if(tap&&st&&st.link)st.link()","")
 hand=hand.replace("cv.addEventListener('pointerdown',e=>{moved=0;","cv.addEventListener('pointerdown',e=>{if(!st||e.button>0)return;moved=0;").replace("cv.addEventListener('pointermove',e=>{\n","cv.addEventListener('pointermove',e=>{if(!st)return;\n").replace("const up=e=>{","const up=e=>{if(!st)return;").replace("if(!e.ctrlKey&&!e.metaKey||!free())return;","if(!free())return;").replace("Math.exp(-e.deltaY*.01)","Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015))").replace("cv.addEventListener('keydown',e=>{const k=","cv.addEventListener('keydown',e=>{if(!st)return;const k=")
 k=find('function posed(s,q)');m=find('function frame(t)')
-look=Str('\n'.join(L[k:m])).replace("C.ox=q.ox||0;C.oy=q.oy||0;","C.ox=q.ox||0;C.oy=q.oy||0;{const w=walker(s),a=w?w.k:0;if(w)C.h+=s.lift-s.base;if(a){C.h=mix(C.h,(w.up+s.top-.05)/2+w.sky,a);C.z=mix(C.z,zoomed(s,w)*eye.z,a);C.p=mix(C.p,.15+eye.p,a)}}").replace("const f=ease(follow.on);C.x=follow.x*f;C.k=follow.k*f;C.h=mix(C.h,follow.h,f);C.p=mix(C.p,Math.max(C.p,.26),f)}","}")
+look=Str('\n'.join(L[k:m])).replace("C.ox=q.ox||0;C.oy=q.oy||0;","C.ox=q.ox||0;C.oy=q.oy||0;{const w=walker(s),a=w?w.k:0;if(w&&!w.rigid)C.h+=s.lift-s.base;if(a){const b=box(st.w),[A,B]=w.shots(Math.max(-b[0],b[1]),clamp(w.up+s.top-s.top/.42,-.03,vh<=520?.36:.15)).map(seen_),n=w.near;C.h=mix(C.h,mix(A.h,B.h,n)+w.sky,a);C.z=mix(C.z,mix(A.z,B.z,n)*eye.z,a);C.p=mix(C.p,mix(A.p,B.p,n)+eye.p,a)}}").replace("const f=ease(follow.on);C.x=follow.x*f;C.k=follow.k*f;C.h=mix(C.h,follow.h,f);C.p=mix(C.p,Math.max(C.p,.26),f)}","}")
 look=Str(re.sub(r'\nfunction watch\(s,dt\)\{.*','',look)).replace("const z=(by(st.id).z||1);","const z=st.z||1;").replace("LOOK[st.id].wk||1","st.wk||1").replace("*eye.z;C.ox","*eye.z*(st.room||1);C.ox")
-tail='''/* on the slab the picture runs from the ground to the top of the piece */
-const reach_=()=>{const tn=Math.tan(cam.fov*Math.PI/360);return Math.max(1.36/2/tn*1.08,1.02/2/tn/cam.aspect)},zoomed=(s,w)=>Math.min(1.36/(w.up+s.top+.17),1.02/((box(st.w)[1]-box(st.w)[0])*1.2))*(st.room||1);
-const leash=s=>{const g=s.grab;if(!g||!g.r)return;if(s.p.rigid){const h=s.home(),d=g.r.map((v,c)=>v-h[c]),l=Math.hypot(...d),k=Math.min(1,.40/(l||1));for(let c=0;c<3;c++)g.t[c]=h[c]+d[c]*k;return}
+tail='''/* on the slab: how high and how close the camera has to be so that everything in q.see [side, height, towards you] is in the free part of the picture */
+const seen_=q=>{const tn=Math.tan(cam.fov*Math.PI/360),hp=2*tn*Math.max(1.36/2/tn*1.08,1.02/2/tn/cam.aspect),H=(st.fh||.8)*hp*.97,W=(st.fw||1)*hp*cam.aspect*.95,c=Math.cos(q.p),n=Math.sin(q.p);let h=.6,z=1;
+  for(let i=0;i<8;i++){const D=hp/2/tn/z;let a=9,b=-9,u=0;for(const[x,y,t]of q.see){const k=D/(D-(y-h)*n-t*c),v=((y-h)*c-t*n)*k;a=Math.min(a,v);b=Math.max(b,v);u=Math.max(u,x*k)}h+=(a+b)/2;z=Math.min(H/(b-a),W/2/u)}return{h,z,p:q.p}};
+// whoever comes down starts a little to the side, seen from where you are, and walks to the middle
+const front=()=>{spinV=0;user.y=Math.round(user.y/Math.PI/2)*Math.PI*2;user.p=0;user.z=1},from_=()=>[cam.aspect>1?.24:.07,C.y-eye.y+user.y,still];
+const leash=s=>{const g=s.grab;if(!g||!g.r)return;if(s.p.rigid){const h=walker(s)&&walker(s).lie||s.home(),d=g.r.map((v,c)=>v-h[c]),l=Math.hypot(...d),k=Math.min(1,.40/(l||1));for(let c=0;c<3;c++)g.t[c]=h[c]+d[c]*k;return}
   const a=g.i[0]*3,m=(s.p.tug||.11)*.92,d=[0,1,2].map(c=>g.r[c]+g.d[c]-s.x[a+c]),l=Math.hypot(...d),k=Math.min(1,m/(l||1));for(let c=0;c<3;c++)g.t[c]=s.x[a+c]-g.d[c]+d[c]*k};
 /* the piece in your hands: hold(w) takes it, tick() moves and draws it, let_() puts it back */
 let ms=6,acc=0,oldY;

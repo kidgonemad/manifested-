@@ -7,7 +7,7 @@
 import sys,os,re;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from model import *
 import scipy.sparse as sp;from scipy.sparse.linalg import splu,spsolve;from scipy.spatial import cKDTree
-LC=.17
+LC=dict(black=.17,grey=.185)   # the ash pair is a little more rumpled
 LO=float(os.environ.get('LO','.5'))
 def cot(X,F): # how strongly neighbours hold each other, and the cloth area per point
     n=len(X);W=sp.csr_matrix((n,n));A=np.zeros(n)
@@ -44,13 +44,13 @@ def place(Z,bi,bw): # a corner of the model -> its three sheet points and their 
             S3[q,k]=lat[T[q],A[c[:,0],c[:,1],c[:,2]]];w3[q,k]=wt
     return S3,w3,ok
 def main(wash,folder,out=None):
-    Z=np.load(folder+'/sheet.npz');X=Z['X'].astype(float);F=Z['FW'].astype(np.int64);n=len(X);M=Model(wash);L,A=cot(X,F);Mi=sp.diags(1/A);kc=2*np.pi/LC
+    Z=np.load(folder+'/sheet.npz');X=Z['X'].astype(float);F=Z['FW'].astype(np.int64);n=len(X);M=Model(wash);L,A=cot(X,F);Mi=sp.diags(1/A);LC_=LC[wash];kc=2*np.pi/LC_
     # 1 closed lines first
     pin=np.zeros(n);P=X.copy()
     for l in loops(F):
         p=X[l];s=np.r_[0,np.linalg.norm(np.diff(np.r_[p,p[:1]],axis=0),axis=1).cumsum()];print('  open line',len(l),'points, %.0f mm, height %.3f'%(s[-1]*1000,p[:,1].mean()))
         if s[-1]<.3:continue
-        N=512;u=np.linspace(0,s[-1],N,endpoint=False);q=np.stack([np.interp(u,s,np.r_[p[:,c],p[0,c]]) for c in range(3)],1);f=np.fft.fft(q,axis=0);k=np.abs(np.fft.fftfreq(N,s[-1]/N));f*=(1/(1+(k*LC*1.1)**6))[:,None];q=np.fft.ifft(f,axis=0).real;P[l]=np.stack([np.interp(s[:-1],np.r_[u,s[-1]],np.r_[q[:,c],q[0,c]]) for c in range(3)],1);pin[l]=1
+        N=512;u=np.linspace(0,s[-1],N,endpoint=False);q=np.stack([np.interp(u,s,np.r_[p[:,c],p[0,c]]) for c in range(3)],1);f=np.fft.fft(q,axis=0);k=np.abs(np.fft.fftfreq(N,s[-1]/N));f*=(1/(1+(k*LC_*1.1)**6))[:,None];q=np.fft.ifft(f,axis=0).real;P[l]=np.stack([np.interp(s[:-1],np.r_[u,s[-1]],np.r_[q[:,c],q[0,c]]) for c in range(3)],1);pin[l]=1
     # 2 the net: only waves longer than LC pass (sixth order, so the round of a leg is not pulled in)
     B=L@Mi@L@Mi@L/kc**6;G=(sp.diags(A*(1+pin*200))+B).tocsc();Y=splu(G).solve((A*(1+pin*200))[:,None]*np.where(pin[:,None]>0,P,X));big=Y-X;print('  sheet moves mm: median %.1f p95 %.1f most %.1f'%tuple(np.percentile(np.linalg.norm(big,axis=1),[50,95,100])*1000))
     # cloth that lay in a fold at the hem gets its length back: a side may not end up shorter than 70 % (nor longer than 115 %) of what it was. The hem is free to slide down for that

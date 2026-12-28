@@ -13,9 +13,10 @@ fs.writeFileSync(V+'engine.js','/* built from ../engine.js by tools/v5.2/build.j
  // calculated folds: the shaders learn about them while a piece is put together, the folds themselves follow later. (compare.html loads v5.1's folds.js, which works the old way)
  ['await Folds.load(w);','if(!Folds.sew)await Folds.load(w);'],['if(Folds.has(w))await Folds.dress(w,G,s);','if(Folds.sew)Folds.sew(w,G,s);else if(Folds.has(w))await Folds.dress(w,G,s);'],
  ['let k=0;\n   sim.poses.push(','let k=0;g.userData.poses=P;\n   sim.poses.push('],['m.frustumCulled=false;m.userData.g=p.group;','m.frustumCulled=false;m.userData.g=p.group;m.userData.name=p.name;'],
- // the wrong side of the vest's cloth counts as 4 mm further away: with the zip open the underside of the pockets came through at their lower corner
- ["m.userData.g=p.group||'main';","m.userData.g=p.group||'main';m.userData.name=p.name;if(p.name==='vest')m.material.uniforms.under.value=.004;"],
- ['push:{value:','under:{value:0},push:{value:'],['uniform float push,thin,lsc,ts;','uniform float push,under,thin,lsc,ts;'],['e.z-=push;','e.z-=push+under*clamp(-4.*dot(normalize(vN),normalize(vV)),0.,1.);'],
+ ["m.userData.g=p.group||'main';","m.userData.g=p.group||'main';m.userData.name=p.name;"],
+ // the wrong side of the vest's cloth counts as 8 mm further away: with the zip open the underside of the pockets came through at their lower corner. Not needed any more once ../engine.js does it itself
+ ...(read(ROOT+'/engine.js').includes('under:{value:0}')?[]:[["m.userData.g=p.group||'main';","m.userData.g=p.group||'main';if(p.name==='vest')m.material.uniforms.under.value=.008;"],
+  ['push:{value:','under:{value:0},push:{value:'],['uniform float push,thin,lsc,ts;','uniform float push,under,thin,lsc,ts;'],['e.z-=push;','e.z-=push+under*clamp(-4.*dot(normalize(vN),normalize(vV)),0.,1.);']]),
  ['ride(s);aimCam(s,c);shadow();','ride(s);aimCam(s,c);if(s.folds&&s.folds.draw)s.folds.draw(R);shadow();'],
  ['const keep=new Set(stages.filter(','if(Folds.tend&&stages.length)Folds.tend(st&&!st.link?w0:null,stages.filter(o=>!o.link).flatMap(o=>o.id===PANTS?["black","grey"]:[o.key()]),sims,sets,R);\n  const keep=new Set(stages.filter('],
  // who is inside: the same woman or man in every piece. body.js changes the shape from one to the other in half a second

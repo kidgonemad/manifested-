@@ -10,7 +10,7 @@ const Folds=(()=>{
 const T=THREE,A=w=>({f:`m/${w}-folds.bin`,s:`m/${w}-s.webp`}),SETS={'leather-tee':A('leather-tee'),'leather-leggings':A('leather-leggings'),'camo-shorts':A('camo-shorts'),'waffle-long-sleeve':A('waffle-long-sleeve'),
  'strapped-hoodie':{...A('strapped-hoodie'),c:'m/strapped-hoodie-sc.webp'},'strapped-hoodie-short':{...A('strapped-hoodie-short'),c:'m/strapped-hoodie-short-sc.webp'},black:{f:'m/black-folds.bin'},grey:{f:'m/grey-folds.bin'}};
 // how the coated leather shines where its photo creases are gone (LEATHER below), and how strongly light and shade of the calculated folds show in the other fabrics
-const SHINE={'leather-tee':{BX:'.5',SO:'.7',GB:'.10',GT:'2.6',GK:'2.8',GW:'.10',GR:'3.2',OC:'1.7',FZ:'.063'},'leather-leggings':{BX:'.5',SO:'.7',GB:'.10',GT:'2.6',GK:'2.8',GW:'.10',GR:'3.2',OC:'1.7',FZ:'.063'}};
+const SHINE={'leather-tee':{BX:'.5',SO:'.7',GB:'.10',GT:'2.6',GK:'2.8',GW:'.10',GR:'3.2',OC:'1.7',FZ:'.063',SB:'1.',TC:'1.'},'leather-leggings':{BX:'.5',SO:'1.3',GB:'.10',GT:'2.0',GK:'2.0',GW:'.10',GR:'3.2',OC:'2.1',FZ:'.042',SB:'1.6',TC:'vec3(.965,.988,1.03)'}};
 const note=(w,t)=>console.warn(`folds: ${w} ${t}`),HAVE=f=>(typeof OWN!=='undefined'&&OWN[f])||(typeof FV!=='undefined'&&FV[f]);
 const SW=256,clip=(v,a,b)=>v<a?a:v>b?b:v,hermite=(a,b,v)=>{v=clip((v-a)/(b-a),0,1);return v*v*(3-2*v)};
 
@@ -35,10 +35,10 @@ const HEAD=`attribute uvec3 fi;
 // coated leather, lit like the product photos: black, a big window upper left, a strip on the right. The shine comes from the way the folds face, nothing of it is painted on
 const LEATHER=`{float L=vc.g,gv=max(dot(nd,v),.02);vec3 m=normalize(mix(n,nd,.40)),r1=reflect(-v,m);vec3 K1=normalize(vec3(-.56,.50,.66)),K2=normalize(vec3(-.5,.42,-.76)),K3=normalize(vec3(-.16,.62,.77));
    float h1=max(dot(r1,K1),0.),h2=max(dot(r1,K2),0.),w1=pow(max(dot(r1,vec3(-.50,.52,.69))*.5+.5,0.),3.9),w2=pow(max(dot(r1,vec3(-.48,.50,-.72))*.5+.5,0.),3.9);
-   float s=.030+.085*smoothstep(-.4,1.,r1.y)+GW*w1+.16*w2+GT*(BX*sbox(r1,K3,vec3(0,1,0),vec2(.62,.34),SO)+(1.-BX)*pow(max(dot(r1,K3),0.),9.))+GK*(.62*sbox(r1,K1,vec3(0,1,0),vec2(.44,.62),SO)+.55*pow(h1,18.))+.30*sbox(r1,normalize(vec3(.86,.20,.47)),vec3(0,1,0),vec2(.22,.85),.9)+GK*(.46*sbox(r1,K2,vec3(0,1,0),vec2(.42,.62),.9)+GB*pow(h2,6.))+.20*sbox(r1,normalize(vec3(.6,.35,-.72)),vec3(0,1,0),vec2(.25,.85),.95);
+   float s=.030+.085*smoothstep(-.4,1.,r1.y)+GW*w1+.16*w2+GT*(BX*sbox(r1,K3,vec3(0,1,0),vec2(.62,.34),SO)+(1.-BX)*pow(max(dot(r1,K3),0.),9.))+GK*(.62*sbox(r1,K1,vec3(0,1,0),vec2(.44,.62),SO)+.55*pow(h1,18.))+.30*sbox(r1,normalize(vec3(.86,.20,.47)),vec3(0,1,0),vec2(.22,.85),.9*SB)+GK*(.46*sbox(r1,K2,vec3(0,1,0),vec2(.42,.62),.9*SB)+GB*pow(h2,6.))+.20*sbox(r1,normalize(vec3(.6,.35,-.72)),vec3(0,1,0),vec2(.25,.85),.95*SB);
    float occ=pow(clamp(L,0.,2.),OC),e=dot(nd-n,vec3(-.62,.62,.2)),gr=clamp(1.+GR*e,.2,2.6)*(.66+.68*H)+.8*smoothstep(.06,.30,e)*H;
    float sp=s*gloss*occ*(FZ+.30*pow(1.-gv,4.5))*mix(.5,1.,smoothstep(.03,.45,max(dot(n,v),0.)));
-   c=tint*clamp(L,0.,2.)*(.55+.9*H)+vec3(.955,.972,1.012)*.80*(1.-exp(-sp/.80))*gr;c*=c/(c+.002);
+   c=tint*clamp(L,0.,2.)*(.55+.9*H)+vec3(.955,.972,1.012)*TC*.80*(1.-exp(-sp/.80))*gr;c*=c/(c+.002);
    if(!gl_FrontFacing){float sf=smoothstep(.40,.72,texture2D(meso,vec2(dot(vM,vec2(.84,.54))*.62,dot(vM,vec2(-.54,.84))*.11)).b);c=back*vc*(.20+.40*s+(.30+2.1*sf)*(.18+1.25*w1*w1+.55*w2))*(.8+.4*H);}}`;
 const cut=(s,a,b)=>{if(!s.includes(a))throw Error('folds.js does not fit this engine.js: '+a);return s.replace(a,()=>b)};
 const blank=(a,t=T.FloatType)=>{const q=new T.DataTexture(a,1,1,T.RGBAFormat,t);q.needsUpdate=true;return q},ZERO=blank(new Float32Array(4)),ONE=blank(new Float32Array([0,0,0,1])),NONE=new T.InstancedBufferAttribute(new Uint32Array(3),3,false,1e6);   // NONE: "not on the sheet" for every point at once

@@ -160,23 +160,26 @@ const focus_=p=>{if(p===focusP)return;focusP=p;hud(true)};
 let clothP=0,from='playground';const stage={z:1,wk:1,room:1,oy:0,ox:0};
 const mPhoto=fx(SH.photoF,{uMap:V(blank),uFit:{value:new T.Vector4(0,0,1,1)}},{transparent:true,premultipliedAlpha:true});
 // keep the piece clear of the header and of the buttons
-const roomy=()=>{const d=$('dock').getBoundingClientRect(),side=H<=520,top=$('name').getBoundingClientRect().bottom+2,low=side?16:H-d.top+8,wide=side?W-d.width-32:W,hd=1.36*1.08,wd=1.02*H/wide;stage.room=Math.max(hd,1.02*H/W)/Math.max(hd*H/Math.max(H-top-low,120),wd);stage.oy=(low-top)/2/H;stage.ox=(wide-W)/2/W;
+const roomy=()=>{const d=$('dock').getBoundingClientRect(),side=H<=520,top=$('name').getBoundingClientRect().bottom+2,low=side?16:H-d.top+8,wide=side?W-d.width-32:W,hd=1.36*1.08,wd=1.02*H/wide;stage.room=Math.max(hd,1.02*H/W)/Math.max(hd*H/Math.max(H-top-low,120),wd);stage.oy=(low-top)/2/H;stage.ox=(wide-W)/2/W;stage.fh=(H-top-low)/H;stage.fw=wide/W;
   const[f,w,h]=PIECES[clothP].ph[0],k=Math.min((H-top-low)*.9/h,wide*.8/w);mPhoto.uniforms.uMap.value=pic(f).t;mPhoto.uniforms.uFit.value.set((wide-w*k)/2/W,(low+(H-top-low-h*k)/2)/H,w*k/W,h*k/H)};
 const take=p=>{clothP=p;focus_(p);const q=PIECES[p],P0=[.5,-.35,TILT(q),.98];Object.assign(stage,{z:q.z,wk:q.wk});live.hold(q.w,Object.assign(stage,{pose:()=>({P:P0,oy:stage.oy,ox:stage.ox})}));live.want(q.w);if($('pname').textContent!==TITLE(q)){$('pname').textContent=TITLE(q);glide($('pname'),way*16,0)}way=0;tipFor='';playState();roomy()};
 let tipT=0;
 function playFrame(dt){pass(mGround,rtScene);if(live.tick(dt,rtPlay,W,H))pass(mPlay,rtScene);else{pass(mPhoto,rtScene);if(performance.now()-tipT>200){tipT=performance.now();const w=PIECES[clothP].w;$('tip').className='';$('tip').textContent=(live.lost[w]||0)>0&&!live.prog[w]?'The 3D file didn\'t load. Check the connection and reload.':`Loading 3D ${Math.round((live.prog[w]||0)*100)}%`}}}
 // switches for the piece itself: [name, on, what it does]. One bar for how it is shown: empty on its rail, filled out, or worn on the concrete
 let actsH='',tipFor='',tipOff=0;
-function playState(){if(mode!=='cloth'&&view!=='cloth')return;const s=live.sim,q=PIECES[clothP],box=$('acts'),bar=$('worn');if(!s){if(actsH){actsH='';box.replaceChildren();bar.replaceChildren()}return}
+function playState(){if(mode!=='cloth'&&view!=='cloth')return;const s=live.sim,q=PIECES[clothP],box=$('acts'),bar=$('worn'),who=$('who');if(!s){who.className='seg off';if(actsH){actsH='';box.replaceChildren();bar.replaceChildren()}return}
   const A=[],b=(t,on,f,v)=>A.push([t,on,f,v]);
   if(s.hw)b('Hood up',!(s.hoodTo>.5||s.again),'hood');if(s.p.zip)b('Zipped',s.zipTo<=.5,'zip');if(s.off)b('Strapped',s.stuck(),'velcro');
   if(s.roll){b('Left sleeve up',s.rollTo[0]>.72,'sleeve',0);b('Right sleeve up',s.rollTo[1]>.72,'sleeve',1)}if(q.id.startsWith('strap-pocket'))b('Belt on',live.strapOn,'strap');if(s.fl)b('Pockets open',s.flTo.every(v=>v>.5),'pockets');
   const B=s.p.rigid?[['Hanging',1],['Concrete',2]]:[['Hanging',0],['Filled out',1],['Concrete',2]],key=q.id+A.map(a=>a[0]),btn=(t,f)=>{const e=document.createElement('button');e.type='button';e.textContent=t;e.onclick=()=>{snd.click();f();playState()};return e};
+  who.hidden=!!s.p.rigid;who.className=live.worn?'seg':'seg off';[...who.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.who===live.who));
   if(key!==actsH){actsH=key;box.replaceChildren(...A.map(([t,,f,v])=>{const e=btn(t,()=>live.act[f](v));e.dataset.act=f;e.setAttribute('role','switch');e.append(document.createElement('i'));return e}));glide(box,0,8);
     bar.replaceChildren(...B.map(([t,v])=>{const e=btn(t,()=>live.act.wear(v));e.dataset.worn=v;return e}));if(mode==='cloth')roomy()}
   A.forEach((a,i)=>box.children[i].setAttribute('aria-checked',!!a[1]));B.forEach((a,i)=>bar.children[i].setAttribute('aria-pressed',a[1]===live.worn));
-  const tip=live.worn===2?s.p.rigid?'Drag it to swing it. Drag beside to turn.':'Drag to turn. Pull the cloth.':s.p.rigid?'Drag it to swing it.':s.p.zip?'Drag the zip, a strap or the cloth.':s.roll?'Drag a cuff up, or pull the cloth.':s.fl?'Tap a pocket to open it, or pull the cloth.':'Pull the cloth. Drag beside to turn.';
+  const tip=live.worn===2?s.p.rigid?'Lift it and let it fall. Drag beside to turn.':'Drag to turn. Pull the cloth.':s.p.rigid?'Drag it to swing it.':s.p.zip?'Drag the zip, a strap or the cloth.':s.roll?'Drag a cuff up, or pull the cloth.':s.fl?'Tap a pocket to open it, or pull the cloth.':'Pull the cloth. Drag beside to turn.';
   if(tip!==tipFor){tipFor=tip;const e=$('tip');e.textContent=tip;e.className='';clearTimeout(tipOff);tipOff=setTimeout(()=>e.className='off',7000)}}
+// who wears it: kept from piece to piece, always the woman after a reload
+$('who').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.who===live.who)return;snd.click();live.act.who(b.dataset.who);playState()};
 const nextPiece=d=>{go('cloth-'+PIECES[mod(clothP+d,N)].id,true);way=d};let way=0;$('pprev').onclick=()=>nextPiece(-1);$('pnext').onclick=()=>nextPiece(1);
 
 /* ---------- pointer ---------- */
