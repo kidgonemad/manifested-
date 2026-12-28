@@ -265,12 +265,15 @@ def main(piece,out,quality=None):
         c=b['c'];o=np.zeros_like(b['x']);o[...,1:3]=128;lt=2**f[...,0]/np.maximum(D['C'][c],.004)
         if hood:o[...,3:]=f[...,1:];lt/=lum(f[...,1])
         o[...,0]=unlight(lt);O[c]=np.where(b['ms'][...,None],o+b['Z'],O[c])
-    if S['keep']:k=KEEP[S['keep']](D,M,ln,th,seg)[...,None];O=O*(1-k)+X*k
+    if S['keep']:k=KEEP[S['keep']](D,M,ln,th,seg)[...,None];np.save(f'{TMP}/{piece}_keep.npy',k[...,0]>.5);O=O*(1-k)+X*k
     O[...,0]+=ink;X=A if not hood else X
     done=seg>0;d=(X[done].mean(0,np.float64)-O[done].mean(0,np.float64)).clip(-3,3);O[done]+=d;print('  panels: mean moved by',d.round(1));H=O-lp(O,done.astype(np.float32),4);H=H.clip(-3*H[done].std(0),3*H[done].std(0));O=room(O,done)
     # near a border the grain runs on (mirrored), further out the room has the photo's own usual level: small versions of the sheet mix both into the panel's edge
     r,(iy,ix)=DT(~done,return_indices=True);yy,xx=np.indices(done.shape);my,mx=(2*iy-yy).clip(0,done.shape[0]-1),(2*ix-xx).clip(0,done.shape[1]-1);O+=(H[my,mx]*(done[my,mx]&~done&(r<72))[...,None])*(1-step(16,72,r))[...,None]
-    w=step(8,40,r)*~done;O+=w[...,None]*((X-O)[~done].sum(0,np.float64)/max(w.sum(),1)).astype(np.float32)
+    w=step(8,40,r)*~done
+    for c in range(0,O.shape[2],3): # light sheet, colour sheet; black parts of the photo sheet are no cloth
+        i=~done&(X[...,c]>14);n=w[i].sum()
+        if n>999:O[...,c:c+3]+=w[...,None]*((X-O)[...,c:c+3][i].sum(0,np.float64)/n).astype(np.float32).clip(-24,24)
     small=m&~done;O[small]=X[small];O=np.clip(O,0,255);print('  after  mean',O[...,:3].reshape(-1,3).mean(0,np.float64).round(1),'sd',O[...,:3].reshape(-1,3).std(0,np.float64).round(1))
     os.makedirs(out,exist_ok=True)
     def save(Q,f,like):

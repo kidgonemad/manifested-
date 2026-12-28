@@ -25,19 +25,32 @@ def level(d,E,L,lim,n): # neighbours may not be shifted further apart than lim t
         if not c:break
     return d
 SE=np.unique(np.sort(np.r_[FW[:,[0,1]],FW[:,[1,2]],FW[:,[2,0]]],1),axis=0).astype(np.int64);SL=np.linalg.norm(X[SE[:,0]]-X[SE[:,1]],axis=1)
-CALM=[];LOW=[];WIDE=float(os.environ.get('WIDE','.05'))
-def wide(d): # the wide, even part of a shift, over about 10 cm along the cloth (front and back don't mix)
-    if not LOW:
+SOFT=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'fabrics.json'))).get(os.path.basename(os.path.normpath(D)),{}).get('soft',0);CALM=[];LOW={};WIDE=float(os.environ.get('WIDE','.05'))
+def wide(d,w=None): # the wide, even part of a shift, over about 10 cm along the cloth (front and back don't mix)
+    w=w or WIDE
+    if w not in LOW:
         from scipy.sparse.linalg import splu
-        w=1/np.maximum(SL,2e-3)**2;w*=2/np.bincount(SE.ravel(),np.r_[w,w].reshape(2,-1).T.ravel(),nw).mean();A=sp.coo_matrix((np.r_[w,w],(np.r_[SE[:,0],SE[:,1]],np.r_[SE[:,1],SE[:,0]])),(nw,nw)).tocsr();h2=np.mean(SL**2)
-        LOW.append(splu((sp.eye(nw)+WIDE**2/h2*(sp.diags(np.asarray(A.sum(1)).ravel())-A)).tocsc()))
-    return LOW[0].solve(LOW[0].solve(d))
+        v=1/np.maximum(SL,2e-3)**2;v*=2/np.bincount(SE.ravel(),np.r_[v,v].reshape(2,-1).T.ravel(),nw).mean();A=sp.coo_matrix((np.r_[v,v],(np.r_[SE[:,0],SE[:,1]],np.r_[SE[:,1],SE[:,0]])),(nw,nw)).tocsr();h2=np.mean(SL**2)
+        LOW[w]=splu((sp.eye(nw)+w**2/h2*(sp.diags(np.asarray(A.sum(1)).ravel())-A)).tocsc())
+    return LOW[w].solve(LOW[w].solve(d))
+def poke(y,q,thin=.042): # the cloth that lies on a thin part of the mannequin, a foot or a hand, and 2 cm around it
+    c=np.array(q['c1']).reshape(-1,6);r=np.array(q['cR']).reshape(-1,2);m=np.zeros(len(y),bool);P=y-np.array([0,q['lift'],0])
+    for k in range(len(c)):
+        v=c[k,3:]-c[k,:3];u=np.clip((P-c[k,:3])@v/max(v@v,1e-10),0,1);w=r[k,0]+(r[k,1]-r[k,0])*u;m|=(w<thin)&(np.linalg.norm(P-c[k,:3]-u[:,None]*v,axis=1)<w+.006)
+    for _ in range(3):a=m[SE[:,0]].copy();b=m[SE[:,1]].copy();np.logical_or.at(m,SE[:,0],b);np.logical_or.at(m,SE[:,1],a)
+    return m
+def fill(d,m): # takes the shift in a spot from the cloth around it
+    from scipy.sparse.linalg import spsolve
+    A=sp.coo_matrix((np.ones(2*len(SE)),(np.r_[SE[:,0],SE[:,1]],np.r_[SE[:,1],SE[:,0]])),(nw,nw)).tocsr();L=sp.diags(np.asarray(A.sum(1)).ravel()+1e-6)-A;i=np.flatnonzero(m);o=np.flatnonzero(~m);d=d.copy();d[i]=spsolve(L[i][:,i].tocsc(),-(L[i][:,o]@d[o]));return d
 def fold(z,n,all=False): # the shift in the cloth's own frame. Where three cage points are twisted against each other the turn can hardly be undone: a little damping keeps the shift small there
     R=turnmat(PJ['out'][n]);g=(z['y']-z['x0']).astype(float);d=np.linalg.solve(np.einsum('vji,vjk->vik',R,R)+.01*np.eye(3),1.01*np.einsum('vji,vj->vi',R,g)[...,None])[...,0]
     if not all and WIDE: # folds only: NeDO also lets the whole piece slide down the body by up to 3 cm, and the print would slide along with every pull. Under the hand nothing changes
         s=wide(d);q=PJ['out'][n]
         if q['grab']:p=C[q['grab'][0]];r=np.linalg.norm(X-p,axis=1);s*=(1-np.exp(-(r/.05)**2))[:,None]
         d=d-s
+        if SOFT and q['held'] and q['body']: # when a hem is pulled the mannequin's foot can stick through the cloth, and thick cloth then lies round it in a hard ring. Nobody sees a foot on the page
+            m=poke(z['y'],q)
+            if m.any():d=fill(d,m);d=d+np.clip(3*wide(m*1.,.02),0,1)[:,None]*(wide(d,SOFT)-d)
         if not CALM:CALM.append(np.load(D+'calm.npy')[:,None] if os.path.exists(D+'calm.npy') else None)
         if CALM[0] is not None:d=d*CALM[0] # softer where the cloth is pinched, see calm.py
     l=np.linalg.norm(d,axis=1);d*=np.minimum(1,.05/np.maximum(l,1e-9))[:,None];return level(d,SE,SL,.9,60)
