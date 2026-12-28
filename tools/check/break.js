@@ -8,7 +8,7 @@ const fine=(r,hang)=>!r.nan&&r.str<1.8&&r.low>-.06&&(!hang||r.far<.30),tell=r=>`
 const errs=p=>p.err.length?' | '+p.err.slice(0,3).join(' | '):'';
 const closer=async p=>{await p.evaluate(()=>document.getElementById('closer').scrollIntoView({block:'center'}));await p.waitForFunction(()=>{const E=(0,eval)('E');return E.st&&E.st.play&&E.sim&&document.querySelectorAll('.acts button').length>1},null,{timeout:30000,polling:150});await p.waitForTimeout(400)};
 const press=(p,a)=>p.evaluate(a=>{const b=document.querySelector(`.acts button[data-act="${a}"]`);if(!b||b.disabled)return false;b.click();return true},a);
-const back=async p=>{for(let i=0;i<3;i++){const r=await p.evaluate(()=>({h:CHK.sim().held,b:CHK.sim().body}));if(!r.h){await press(p,'drop');await p.waitForTimeout(2500)}else if(!r.b){await press(p,'fill');await p.waitForTimeout(1500)}else break}await p.waitForTimeout(1500)};
+const back=async p=>{for(let i=0;i<3;i++){const r=await p.evaluate(()=>({h:CHK.sim().held,b:CHK.sim().body}));if(!r.h){await press(p,'drop');await p.waitForTimeout(2500)}else if(!r.b){await press(p,'fill');await p.waitForTimeout(1500)}else break}for(let i=0;i<12;i++){await p.waitForTimeout(500);if(fine(await whole(p),true))break}};   // up to 6 s to swing out after it was picked up
 const six=async(p,v)=>p.evaluate(v=>{const b=document.querySelector(`#worn [data-worn="${v}"]`);if(!b)return false;b.click();return true},v);
 const todo={
  // every piece one after the other, faster than they can load, and back again
