@@ -440,7 +440,7 @@ if(v===2){front();const w=s.walker&&(s.p.rigid||s.walker.phase||s.walker.who===S
   view(v){user.y=user.p=0;user.z=1;look=v;spinV=0}};
 let look=null;const seen=[0,0,0,0];
 
-function posed(s,q){const z=st.z||1;C.h=q.P[0]*s.top+s.base;C.y=q.P[1]+eye.y;C.p=q.P[2]+eye.p;const near=clamp(2.2-q.P[3]),wk=cam.aspect>1.05?st.wk||1:1;C.z=q.P[3]*fit(s)*(1+(z*wk-1)*near)*eye.z*(st.room||1);C.ox=q.ox||0;C.oy=q.oy||0;{const w=walker(s),a=w?w.k:0;if(w&&!w.rigid)C.h+=s.lift-s.base;if(a){const b=box(st.w),P=w.shots(Math.max(-b[0],b[1]),clamp(w.up+s.top-s.top/.42,0,.04)),i=Math.min(P.length-2,Math.floor(w.near)),n=w.near-i,A=seen_(P[i]),B=seen_(P[i+1]);C.h=mix(C.h,mix(A.h,B.h,n)+w.sky,a);C.z=mix(C.z,mix(A.z,B.z,n)*eye.z,a);C.p=mix(C.p,mix(A.p,B.p,n)+eye.p,a)}}
+function posed(s,q){const z=st.z||1;C.h=q.P[0]*s.top+s.base;C.y=q.P[1]+eye.y;C.p=q.P[2]+eye.p;const near=clamp(2.2-q.P[3]),wk=cam.aspect>1.05?st.wk||1:1;C.z=q.P[3]*fit(s)*(1+(z*wk-1)*near)*eye.z*(st.room||1);C.ox=q.ox||0;C.oy=q.oy||0;{const w=walker(s),a=w?w.k:0;if(w&&!w.rigid)C.h+=s.lift-s.base;if(a){const b=box(st.w),P=w.shots(Math.max(-b[0],b[1]),clamp(w.up+s.top-s.top/.42,0,.04)),i=Math.min(P.length-2,Math.floor(w.near)),n=w.near-i,A=seen_(P[i]),B=seen_(P[i+1]);C.h=mix(C.h,mix(A.h,B.h,n)+w.sky,a);C.z*=Math.pow(mix(A.z,B.z,n)*eye.z/C.z,a);C.p=mix(C.p,mix(A.p,B.p,n)+eye.p,a)}}
   }
 const sway=(s,y,dt)=>{const o=oldY;oldY=y;if(o===undefined||still||s.held===false){s.swx=s.swz=0;return}const v=clamp((y-o)/Math.max(dt,.008)*-1.1,-3.2,3.2),g=s.sg=(s.sg||0)*.8+v*.2;s.swx=g*Math.cos(y);s.swz=-g*Math.sin(y)};
 /* on the slab: how high and how close the camera has to be so that everything in q.see [side, height, towards you] is in the free part of the picture */

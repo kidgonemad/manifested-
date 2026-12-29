@@ -6,14 +6,16 @@
    camera and the floor. Forces that come from moving (falling, landing, stopping, turning) are added to the cloth.
    Lengths are metres in the piece's own space: y 0 is its lowest hem. up = how high that hem is above the slab when worn.
    The bracelet has nobody inside: Fall, at the end, lets it drop. */
-/* how the two walk. step: length, pace: steps a second. roll, yaw: how far the hips tip and turn, chest: the shoulders against them,
-   sway: how far they shift over the standing foot, side: how much further the hips go than the chest. arm: swing, bend: elbows, rest: a little more bent while standing. out: toes point outwards */
-const GAIT={w:{step:.45,pace:1.85,roll:.062,yaw:.070,chest:.045,sway:.016,side:.012,arm:.27,bend:.24,rest:.24,out:.05},
-            m:{step:.49,pace:1.74,roll:.026,yaw:.038,chest:.085,sway:.017,side:.003,arm:.33,bend:.17,rest:.10,out:.12}};
+/* how the two walk. n: steps from the rail to the middle, step: their length, pace: steps a second, dip: how far they sink into a step, thud: how suddenly.
+   roll, yaw: how far the hips tip and turn, sway: how far the chest shifts over the standing foot, side: how much further than that the hips go (below 0: less).
+   chest: the shoulders turn against the hips, lean: they tip towards the standing foot, round a point so far above the hips (over): she bends in the waist, he leans over as a whole.
+   arm: swing, bend: elbows, soft: the forearm comes later, rest: a little more bent while standing, away: arms held off the body. out: toes point outwards. pose: she stands with the weight on one leg [shift, tip] */
+const GAIT={w:{n:5,step:.43,pace:1.95,dip:.020,thud:0,roll:.076,yaw:.090,sway:.012,side:.018,chest:.040,lean:.028,over:.34,arm:.25,bend:.27,soft:.16,rest:.22,away:0,out:.04,pose:[.018,.045]},
+            m:{n:4,step:.54,pace:1.66,dip:.036,thud:.4,roll:.022,yaw:.040,sway:.018,side:-.007,chest:.120,lean:.032,over:.04,arm:.36,bend:.17,soft:.04,rest:.10,away:.05,out:.17,pose:[0,0]}};
 /* half the distance between the feet, walking, standing and turning, [her, him]. Wide legs need more room */
-const APART={'':{go:[.056,.080],stand:[.080,.110],turn:[.120,.125]},'camo-shorts':{go:[.066,.088],stand:[.098,.125],turn:[.110,.130]},black:{go:[.100,.118],stand:[.130,.150],turn:[.130,.145]}};APART.grey=APART.black;
+const APART={'':{go:[.047,.082],stand:[.080,.110],turn:[.120,.125]},'camo-shorts':{go:[.056,.090],stand:[.098,.125],turn:[.110,.130]},black:{go:[.088,.120],stand:[.130,.150],turn:[.130,.145]}};APART.grey=APART.black;
 const EASE=v=>{v=v<0?0:v>1?1:v;return v*v*(3-2*v)},BETW=(a,b,v)=>EASE((v-a)/(b-a)),MIX=(a,b,u)=>a+(b-a)*u;
-const BONES=11;   // hips; thigh, shin, foot of side +; the same of side -; upper arm and forearm +; and -. What follows none of them stays with the chest
+const BONES=12,CHEST=11;   // hips; thigh, shin, foot of side +; the same of side -; upper arm and forearm +; and -; chest. What follows none of them stays where the piece is
 class Walker{
   constructor(s,w,who){this.s=s;this.w=w;this.rigid=false;this.at=[0,0,0];this.feet=[[0,0,9,0],[0,0,9,0]];this.phase='';this.t=this.clk=this.k=this.sky=this.near=0;
     this.R=Array.from({length:BONES},()=>[1,0,0,0,1,0,0,0,1]);this.O=Array.from({length:BONES},()=>[0,0,0]);this.C=Array.from({length:BONES},()=>[0,0,0]);this.build(who)}
@@ -28,7 +30,7 @@ class Walker{
     this.hips=y=>1-BETW(P.hip-up+.06,P.hip-up+.30,y);   // from the hips up to the ribs the trunk turns less and less with the hips
     for(let k=0;k<m*2;k++){const t=F.tag[k>>1],x=c0[k*3],y=c0[k*3+1],sd=c0[(k>>1)*6]+c0[(k>>1)*6+3]>0?0:3,a=k*BONES;
       if(t==='trunk'||t==='seat')cw[a]=this.hips(y);else if(t==='leg'){const v=y+up;cw[a+sd+(v>N[2][0]-.01?1:2)]=1}else if(t==='foot')cw[a+sd+3]=1;
-      else if(t==='arm'){const j=(k>>1)-J.arm[0]>>1,o=sd?9:7;cw[a+o+(j||k&1?1:0)]=1}}
+      else if(t==='arm'){const j=(k>>1)-J.arm[0]>>1,o=sd?9:7;cw[a+o+(j||k&1?1:0)]=1}if(this.top){let v=0;for(let c=0;c<CHEST;c++)v+=cw[a+c];cw[a+CHEST]=1-v}}
     const isArm=k=>F.tag[k]==='arm',far=this.arms&&(([S,E])=>{const u=E.map((v,c)=>v-S[c]),L=Math.hypot(...u);return[(x,y,z)=>((Math.abs(x)-S[0])*u[0]+(y-S[1])*u[1]+(z-S[2])*u[2])/L,L]})(this.arms);
     for(let i=0;i<n;i++){const x=Y[i*3],y=Y[i*3+1],z=Y[i*3+2],a=i*BONES;let left=1;
       if(this.arms){let p=9,t=9;for(let k=0;k<m;k++){const d=s.cone(c0,k,x,y,z);if(isArm(k)){if(d<p)p=d}else if(d<t)t=d}const f=BETW(-.012,.02,t-p);if(f>0){const d=far[0](x,y,z),u=BETW(-.01,.09,d)*f,l=BETW(far[1]-.05,far[1]+.05,d),o=x>0?7:9;W[a+o]=u*(1-l);W[a+o+1]=u*l;left=1-u}}
@@ -37,12 +39,15 @@ class Walker{
       const lo=this.top?0:BETW(K+.07,K-.07,y),ft=this.top?0:.6*BETW(this.legs[2][1]-.01,this.legs[2][1]-.06,y);
       for(const[o,v]of[[1,r],[4,1-r]]){W[a+o]=left*th*(1-lo)*v;W[a+o+1]=left*th*lo*(1-ft)*v;W[a+o+2]=left*th*lo*ft*v}W[a]=left*(1-th)*this.hips(y)}
     for(let it=0;it<10;it++){const D=W.slice(),A=s.adj;for(let i=0;i<n;i++){let k=0;const S=[];for(let g=i*12;g<i*12+12;g++){const j=A[g];if(j<0)break;if(j<n){S.push(j*BONES);k++}}if(k)for(let c=0;c<BONES;c++){let a=0;for(const j of S)a+=D[j+c];W[i*BONES+c]=D[i*BONES+c]*.5+a/k*.5}}}   // no hard edge between a sleeve and its shoulder
+    if(this.top)for(let i=0;i<n;i++){let v=0;for(let c=0;c<CHEST;c++)v+=W[i*BONES+c];W[i*BONES+CHEST]=1-v}
     this.li=[];for(let i=0;i<n;i++){let v=0;for(let c=0;c<BONES;c++)v+=W[i*BONES+c];if(v>.004)this.li.push(i)}this.D=new Float32Array(n*3);s.shift=new Float32Array(s.pin.length*3);
     this.dip=null;this.bones(null,up)}
   /* ---- the way: a short curve from under the rail, a little back in the picture, to the middle; then once round on the spot.
      Counted in steps (g): 0 is where they land, n where the walk ends, m = n + 6 where the turn ends */
-  plan(room,from){const u0=-Math.max(.04,Math.min(.26,room)),v0=-1.15,ca=Math.cos(from),sa=Math.sin(from),x0=u0*ca+v0*sa,z0=v0*ca-u0*sa,y0=from+.55,q0=1.25,T0=[Math.sin(y0)*q0,Math.cos(y0)*q0],T1=[0,q0],P=[];let L=0;for(let i=0;i<=80;i++){const t=i/80,a=2*t*t*t-3*t*t+1,b=t*t*t-2*t*t+t,d=t*t*t-t*t,q=[a*x0+b*T0[0]+d*T1[0],a*z0+b*T0[1]+d*T1[1]];if(i)L+=Math.hypot(q[0]-P[i-1][0],q[1]-P[i-1][1]);P.push([q[0],q[1],L])}
-    for(let i=0;i<=80;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(80,i+1)];P[i].push(Math.atan2(b[0]-a[0],b[1]-a[1]))}P[80][3]=0;this.P=P;this.L=L;this.n=Math.max(3,Math.round(L/this.G.step));this.m=this.n+6;this.end=this.m+.7;this.len=L/this.n;this.x0=Math.abs(u0);this.dip=this.deep()}
+  plan(room,from){const G=this.G,u0=-Math.max(.04,Math.min(.26,room)),ca=Math.cos(from),sa=Math.sin(from),y0=from+.45;let a=-.5,b=-4;
+    const way=v0=>{const x0=u0*ca+v0*sa,z0=v0*ca-u0*sa,q=-v0*1.087,T=[Math.sin(y0)*q,Math.cos(y0)*q],P=[];let L=0;for(let i=0;i<=80;i++){const t=i/80,a=2*t*t*t-3*t*t+1,b=t*t*t-2*t*t+t,d=t*t*t-t*t,p=[a*x0+b*T[0],a*z0+b*T[1]+d*q];if(i)L+=Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1]);P.push([p[0],p[1],L])}return[P,L]};
+    for(let i=0;i<16;i++){const m=(a+b)/2;if(way(m)[1]<G.n*G.step)a=m;else b=m}   // so far back that it takes them just their steps
+    const[P,L]=way(b);for(let i=0;i<=80;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(80,i+1)];P[i].push(Math.atan2(b[0]-a[0],b[1]-a[1]))}P[80][3]=0;this.P=P;this.L=L;this.n=G.n;this.m=this.n+6;this.end=this.m+.7;this.len=L/this.n;this.x0=Math.abs(u0);this.z0=b;this.dip=this.deep()}
   on(s){const P=this.P;if(s<=0)return[P[0][0],P[0][1],P[0][3]];if(s>=this.L)return[0,0,0];let a=0,b=80;while(b-a>1){const m=a+b>>1;if(P[m][2]>s)b=m;else a=m}const t=(s-P[a][2])/(P[b][2]-P[a][2]||1);return[0,1,3].map(c=>P[a][c]+(P[b][c]-P[a][c])*t)}
   gone(g){const n=this.n;if(g<=-.4)return 0;if(g<1){const t=(g+.4)/1.4;return this.len*(3*t*t-2*t*t*t+1.4*(t*t*t-t*t))}if(g<=n-1)return this.len*g;const t=Math.min(1,(g-n+1)/1.7),h=t*t*t-2*t*t+t,e=t*t*(3-2*t);return this.len*(n-1+h*1.7+e)}   // how far the hips are after g steps: from a standstill, easing to a stop
   way(g){const q=this.on(this.gone(g)),t=Math.max(0,Math.min(1,(g-this.n+.3)/6.6));q[2]+=Math.PI*2*(t*.35+t*t*(3-2*t)*.65);return q}   // the hips: [x, z, turn]
@@ -51,15 +56,17 @@ class Walker{
     const land=j=>{const q=this.way(j<=0?-1:j>=M?this.end:j),w=j<=0||j>=M?this.wide[1]:j>n?this.wide[2]:this.wide[0],C=Math.cos(q[2]),S=Math.sin(q[2]);return[q[0]+C*sd*w+S*az,q[1]-S*sd*w+C*az,q[2]+sd*(j<=0||j>=M?this.G.out:this.G.out*.5)]},big=j=>j<=0?0:j>=M?0:j>=n?.45:1;
     const u=Math.max(0,Math.min(1,(g-i+1.4)/.8)),to=land(i),s=g-i,off=j=>j>=M?0:j===0||j===-1?.8:j>=n?.42:1;   // off: how far the heel comes up behind
     if(u>=1){const a=-.27*big(i)*(1-BETW(-.6,-.40,s)),b=Math.max(0,(s-.20)/.4);return[to[0],to[1],to[2],a+LIFT*off(i)*Math.pow(b,1.5),0]}
-    const from=land(i-2),h=i<2?0:off(i-2),e=EASE(u);return[from[0]+(to[0]-from[0])*e,from[1]+(to[1]-from[1])*e,from[2]+(to[2]-from[2])*e,LIFT*h*(1-BETW(0,.72,u))-.27*big(i)*BETW(.45,1,u),(i>=n?.045:.040)*Math.sin(Math.PI*Math.pow(u,.8))]}
+    const from=land(i-2),h=i<2?0:off(i-2),e=EASE(u),r=i<n?.012*sd*Math.sin(Math.PI*u):0;return[from[0]+(to[0]-from[0])*e+Math.cos(to[2])*r,from[1]+(to[1]-from[1])*e-Math.sin(to[2])*r,from[2]+(to[2]-from[2])*e,LIFT*h*(1-BETW(0,.72,u))-.27*big(i)*BETW(.45,1,u),(i>=n?.045:.040)*Math.sin(Math.PI*Math.pow(u,.8))]}
   /* a point of the foot, seen from the ankle's place on the ground [forwards, height], when it is tipped: round soles roll */
   tip(f,h,t){const p=t>0?this.ball:this.heel,c=Math.cos(t),s=Math.sin(t);return[p[0]+p[2]*t+(f-p[0])*c+(h-p[1])*s,p[1]+(h-p[1])*c-(f-p[0])*s]}
   /* how far the hips sink with both feet on the ground, so that the legs always reach them: found once by trying a whole step */
-  deep(){let a=.02;const[h,k]=this.legs,l=this.reach();for(let i=0;i<=40;i++){const g=1+i/40,c=(1-Math.cos(2*Math.PI*g))/2;if(c<.2)continue;const v=this.up-this.room(g,l);a=Math.max(a,(v-.010)/c)}return Math.min(a,.09)}
+  low(g){const t=2*Math.PI*g;return(1-Math.cos(t+this.G.thud*(1-Math.cos(t))))/2}   // 0 in the middle of a step, 1 just after the next foot has landed
+  deep(){let a=this.G.dip;const l=this.reach();for(let i=0;i<=40;i++){const g=1+i/40,c=this.low(g);if(c<.2)continue;const v=this.up-this.room(g,l);a=Math.max(a,(v-.010)/c)}return Math.min(a,.09)}
   reach(){const[h,k,a]=this.legs,d=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);return(d(h,k)+d(k,a))*.997}
   room(g,l){let top=9;const h=this.legs[0],p=this.sway_(g);for(const k of[0,1]){const sd=k?-1:1,f=this.foot(sd,g);if(f[4]>.001)continue;const t=this.tip(0,this.ank,f[3]),a=f[2]+sd*this.psi,x=f[0]+Math.sin(a)*t[0],z=f[1]+Math.cos(a)*t[0],C=Math.cos(p[2]),S=Math.sin(p[2]),hx=sd*h[0],X=p[0]+C*hx+S*h[2],Z=p[1]-S*hx+C*h[2],d=Math.hypot(X-x,Z-z);if(d<l)top=Math.min(top,t[1]+Math.sqrt(l*l-d*d)-h[1]-hx*Math.sin(p[3]))}return top}
   size(g){return EASE((g+.4)/1.2)*(1-.6*EASE(g-this.n+1))*EASE((this.end-g)/1.5)}   // how big the movements are: they grow with the first step and get small in the turn
-  sway_(g){const q=this.way(g),A=this.size(g),G=this.G,sw=(G.sway+G.side)*Math.cos(Math.PI*g)*A;return[q[0]+Math.cos(q[2])*sw,q[1]-Math.sin(q[2])*sw,q[2]-G.yaw*Math.cos(Math.PI*(g+.5))*A,G.roll*Math.cos(Math.PI*(g+.1))*A]}   // the hips while walking: [x, z, turn, roll]
+  ease_(g){return EASE((g-this.m+.9)/1.6)}   // she comes to stand with her weight on one leg
+  sway_(g){const q=this.way(g),A=this.size(g),G=this.G,e=this.ease_(g),sw=(G.sway+G.side)*Math.cos(Math.PI*g)*A+G.pose[0]*e;return[q[0]+Math.cos(q[2])*sw,q[1]-Math.sin(q[2])*sw,q[2]-G.yaw*Math.cos(Math.PI*(g+.5))*A,G.roll*Math.cos(Math.PI*(g+.1))*A+G.pose[1]*e]}   // the hips while walking: [x, z, turn, roll]
   /* ---- bones: a turn and a shift for each, from how the piece hangs to now. pose=null: as it hangs */
   bones(pose,up){for(let k=0;k<BONES;k++){const R=this.R[k];R.fill(0);R[0]=R[4]=R[8]=1;this.O[k].fill(0);this.C[k].fill(0)}if(!pose)return;
     const set=(k,o,c,R)=>{for(let q=0;q<3;q++){this.O[k][q]=o[q];this.C[k][q]=c[q]}if(R)for(let q=0;q<9;q++)this.R[k][q]=R[q]},go=(k,p)=>{const R=this.R[k],O=this.O[k],C=this.C[k],x=p[0]-O[0],y=p[1]-O[1],z=p[2]-O[2];return[0,1,2].map(c=>R[c*3]*x+R[c*3+1]*y+R[c*3+2]*z+C[c])};   // turn round o, then put o at c
@@ -71,7 +78,8 @@ class Walker{
       set(o,h0,h,turn(frame(sub(k0,h0),dir(0)),frame(sub(k,h),dir(f[2]*.5+yaw*.5))));set(o+1,k0,k,turn(frame(sub(a0,k0),dir(0)),frame(sub(a,k),dir(f[2]*.85))));
       const c=Math.cos(f[3]),s=Math.sin(f[3]),C=Math.cos(th),S=Math.sin(th),cp=Math.cos(ps),sp=Math.sin(ps);   // the foot: turned back by its own angle, tipped, turned to where it points
       const M=[[cp,0,-sp],[-s*sp,c,-s*cp],[c*sp,s,c*cp]];set(o+2,a0,a,[0,1,2].map(i=>C*M[0][i]+S*M[2][i]).concat(M[1],[0,1,2].map(i=>-S*M[0][i]+C*M[2][i])))}
-    if(this.arms)for(const sd of[1,-1]){const[S,E]=this.arms.map(q=>[q[0]*sd,q[1],q[2]]),o=sd>0?7:9,[f,e,d]=pose.arm[sd>0?0:1],R=(ax,az)=>{const c=Math.cos(ax),s=Math.sin(ax),C=Math.cos(az),Z=Math.sin(az);return[C,-Z,0,c*Z,c*C,-s,s*Z,s*C,c]};set(o,S,S,R(-f,-d*sd));set(o+1,E,go(o,E),R(-f-e,-d*sd))}}
+    if(this.top){const a=pose.chest[0],c=Math.cos(a),q=Math.sin(a),o=[0,mid[1]+this.G.over,mid[2]];set(CHEST,o,o,[c,-q,0,q,c,0,0,0,1])}   // the chest tips to one side
+    if(this.arms)for(const sd of[1,-1]){const[S,E]=this.arms.map(q=>[q[0]*sd,q[1],q[2]]),o=sd>0?7:9,[f,e,d]=pose.arm[sd>0?0:1],R=(ax,az)=>{const c=Math.cos(ax),s=Math.sin(ax),C=Math.cos(az),Z=Math.sin(az);return[C,-Z,0,c*Z,c*C,-s,s*Z,s*C,c]};set(o,S,go(CHEST,S),R(-f,-d*sd));set(o+1,E,go(o,E),R(-f-e,-d*sd))}}
   put(W,i,X,j,out){let a=0,b=0,c=0;const x=X[j],y=X[j+1],z=X[j+2];for(let k=0;k<BONES;k++){const w=W[i+k];if(w<.001)continue;const R=this.R[k],O=this.O[k],C=this.C[k],u=x-O[0],v=y-O[1],q=z-O[2];a+=w*(R[0]*u+R[1]*v+R[2]*q+C[0]-x);b+=w*(R[3]*u+R[4]*v+R[5]*q+C[1]-y);c+=w*(R[6]*u+R[7]*v+R[8]*q+C[2]-z)}out[0]=a;out[1]=b;out[2]=c}
   /* move the body to the bones, and take the cloth most of the way along: what is left is what makes it swing */
   ride(pose,up,all,whole){const s=this.s,o=[0,0,0],f=all?1:this.top?.88:.96,dy=(up-s.lift)*(whole?1:f);this.bones(pose,up);if(whole&&s.tween>0&&s.l0)for(let i=1;i<s.n*3;i+=3)s.l0[i]+=dy;s.lift=up;const m=s.c1.length/3;
@@ -98,18 +106,18 @@ class Walker{
   get busy(){return!!this.phase&&this.phase!=='stand'}
   get down(){return this.phase&&this.phase!=='jump'&&this.phase!=='catch'}   // there is a slab
   /* a pose: foot: where each foot is, seen from the piece [x, z, turn, tip, height above the slab]; hip: [shift, roll, turn]; arm: [forwards, elbow, down] */
-  rest(up){const a=this.legs[2];return{foot:[1,-1].map(k=>[a[0]*k,a[2],0,0,up-this.up]),hip:[0,0,0],arm:[[0,0,0],[0,0,0]]}}
-  mix(p,q,u){const m=(a,b)=>a.map((v,c)=>v+(b[c]-v)*u);return{foot:p.foot.map((f,k)=>m(f,q.foot[k])),hip:m(p.hip,q.hip),arm:p.arm.map((a,k)=>m(a,q.arm[k]))}}
+  rest(up){const a=this.legs[2];return{foot:[1,-1].map(k=>[a[0]*k,a[2],0,0,up-this.up]),hip:[0,0,0],chest:[0],arm:[[0,0,0],[0,0,0]]}}
+  mix(p,q,u){const m=(a,b)=>a.map((v,c)=>v+(b[c]-v)*u);return{foot:p.foot.map((f,k)=>m(f,q.foot[k])),hip:m(p.hip,q.hip),chest:m(p.chest,q.chest),arm:p.arm.map((a,k)=>m(a,q.arm[k]))}}
   /* one moment that is not walking: the pose, how high, and where the feet's shadows go */
   hold(pose,up,whole){const C=Math.cos(this.at[2]),S=Math.sin(this.at[2]);this.feet.forEach((F,k)=>{const f=pose.foot[k];F[0]=this.at[0]+f[0]*C+f[1]*S;F[1]=this.at[1]-f[0]*S+f[1]*C;F[2]=this.phase==='catch'?9:Math.max(whole?.3:0,f[4]);F[3]=this.at[2]+f[2]});this.ride(pose,up,false,whole);this.pose0=pose}
   /* in the air: legs drawn up (a) and arms out (o), or with the knees bent and the feet on the ground */
-  air(a,up,o=a){const low=Math.max(0,this.up-up),high=Math.max(0,up-this.up),w=this.wide[1],z=this.legs[2][2];return{foot:[0,1].map(k=>[(k?-1:1)*w,z+a*(k?.02:.07),(k?-1:1)*this.G.out,a*.5,high+a*(k?.035:.075)]),hip:[0,0,0],arm:[0,1].map(k=>[o*.22-low*1.3,o*.35+low*1.7,this.hang-o*(this.hang?.42:.22)-low*.4])}}
+  air(a,up,o=a){const low=Math.max(0,this.up-up),high=Math.max(0,up-this.up),w=this.wide[1],z=this.legs[2][2];return{foot:[0,1].map(k=>[(k?-1:1)*w,z+a*(k?.02:.07),(k?-1:1)*this.G.out,a*.5,high+a*(k?.035:.075)]),hip:[0,0,0],chest:[0],arm:[0,1].map(k=>[o*.22-low*1.3,o*.35+low*1.7,this.hang-o*(this.hang?.42:.22)-low*.4])}}
   pose(g){const n=this.n,G=this.G,A=this.size(g),q=this.way(g),c=Math.cos(Math.PI*g),d=Math.cos(Math.PI*(g+.5)),t=this.clk,idle=this.still?0:EASE(t/1.5),h=this.sway_(g),o=.0022*Math.sin(t*.8)*idle,at=this.at;
-    if(this.top){const sw=G.sway*c*A+o;at[0]=q[0]+Math.cos(q[2])*sw;at[1]=q[1]-Math.sin(q[2])*sw;at[2]=q[2]+G.chest*d*A}else{at[0]=h[0]+Math.cos(q[2])*o;at[1]=h[1]-Math.sin(q[2])*o;at[2]=h[2]}
-    let up=this.up-(.010+this.dip*(1-Math.cos(2*Math.PI*g))/2)*Math.min(1,A*1.2)+.0008*Math.sin(t*1.6)*idle;up=Math.min(up,this.room(g,this.reach()));
+    const e=this.ease_(g);if(this.top){const sw=G.sway*c*A+G.pose[0]*.3*e+o;at[0]=q[0]+Math.cos(q[2])*sw;at[1]=q[1]-Math.sin(q[2])*sw;at[2]=q[2]+G.chest*d*A}else{at[0]=h[0]+Math.cos(q[2])*o;at[1]=h[1]-Math.sin(q[2])*o;at[2]=h[2]}
+    let up=this.up-(.010+this.dip*this.low(g))*Math.min(1,A*1.2)*(1-.6*EASE(g-n+1))+.0008*Math.sin(t*1.6)*idle;up=Math.min(up,this.room(g,this.reach()));
     const C=Math.cos(at[2]),S=Math.sin(at[2]),foot=[];for(const k of[0,1]){const f=this.foot(k?-1:1,g),x=f[0]-at[0],z=f[1]-at[1],F=this.feet[k],a=f[2]+(k?-1:1)*this.psi,e=this.tip(0,0,f[3]);F[0]=f[0]+Math.sin(a)*e[0];F[1]=f[1]+Math.cos(a)*e[0];F[2]=Math.max(0,e[1])+f[4];F[3]=f[2];foot.push([x*C-z*S,x*S+z*C,f[2]-at[2],f[3],f[4]])}
     const out=g>n-1?.16*EASE(g-n+1)*EASE((this.end-g)/1.8):0;   // the arms lift a little in the turn
-    return{up,foot,hip:this.top?[G.side*c*A,h[3],h[2]-at[2]]:[0,h[3],0],arm:[-1,1].map(k=>{const f=k*d*A;return[.04+f*G.arm,G.bend*(.6+.4*A)+G.rest*(1-A)+.24*Math.max(0,f),this.hang-out]})}}
+    const s=Math.cos(Math.PI*(g+.5-G.soft));return{up,foot,hip:this.top?[G.side*c*A+G.pose[0]*.7*e,h[3],h[2]-at[2]]:[0,h[3],0],chest:[-G.lean*c*A-G.pose[1]*.4*e],arm:[-1,1].map(k=>{const f=k*d*A;return[.04+f*G.arm,G.bend*(.6+.4*A)+G.rest*(1-A)+.24*Math.max(0,k*s*A),this.hang-out-G.away*(.4+.6*A)]})}}
   /* what moving does to the cloth: stopping swings it on, falling makes it light, landing heavy, turning throws it outwards */
   force(dt){const p=this.at,s=this.s,lim=(q,m)=>q<-m?-m:q>m?m:q,K=this.kick||(this.kick={x:p[0],z:p[1],a:p[2],y:s.lift,vx:0,vz:0,w:0,vy:null,ax:0,az:0,al:0}),vx=(p[0]-K.x)/dt,vz=(p[1]-K.z)/dt,w=Math.atan2(Math.sin(p[2]-K.a),Math.cos(p[2]-K.a))/dt,vy=(s.lift-K.y)/dt;
     K.ax+=((vx-K.vx)/dt-K.ax)*.25;K.az+=((vz-K.vz)/dt-K.az)*.25;K.al+=((w-K.w)/dt-K.al)*.2;const ay=K.vy===null?0:lim((vy-K.vy)/dt,24)*.75;K.x=p[0];K.z=p[1];K.a=p[2];K.y=s.lift;K.vx=vx;K.vz=vz;K.w=w;K.vy=vy;
@@ -119,7 +127,7 @@ class Walker{
     if(this.phase==='ready'){const u=EASE(t/this.T),q=this.way(-1);if(this.lo0===null){this.lo0=s.lift;this.k0=this.k}for(let i=0;i<3;i++)this.at[i]=MIX(this.a0[i],q[i],u);this.k=MIX(this.k0,1,u);const y=MIX(this.lo0,top,u);this.hold(this.mix(this.rest(y),this.air(.35,top),EASE((t/this.T-.6)/.4)),y,true);if(t>=this.T&&!(s.tween>0)&&s.wear>=1&&!s.was||t>4){this.lo0=null;this.go('fall');this.kick=null}}
     else if(this.phase==='fall'){const y=top-G*t*t/2,v=G*t;if(y>this.up){this.hold(this.air(MIX(.35,.9,EASE(t/.12))*(1-EASE((t-.1)/.18)),y,MIX(.35,1,EASE(t/.26))),y);this.force(dt)}else{this.go('land');this.y=0;this.v=-Math.min(v,2.6);hit(1.7);t=0}}
     if(this.phase==='land'){const w=9;for(let i=0;i<4;i++){this.v+=(-w*w*this.y-1.4*w*this.v)*dt/4;this.y+=this.v*dt/4}this.hold(this.air(0,this.up+this.y,1-EASE(t/.42)),this.up+this.y);this.force(dt);if(this.quit&&this.v>0){this.quit=false;this.go('jump');this.from()}else if(t>.62){this.go('walk');this.g=-.4;this.p1=this.pose0}}
-    else if(this.phase==='walk'){const g=this.g,P=this.G.pace,r=g<this.n-.6?P:g<this.m-.6?2.45:1.7;this.near=EASE((g+.4)/(this.n+.6));this.r=(this.r||P)+(r-(this.r||P))*.08;this.g=Math.min(this.end,g+dt*this.r);if(Math.floor(g+.6)!==Math.floor(this.g+.6)&&this.g+.6<this.m+2&&this.g>0)hit(this.g>this.n?.55:1);
+    else if(this.phase==='walk'){const g=this.g,P=this.G.pace,r=P*(g<this.n-.6?1:g<this.m-.6?1.32:.92);this.near=EASE((g+.4)/(this.n+.6));this.r=(this.r||P)+(r-(this.r||P))*.08;this.g=Math.min(this.end,g+dt*this.r);if(Math.floor(g+.6)!==Math.floor(this.g+.6)&&this.g+.6<this.m+2&&this.g>0)hit((this.g>this.n?.55:1)*(1+(this.G.thud?.15:-.2)));
       const p=this.pose(this.g),u=EASE((this.g+.4)/.5),q=u<1?{...this.mix(this.p1,p,u),foot:p.foot}:p;this.ride(q,Math.min(p.up,MIX(s.lift,p.up,u<1?.35:1)));this.force(dt);this.pose0=q;if(this.g>=this.end)this.go('stand')}
     else if(this.phase==='stand'){this.clk+=dt;this.near=1+(this.top?EASE((this.clk-.3)/1.9):0);const p=this.pose(this.end);this.ride(p,p.up);this.pose0=p;s.swx=this.sx||0;s.swz=this.sz||0}
     else if(this.phase==='crouch'){const u=EASE(t/.28),y=MIX(this.u0,this.up-.15,u);this.hold({...this.mix(this.p0,this.air(0,y),u),foot:this.p0.foot},y);this.force(dt);if(t>=.28){this.go('jump');this.from()}}
@@ -131,7 +139,7 @@ class Walker{
     const hood=s.hw?s.hoodTo:0;s.grab=null;s.body=true;s.held=true;s.c1.set(this.c0);this.D.fill(0);s.place(this.up);if(hood){s.hoodTo=1;s.hood=.02}this.ride(this.pose0=this.pose(this.g),this.pose0.up,true);s.v.fill(0);s.todo=90}
   /* the pictures the camera goes between: the drop, the whole person with their feet, and for a top, once they stand, closer, with the slab still in
      the picture: how far it tips down, and what has to be seen: [side, height, towards you] */
-  shots(half,low){const h=this.s.top+.03,b=this.up+h,k=half+.03;return[{p:.15,see:[[this.x0+k,b+RISE,-1.3],[this.x0+k,0,-.85],[k,.05,.1]]},{p:.15,see:[[k,b,-.12],[k,b,.12],[k,-.02,.16]]},...(this.top?[{p:.28,see:[[k,b,-.12],[k,b,.12],[k,low,0]]}]:[])]}
+  shots(half,low){const h=this.s.top+.03,b=this.up+h,k=half+.03;return[{p:.15,see:[[this.x0+k,b+RISE,this.z0-.15],[this.x0+k,0,this.z0+.3],[k,.05,.1]]},{p:.15,see:[[k,b,-.12],[k,b,.12],[k,-.02,.16]]},...(this.top?[{p:.28,see:[[k,b,-.12],[k,b,.12],[k,low,0]]}]:[])]}
 }
 const RISE=.36,LIFT=.72,PUSH=1;   // how far they fall; how far the heel tips up behind; how far long sleeves are pushed up
 /* the bracelet: nobody wears it. It drops from its hook onto the slab, bounces a little and lies there, and goes back up in one move. Same words as Walker */

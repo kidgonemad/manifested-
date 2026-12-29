@@ -41,16 +41,17 @@ If the tee gets a new model, it keeps its photographed creases until the folds h
 
 ## v5.2
 
-`v5.2/` is its own page (`/v5.2/`): v5.1 plus whatever is being tried out. Right now that is the real flat photos of the Slayr Sweats in the buy section and a comparison of three versions of the Crop Tee.
+`v5.2/` is its own page (`/v5.2/`): v5.1 plus whatever is being tried out. Right now that is the real flat photos of the Slayr Sweats in the buy section and a comparison of three versions of the Crop Tee and of the Leather Pants.
 
 | File | What it is |
 | --- | --- |
 | `v5.2/compare.html` | Three versions of the tee next to each other: as it was, NeDO exactly as downloaded, and NeDO with our change (the one v5.1 and v6 use). It is one cloth drawn three times, so all three get the same pull. Written by `tools/v5.2/build.js`, the page itself is `compare.js` and `compare.css` |
-| `v5.2/leather-tee-folds-plain.bin` | The folds from the unchanged NeDO, only used by the comparison |
+| `v5.2/compare-pants.html` | The same for the Leather Pants, on the invisible woman or man and from the back first. Three columns on every screen; a tap on a name shows that version alone and larger. It loads v5.2's `folds.js` and `body.js`, the tee's page loads v5.1's `folds.js` |
+| `v5.2/leather-tee-folds-plain.bin`, `leather-leggings-folds-plain.bin` | The folds from the unchanged NeDO, only used by the comparison. The pants' file is calculated with `PLAIN=1 tools/v5.2/nedo/bake.sh leather-leggings`, after every new model or body |
 | `v5.2/shop/` | Photos of the pants, front and back, 1200 x 1500 |
 | `v5.2/engine.js`, `ui.js`, `index.html` | Written by `tools/v5.2/build.js` out of v5.1's files, don't edit |
 
-Everything else is read from v5.1's own files. After a change to v5.1's `engine.js`, `ui.js` or `index.html`, or to a file in `v5.2/`, run `node tools/v5.2/build.js`. `node tools/v5.2/test.js` opens every piece and pulls and drops the tee (`node tools/v5.2/test.js /` does that on v5.1), `node tools/v5.2/compare.js` checks the comparison.
+Everything else is read from v5.1's own files. After a change to v5.1's `engine.js`, `ui.js` or `index.html`, or to a file in `v5.2/`, run `node tools/v5.2/build.js`. `node tools/v5.2/test.js` opens every piece and pulls and drops the tee (`node tools/v5.2/test.js /` does that on v5.1), `node tools/v5.2/compare.js` checks both comparisons (`node tools/v5.2/compare.js same`, `mouse` or `finger`, then `tee` or `pants`, runs one part).
 
 ## v6
 

@@ -9,3 +9,12 @@
 @media(min-aspect-ratio:115/100){
 .trio{height:calc(100svh - var(--nav) - 250px);min-height:380px}.cmp .tx{padding:28px 22px 12px}.cmp h1{font-size:56px}.cmp .tx p{font-size:19px;margin-top:8px}
 .names{grid-template:1fr/repeat(3,1fr)}.names li{border-top:0;border-left:1px solid var(--hair);padding:16px 22px 0;text-align:center}.names li:first-child{border-left:0}.names b{font-size:19px}.names span{font-size:15px;text-wrap:balance}}
+/* compare-pants.html : tall and narrow, so three columns on every screen. On an upright phone a name is a button: one version alone, from close up */
+.legs .trio{height:calc(100svh - var(--nav) - 290px);min-height:385px}.legs .names{grid-template:1fr/repeat(3,1fr)}.legs .names li{padding:0;border-top:0;border-left:1px solid var(--hair);text-align:center}.legs .names li:first-child,.legs .one li{border-left:0}
+.legs .names button{width:100%;padding:10px 6px 8px;line-height:1.25;text-align:center;color:inherit;cursor:inherit}.legs .names button:enabled{pointer-events:auto;cursor:pointer}.legs .names b{font-size:15px;text-wrap:balance}.legs .names span{font-size:13px;text-wrap:balance;margin-top:2px}
+.legs .acts{flex-wrap:wrap;justify-content:center;gap:8px 6px;padding:0 10px}.legs .acts::after{content:none}
+.legs .one button{opacity:.45}.legs .one button[aria-pressed=true]{opacity:1}
+@media(min-aspect-ratio:115/100){.legs .acts{gap:8px}.legs .trio{height:calc(100svh - var(--nav) - 226px)}.legs .names button{padding:16px 22px 10px}.legs .names b{font-size:19px}.legs .names span{font-size:15px}}
+/* a phone held sideways: buttons, pants and nothing else fill the screen. The names stand beside the pants */
+@media(min-aspect-ratio:115/100) and (max-height:500px){.legs{grid-template:"ctl" auto "box" auto "tip" auto "note" auto/1fr}.legs .tx{position:absolute;clip-path:inset(50%)}.legs .ctl{display:contents}.legs .acts{grid-area:ctl;flex-wrap:nowrap;justify-content:safe center;padding:6px max(18px,env(safe-area-inset-left))}.legs .tip{grid-area:tip;padding-top:12px}
+.legs .trio{height:calc(100svh - var(--nav) - 52px);min-height:240px}.legs .names li{text-align:left}.legs .names button{text-align:left;width:50%;padding:12px 0 0 14px}.legs .names li:first-child button{padding-left:max(14px,env(safe-area-inset-left))}.legs .names b{font-size:15px}.legs .names span{font-size:13px;text-wrap:wrap}}

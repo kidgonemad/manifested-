@@ -2,6 +2,8 @@
 # Calculates the folds of one piece again, after its model or the body changed.   WORK=<empty folder> NEDO=<copy of github.com/zhojyu/nedo at c9134bf> tools/v5.2/nedo/bake.sh <piece> [<piece> …]
 # <piece>: leather-tee leather-leggings camo-shorts waffle-long-sleeve strapped-hoodie strapped-hoodie-short black grey. Results that are already in WORK are kept, so a stopped run goes on where it was.
 # Needs Python with torch, warp-lang, trimesh, PyYAML, numba, scipy, scikit-image, pillow (PY=<python> picks one), Node and Playwright. About 20 minutes per piece on 4 processor cores (J=<runs at once>), no graphics card.
+# PLAIN=1 tools/v5.2/nedo/bake.sh <piece>   calculates the same positions with NeDO as downloaded, without our lasting creases: <piece>/plain in WORK, then v5.2/<piece>-folds-plain.bin. Only the comparison page needs it
+# (v5.2/compare-pants.html, leather-leggings). Run it after the normal one, it uses the same recorded positions. The plain file of the tee was made by an earlier version of this script and is kept as it is.
 set -e
 H=$(cd "$(dirname "$0")" && pwd); export ROOT=$(cd "$H/../../.." && pwd) PY=${PY:-python3} WORK NEDO H TH=1 OMP_NUM_THREADS=1; J=${J:-4}; mkdir -p "$WORK"
 # cloth that was bent hard on the floor keeps a kink: NeDO has no such thing, kinks.patch adds it to a copy
@@ -20,10 +22,13 @@ piece(){ export PIECE="$WORK/$1"; mkdir -p "$PIECE/first" "$PIECE/run"; case $1 
   case $1 in black|grey) [ -f "$PIECE/flat.npz" ]||{ echo "$1: first the smooth surface, see tools/v5.2/fabric (flat.npz into $PIECE)"; exit 1; };; esac
   [ -f "$PIECE/poses.json" ]||for h in free w m; do node "$H/hands.js" "$1" "$PIECE" $h; done   # 28 positions: empty and on the floor, on the woman, on the man
   one(){ [ -f "$PIECE/$1/$2.npz" ]||"$PY" "$H/drape.py" "$2" "$PIECE/$1/$2.npz" "${@:3}" > "$PIECE/$1/$2.log" 2>&1; }; export -f one
+  if [ -n "$PLAIN" ]; then mkdir -p "$PIECE/plain"
+    "$PY" -c "import json;print('\n'.join(json.load(open('$PIECE/poses.json'))['order']))"|env -u KINK -u FLAT xargs -P$J -I{} bash -c 'one plain {} n=36'
+    "$PY" "$H/pack2.py" "$PIECE/plain" "$ROOT/v5.2/$1-folds-plain.bin"; return; fi
   printf 'empty\nfloor0\nfloor1\n'|xargs -P$J -I{} bash -c 'one first {} n=32'    # first without kinks, to see where the floor bends the cloth
   "$PY" -c "import json;print('\n'.join(json.load(open('$PIECE/poses.json'))['order']))"|FLAT="$PIECE/first" KINK=1 xargs -P$J -I{} bash -c 'one run {} n=36'
   "$PY" "$H/calm.py" "$PIECE/run"                                                 # softer where cloth is pinched or sinks into a gap of the mannequin
   "$PY" "$H/check2.py" "$PIECE/run"; PAGE=1 "$PY" "$H/look2.py" "$PIECE/look.png" "$PIECE"/run/{pull0,pull1,empty,floor0}.npz
   "$PY" "$H/pack2.py" "$PIECE/run" "$ROOT/v5.2/m/$1-folds.bin"; }
-for p in "$@"; do ( if [ "$p" = leather-tee ]; then tee; else piece "$p"; fi ); done
+for p in "$@"; do ( if [ "$p" = leather-tee ]; then [ -z "$PLAIN" ]||{ echo "leather-tee: its plain file stays as it is, see the top of this script"; exit 1; }; tee; else piece "$p"; fi ); done
 cd "$ROOT"; node tools/v5.2/build.js; node tools/v5.2/test.js

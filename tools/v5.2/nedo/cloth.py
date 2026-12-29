@@ -43,6 +43,18 @@ def give(pose): # on a body the fabric gives: every side of a cage triangle gets
     q=s**2*np.stack([(E[:,:,0]**2).sum(1),(E[:,:,1]**2).sum(1),((E[:,:,1]-E[:,:,0])**2).sum(1)],1);e1=E[:,:,0]/np.linalg.norm(E[:,:,0],axis=1)[:,None];n=np.cross(E[:,:,0],E[:,:,1]);n/=np.linalg.norm(n,axis=1)[:,None]+1e-15;P=np.stack([e1,np.cross(n,e1)],2)
     A=np.einsum('tcd,tce->tde',P,E);G=np.zeros((len(CF),2,2));G[:,0,0]=q[:,0];G[:,1,1]=q[:,1];G[:,0,1]=G[:,1,0]=(q[:,0]+q[:,1]-q[:,2])/2;Ai=np.linalg.inv(A);w,V=np.linalg.eigh(np.swapaxes(Ai,1,2)@G@Ai);U=(V*np.sqrt(np.clip(w,.25,6))[:,None])@np.swapaxes(V,1,2)
     return P@U@np.swapaxes(P,1,2)+n[:,:,None]*n[:,None]
+def taut(pose): # worn: how much the body holds the cloth, 0 loose .. 1 stretched. Per cage triangle, across and along the piece. In the bend of a knee or under the seat it has room along the leg, that is where worn cloth folds
+    if not(pose['body'] and pose['held']):return np.zeros(len(CF)),np.zeros(len(CF))
+    from scipy.spatial import cKDTree
+    ss=lambda x,a,b:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1));p=np.array(pose['x']).reshape(-1,3);A=np.stack([C[CF[:,1]]-C[CF[:,0]],C[CF[:,2]]-C[CF[:,0]]],2).astype(float);B=np.stack([p[CF[:,1]]-p[CF[:,0]],p[CF[:,2]]-p[CF[:,0]]],2)
+    n=np.cross(A[:,:,0],A[:,:,1]);n/=np.linalg.norm(n,axis=1)[:,None]+1e-15;up=np.array([0,1.,0])-n*n[:,1:2];up/=np.linalg.norm(up,axis=1)[:,None]+1e-9;F=B@np.linalg.pinv(A);long=np.linalg.norm(np.einsum('tcd,td->tc',F,up),axis=1);wide_=np.linalg.norm(np.einsum('tcd,td->tc',F,np.cross(up,n)),axis=1)
+    f=CF.copy();f[TURN]=f[TURN][:,[0,2,1]];N=np.zeros((nb,3));c=np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]])
+    for k in range(3):np.add.at(N,f[:,k],c)
+    N/=np.linalg.norm(N,axis=1)[:,None]+1e-12;T=cKDTree(p);Z=np.zeros(nb)
+    for i,Q in enumerate(T.query_ball_point(p,.075)): # hollow or round, up and down the piece
+        q=np.array(Q);d=p[q]-p[i];l=np.linalg.norm(d,axis=1);o=(l>.03)&(np.abs(d[:,1])>.8*l)&(N[q]@N[i]>.3);Z[i]=(2*(d[o]@N[i])/l[o]**2).mean() if o.sum()>2 else 0
+    for i in range(3):Z=np.array([Z[q].mean() for q in T.query_ball_point(p,.03)])
+    hollow=ss(Z,1.,6.)[CF].mean(1);return ss(wide_,1.,1.05),(1-(1-ss(long,.99,1.04))*(1-ss(wide_,1.03,1.25)))*(1-hollow)   # cloth that is stretched round the leg gets shorter along it
 def flat(ex,ey,S=None): # cut size: a little wider and longer than it hangs, that is where folds come from
     a,b,c=X[FW[:,0]],X[FW[:,1]],X[FW[:,2]];u,v=b-a,c-a
     if S is not None:S=np.repeat(S,len(FW)//len(CF),0);u,v=np.einsum('tcd,td->tc',S,u),np.einsum('tcd,td->tc',S,v)

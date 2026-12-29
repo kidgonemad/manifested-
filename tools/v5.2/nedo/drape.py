@@ -10,7 +10,7 @@ from scipy.spatial import cKDTree
 A=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/fabrics.json'))[os.path.basename(os.environ['PIECE'])];A.update(a.split('=') for a in sys.argv[3:]);g=lambda k,d:float(A.get(k,d))
 name,out=sys.argv[1],sys.argv[2];lat_of=lambda i:int(np.linalg.norm(X-C[i],axis=1).argmin());pose=PJ['out'][name];w=inference_weights(load_checkpoint(os.environ['NEDO']+'/checkpoints/2026-12-05.pt'));net=LearnedOptimizer(**w['config']['network']).eval();net.load_state_dict(w['network'])
 x0=skin(pose);T=lambda a:torch.tensor(a,dtype=torch.float32);mat=Material(density=g('rho',.33),tri_ke=g('ke',60),tri_ka=g('ka',g('ke',60)),edge_ke=g('b',.01),friction=.5)
-m=ModelBuilder(T(X),torch.tensor(FW)).build(mat,PhysicsConfig(dt=1/g('fps',300),gravity=9.81,damping_rate=g('damp',12)));dm,ar=flat(g('ex',1.03),g('ey',1.01),give(pose));m.dm_inverse=T(np.linalg.inv(dm)).contiguous();m.face_area=T(ar)
+m=ModelBuilder(T(X),torch.tensor(FW)).build(mat,PhysicsConfig(dt=1/g('fps',300),gravity=9.81,damping_rate=g('damp',12)));tw,tl=(np.repeat(v,len(FW)//len(CF)) for v in taut(pose));fit=g('fit',1);dm,ar=flat(1+(g('ex',1.03)-1)*(1-fit*tw),1+(g('ey',1.01)-1)*(1-fit*tl),give(pose));m.dm_inverse=T(np.linalg.inv(dm)).contiguous();m.face_area=T(ar)
 bd=m.bending_indices.numpy();u=lambda v:v/np.maximum(np.linalg.norm(v,axis=1,keepdims=True),1e-12)
 def turn(P):
     p0,p1,p2,p3=(P[bd[:,k]] for k in range(4));f1,f2,ed=u(np.cross(p2-p0,p3-p0)),u(np.cross(p3-p1,p2-p1)),u(p3-p2);return np.arctan2((ed*np.cross(f1,f2)).sum(1),(f1*f2).sum(1))
@@ -19,7 +19,12 @@ if os.environ.get('KINK'): # cloth that was bent hard on the floor, more than wh
     flat_=os.environ['FLAT'];ref=turn(np.load(flat_+'/empty.npz')['y']);k=np.zeros(len(bd))
     for c in('floor0','floor1'):
         q=turn(np.load(f'{flat_}/{c}.npz')['y'])-ref;q=np.where(np.abs(q)>1.2,0,q);q=np.sign(q)*np.maximum(np.abs(q)-g('yield',.06),0);k=np.where(np.abs(q)>np.abs(k),q,k)
-    k*=g('kink',.6)*(soft>.3);m.bending_weight=T(np.r_[m.bending_weight.numpy(),k]).contiguous()
+    k*=g('kink',.6)*(soft>.3)
+    if pose['body'] and pose['held']: # what hanging and lying about has bent is pulled out again where the body holds the cloth, and is weaker everywhere else
+        t=np.zeros(nw);w=np.zeros(nw)
+        for c in range(3):np.add.at(t,FW[:,c],1-(1-tw)*(1-tl));np.add.at(w,FW[:,c],1)
+        t/=np.maximum(w,1);k*=g('wear',.5)*(1-fit*(t[bd[:,2]]+t[bd[:,3]])/2)
+    m.bending_weight=T(np.r_[m.bending_weight.numpy(),k]).contiguous()
 if pose['body'] and pose['held']:bv,bf=body(pose)
 elif pose['held']:bv,bf=np.zeros((0,3)),np.zeros((0,3),int)
 else:s=1.6;bv=np.array([[x,y,z] for y in(-.1,.0) for x,z in((-s,-s),(s,-s),(s,s),(-s,s))]);bf=np.array([[4,6,5],[4,7,6],[0,1,2],[0,2,3],[0,5,1],[0,4,5],[1,6,2],[1,5,6],[2,7,3],[2,6,7],[3,4,0],[3,7,4]])
