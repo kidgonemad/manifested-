@@ -25,8 +25,8 @@ const HEAD=`attribute uvec3 fi;
  void crease(inout vec3 X,inout vec3 N,uvec3 fi,float g){uint far=(fi.y>>16)&255u,s=fi.y>>24;if(fon<.002||far==0u||g<.002){kP+=g;return;}
   vec4 fg=vec4(fi.z&255u,(fi.z>>8)&255u,(fi.z>>16)&255u,fi.z>>24)/255.;vec3 w=vec3(1.-fg.x-fg.y,fg.xy);ivec2 a=spot(fi.x&65535u),b=spot(fi.x>>16),c=spot(fi.y&65535u);vec4 S=w.x*texelFetch(fS,a,0)+w.y*texelFetch(fS,b,0)+w.z*texelFetch(fS,c,0),D=w.x*texelFetch(fD,a,0)+w.y*texelFetch(fD,b,0)+w.z*texelFetch(fD,c,0);
   vec2 q=fg.zw*2.-1.;vec3 o=vec3(q,1.-abs(q.x)-abs(q.y));if(o.z<0.)o.xy=(1.-abs(o.yx))*vec2(o.x<0.?-1.:1.,o.y<0.?-1.:1.);o=normalize(o);
-  float h=(float(far)-128.)*1.5e-4;vec3 f=normalize(o+D.xyz*fon),x=cross(o,f);float d=max(dot(o,f),-.9);
-  X+=S.xyz*fon+h*(f-o);N=N*d+cross(x,N)+x*(dot(x,N)/(1.+d));   // whatever lies on the sheet turns with it, so distances stay
+  float h=(float(far)-128.)*1.5e-4,on=fon*(1.-smoothstep(.005,.016,abs(h)));vec3 f=normalize(o+D.xyz*on),x=cross(o,f);float d=max(dot(o,f),-.9);
+  X+=S.xyz*on+h*(f-o);N=N*d+cross(x,N)+x*(dot(x,N)/(1.+d));   // whatever lies on the sheet turns with it, so distances stay. What stands far away from it, like the wing of a shoulder, would swing like the end of a lever: the folds let go of it bit by bit (on)
   #ifdef LABEL
   X-=o*.0022*fon;
   #endif
@@ -147,14 +147,20 @@ const make=async(w,b,sim,smooth,stop)=>{const{G,u,U}=sim.sheet,go=bites(stop),hl
   const near=(x,y,z)=>{const a=Math.floor(x/cell),b=Math.floor(y/cell),d=Math.floor(z/cell);let bd=9,bi=-1;for(let R=1;R<5&&bi<0;R+=1)for(let r=-R;r<=R;r++)for(let s=-R;s<=R;s++)for(let t=-R;t<=R;t++){const l=grid.get(gk(a+r,b+s,d+t));if(l)for(const j of l){const e=(X0[j*3]-x)**2+(X0[j*3+1]-y)**2+(X0[j*3+2]-z)**2;if(e<bd){bd=e;bi=j}}}if(bi<0)return false;
     let best=1e9;for(let q=ring8.at[bi];q<ring8.at[bi+1];q++){const A=bi*3,Bq=ring8.a[q]*3,C=ring8.b[q]*3,ux=X0[Bq]-X0[A],uy=X0[Bq+1]-X0[A+1],uz=X0[Bq+2]-X0[A+2],vx=X0[C]-X0[A],vy=X0[C+1]-X0[A+1],vz=X0[C+2]-X0[A+2],dx=x-X0[A],dy=y-X0[A+1],dz=z-X0[A+2],uu=ux*ux+uy*uy+uz*uz,uv=ux*vx+uy*vy+uz*vz,vv=vx*vx+vy*vy+vz*vz,du=dx*ux+dy*uy+dz*uz,dv=dx*vx+dy*vy+dz*vz,g=uu*vv-uv*uv;if(g<1e-16)continue;let s=clip((vv*du-uv*dv)/g,0,1),t=clip((uu*dv-uv*du)/g,0,1);const o=s+t;if(o>1){s/=o;t/=o}const e=(dx-ux*s-vx*t)**2+(dy-uy*s-vy*t)**2+(dz-uz*s-vz*t)**2;if(e<best){best=e;out.p[0]=bi;out.p[1]=ring8.a[q];out.p[2]=ring8.b[q];out.w[0]=s;out.w[1]=t}}
     if(best>1e8){out.p[0]=out.p[1]=out.p[2]=bi;out.w[0]=out.w[1]=0}return true};
+  // some points lie over a gap between two panels, at an armhole for example, where the sheet has nothing. The nearest edge is once the one side and once the other, and neighbours were torn apart. They take a share of the three cage points that carry them instead
+  const sheetAt=v2?new Int32Array(nb).fill(-1):null;if(v2)for(let t=0;t<H.nf;t++)for(let e=0;e<3;e++){const c=Z.cf[t*3+e];if(sheetAt[c]<0)sheetAt[c]=Z.lat[t*L+(e===0?at(m,0):e===1?at(0,m):at(0,0))]}
+  const across=(b0,b1,b2,w1,w2,x,y,z)=>{if(!v2||b0>=nb||b1>=nb||b2>=nb)return;const p=[sheetAt[b0],sheetAt[b1],sheetAt[b2]];if(p.some(v=>v<0))return;const d=away(x,y,z),op=out.p,ow=out.w;out.p=p;out.w=[w1,w2];if(away(x,y,z)>Math.max(.004,d-.001)){out.p=op;out.w=ow}};
   let lk=-1,lt;const place=(b0,b1,b2,w1,w2,x,y,z)=>{if(b0>=cloth||b1>=cloth&&w1>.002||b2>=cloth&&w2>.002)return false;const k=v2&&b0<nb?key(b0,b1,b2):-1;if(k>=0){if(k!==lk){lk=k;lt=tri.get(k)}if(lt!==undefined){const c=Z.cf,q=lt*3,w0=1-w1-w2,wt=e=>c[q+e]===b0?w0:c[q+e]===b1?w1:w2;let i=wt(0)*m,j=wt(1)*m,fi=Math.min(m-1,Math.floor(i+1e-6)),fj=Math.floor(j+1e-6);if(fi+fj>m-1)fj=m-1-fi;let u=clip(i-fi,0,1),v=clip(j-fj,0,1);const o=lt*L,A=at(fi+1,fj),Bq=at(fi,fj+1);out.p[0]=Z.lat[o+A];out.p[1]=Z.lat[o+Bq];
       if(u+v<=1||fi+fj+1>m-1){const s=u+v;if(s>1){u/=s;v/=s}out.p[2]=Z.lat[o+at(fi,fj)];out.w[0]=v;out.w[1]=1-u-v}else{out.p[0]=Z.lat[o+at(fi+1,fj+1)];out.p[1]=Z.lat[o+A];out.p[2]=Z.lat[o+Bq];out.w[0]=1-v;out.w[1]=1-u}return true}}return near(x,y,z)};
   const away=(x,y,z)=>{const[a,b,d]=out.p,[s,t]=out.w,q=e=>(1-s-t)*X0[a*3+e]+s*X0[b*3+e]+t*X0[d*3+e];return Math.hypot(x-q(0),y-q(1),z-q(2))};
   const sit=async(pos,bi,bw,self,light)=>{const c=pos.count,p=pos.array,B3=bi.array,W2=bw.array,fi=new Uint32Array(c*3);for(let i=0;i<c;i++){if(i%4096===4095)await go();const x=lo[0]+p[i*3]/65535*(hi[0]-lo[0]),y=lo[2]+p[i*3+2]/65535*(hi[2]-lo[2]),z=-(lo[1]+p[i*3+1]/65535*(hi[1]-lo[1]));
      if(self){out.p[0]=out.p[1]=out.p[2]=weld[i];out.w[0]=out.w[1]=0}else{if(!place(B3[i*3],B3[i*3+1],B3[i*3+2],W2[i*2]/255,W2[i*2+1]/255,x,y,z))continue;
       // what lies on top of the cloth, a pocket or a tape, goes with the cloth right below it and keeps its distance
-      if(away(x,y,z)>.0006)near(x,y,z)}
-     const[a,b,d]=out.p,[wb,wd]=out.w,wa=1-wb-wd,o=e=>wa*N0[a*4+e]+wb*N0[b*4+e]+wd*N0[d*4+e],q=e=>wa*X0[a*3+e]+wb*X0[b*3+e]+wd*X0[d*3+e];let nx=o(0),ny=o(1),nz=o(2);const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;const h=(x-q(0))*nx+(y-q(1))*ny+(z-q(2))*nz,s=light?Math.max(1,Math.round(wa*light[a]+wb*light[b]+wd*light[d])):0;
+      if(away(x,y,z)>.0006){const own=v2&&B3[i*3]<nb&&tri.has(key(B3[i*3],B3[i*3+1],B3[i*3+2])),op=out.p,ow=out.w,d=away(x,y,z);out.p=[0,0,0];out.w=[0,0];near(x,y,z);
+       // the raised edge of a panel is centimetres away from any cloth: which one is nearest changes from point to point there. It stays with the cloth that carries it, unless another is twice as near
+       if(own){if(away(x,y,z)>d*.5){out.p=op;out.w=ow}}else across(B3[i*3],B3[i*3+1],B3[i*3+2],W2[i*2]/255,W2[i*2+1]/255,x,y,z)}}
+     const[a,b,d]=out.p,[wb,wd]=out.w,wa=1-wb-wd,o=e=>wa*N0[a*4+e]+wb*N0[b*4+e]+wd*N0[d*4+e],q=e=>wa*X0[a*3+e]+wb*X0[b*3+e]+wd*X0[d*3+e];let nx=o(0),ny=o(1),nz=o(2);const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;let h=(x-q(0))*nx+(y-q(1))*ny+(z-q(2))*nz;const all=Math.hypot(x-q(0),y-q(1),z-q(2));if(all>.005)h=h<0?-all:all;   // far away is far away, sideways too
+     const s=light?Math.max(1,Math.round(wa*light[a]+wb*light[b]+wd*light[d])):0;
      const g=Math.abs(nx)+Math.abs(ny)+Math.abs(nz);let ox=nx/g,oy=ny/g;if(nz<0){const t=ox;ox=(1-Math.abs(oy))*(ox<0?-1:1);oy=(1-Math.abs(t))*(oy<0?-1:1)}const r=Math.round;
      fi[i*3]=a|b<<16;fi[i*3+1]=d|clip(r(h/1.5e-4)+128,1,255)<<16|s<<24;fi[i*3+2]=r(wb*255)|r(wd*255)<<8|r((ox*.5+.5)*255)<<16|r((oy*.5+.5)*255)<<24}
     return new T.BufferAttribute(fi,3)};
