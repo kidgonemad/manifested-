@@ -38,7 +38,7 @@ def beside(P,r=.016,along=.04): # how far the nearest cloth is that belongs to a
             if len(j):g[i]=np.linalg.norm(P[j]-P[i],axis=1).min()
     return g
 if FB.get('layers'): # two edges of a zip, the two layers of an armhole: folds that push only one of them open a gap or go through the other. The closer they lie, the less they fold
-    a,b,k=FB['layers'];g=np.minimum.reduce([beside(X)]+[beside(Z[n]['x0'].astype(float)) for n in('worn','worn-m') if n in R]);q=np.clip((g-a)/(b-a),0,1);l=grow(1-q*q*(3-2*q),2,5);c*=1-(1-k)*l;print('close to another layer: %.1f%% of the cloth'%((l>.05).mean()*100))
+    a,b,k=FB['layers'];g=np.minimum.reduce([beside(X)]+[beside(Z[n]['x0'].astype(float)) for n in('worn','worn-m') if n in R]);q=np.clip((g-a)/(b-a),0,1);l=1-q*q*(3-2*q);l=np.maximum(l,grow(l.copy(),2,5));c*=1-(1-k)*l;print('close to another layer: %.1f%% of the cloth'%((l>.05).mean()*100))
 for x,y,z,r,k in FB.get('spots',[]): # places found on the page, worn, as page.js prints them: x y z in metres, how far around, how much of the folds stays
     P=Z['worn']['x0'].astype(float);q=np.clip(np.linalg.norm(P-[x,y,z],axis=1)/r,0,1);l=1-q*q*(3-2*q);c*=1-(1-k)*l;print('soft spot at',(x,y,z),': %d points'%(l>.05).sum())
 np.save(f,c.astype(np.float32))
