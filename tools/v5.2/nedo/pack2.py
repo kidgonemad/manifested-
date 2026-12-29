@@ -47,7 +47,9 @@ if __name__=='__main__':
     def shifts(DD):
         e=np.concatenate([near(np.round(D/sd).astype(np.int64),off,lo,False).T.reshape(-1) for D in DD]);z=(e<<1)^(e>>63);assert z.max()<65536;return (z&255).astype(np.uint8).tobytes()+(z>>8).astype(np.uint8).tobytes()
     B=dict(cf=CF.astype('<u2').tobytes(),lat=lat.astype('<u2').tobytes(),x=enc((X-xl)/sx),f=enc(np.concatenate(FK)/sf),b=enc(np.concatenate(BK)/sb0),d=shifts(DK));flatf=D+'flat.npz';fl=os.path.exists(flatf) and not os.environ.get('NOFLAT')
-    if fl:q=np.load(flatf);B['fl']=enc(q['fl']/sd);B['fc']=np.clip(np.round(q['fc'].reshape(-1)*255 if q['fc'].dtype.kind=='f' else q['fc'].reshape(-1)),0,255).astype(np.uint8).tobytes()
+    # fl: the softened way from the photographed to the ironed cloth, it moves every layer. fr: what it leaves out, so the page gets the photographed cloth back exactly
+    if fl:SHEET=np.load(D+'sheet.npz')['X'].astype(float)
+    if fl:q=np.load(flatf);B['fl']=enc(q['fl']/sd);B['fr']=enc((q['Xs'].astype(float)-SHEET-q['fl'])/sd);B['fc']=np.clip(np.round(q['fc'].reshape(-1)*255 if q['fc'].dtype.kind=='f' else q['fc'].reshape(-1)),0,255).astype(np.uint8).tobytes()
     o={};b=b''
     for k,v in B.items():b+=b'\0'*(-len(b)%4);o[k]=len(b);b+=v
     who=[PJ['out'].get(n,{}).get('who') or ('w' if n=='worn' else '') for n in TR];H=dict(v=2,m=m,k=K,names=TR,mode=[0 if n in AS else mode(n) for n in TR],who=who,n=nw,nb=nb,nf=len(CF),lo=M['lo'].tolist(),hi=M['hi'].tolist(),xlo=xl.tolist(),cage=round(float(C.astype(np.float32).astype(np.float64).sum()),3),sx=sx,sd=sd,sf=sf,sb0=sb0,flat=int(fl),turn=TURN.tolist(),**{**HEAD,**PLAIN,**{k:json.loads(v) for k,v in A.items()}},**o)

@@ -5,6 +5,11 @@
    Written down from memory of those tables: this job has no internet. Everything may differ by 5 %, as the plan says; that covers about one size up and down. */
 const TOL=.05,one=(H,f,g,name)=>({name,H,GIRTH:g,HEIGHT:Object.fromEntries(Object.entries({shoulder:.818,elbow:.630,wrist:.485,knee:.285,ankle:.039,...f}).map(([k,v])=>[k,v*H]))});
 const PEOPLE={w:one(1.72,{bust:.72,waist:.62,hip:.505,crotch:.47},{bust:.88,waist:.72,hip:.96},'woman'),m:one(1.80,{bust:.725,waist:.615,hip:.51,crotch:.48},{bust:.98,waist:.86,hip:1.01},'man')};
+/* The leather pants are worn by a curvier woman. That is wanted, not a mistake: the owner chose this shape after a photo and asked for it twice (sculpted, lifting pants).
+   So pieces with curvy:1 in body.js have their own row for her waist and hips, the sizes she was given then. The wide trousers show the same shape in part (curvy:.5):
+   there the row lies as far between the table and this one as curvy says. All heights, the crotch too, and the 5 % stay as in the table above. */
+const CURVY={waist:.66,hip:1.12},FITS=()=>{const p=require('path');return new Function(require('fs').readFileSync(p.join(process.env.CHECK_ROOT||p.resolve(__dirname,'../..'),'body.js'),'utf8').split('/* How a piece is worn')[0]+';return Body.FITS')()};
+const inside=(who,piece)=>{const P=PEOPLE[who],u=who==='w'&&(FITS()[piece]||{}).curvy||0,G={...P.GIRTH};for(const k in CURVY)G[k]+=(CURVY[k]-G[k])*u;return u?{...P,GIRTH:G}:P};   // who the checks expect in this piece
 /* where a garment sits on somebody who stands, in metres above the ground: [lowest, highest].
    The cloth over the middle of the shoulder lies 0 to 8 cm above the shoulder joint (.818): the shoulder slopes up to the neck.
    A waistband belongs between the widest hip and a little over the narrowest waist. Cuffs end at the wrist (.485), up to 5 cm over it and 7 cm under it for a loose sleeve on a bent arm. */
@@ -28,4 +33,4 @@ const measure=(C,g,P)=>{const A=arms(C,g,P),T=C.filter((_,k)=>!A[k]),lo=Math.min
  if(has(E.crotch-.12,E.crotch+.10))for(let y=E.crotch-.12;y<E.hip+.06;y+=.0025){const s=at(y);if(s&&s.one){o.height.crotch=y;break}}
  {let m=-9,w=0;for(const q of C)for(let i=0;i<=24;i++){const t=i/24,x=Math.abs(q[0]+(q[3]-q[0])*t),r=q[6]+(q[7]-q[6])*t,d=Math.abs(x-.105*P.H),y=q[1]+(q[4]-q[1])*t+g;if(d<r)m=Math.max(m,y+Math.sqrt(r*r-d*d));if(Math.abs(y-E.shoulder+.04)<.05)w=Math.max(w,x+r)}if(m>E.shoulder-.2){o.height.shoulder=m;o.shoulderWide=2*w}}   // the top of the shoulder, right over the joint
  return o};
-module.exports={TOL,PEOPLE,SITS,measure,cut,parts,arms,tape,ring};
+module.exports={TOL,PEOPLE,inside,SITS,measure,cut,parts,arms,tape,ring};

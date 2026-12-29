@@ -24,6 +24,6 @@ const even=(s,V)=>{const m=V.length,n=s.p.ns,key=new Map(),act=[],P=V.map(v=>s.o
 const settle=async(E,who)=>{const s=await F.wear(E,PIECE,who||'w',who?undefined:null);for(let i=0;i<420;i++){s.step(1/60);s.skin()}return s};
 (async()=>{const V=mesh(PIECE),write=process.argv[2]==='write',R=[[.03,.38,'below the knee'],[.40,.70,'thigh']];
  const say=async(t,E,who)=>{const s=await settle(E,who);for(const[a,b,n]of R)console.log(`${t}, ${n}: ${outline(s,V,a,b)}`)};
- if(write){const E=F.fresh(),o={};E.Body.EVEN[PIECE]=null;for(const w of['w','m']){const b=even(await settle(E,w),V);console.log(w,'furthest',(Math.max(...b.map(Math.abs))*1000).toFixed(1),'mm');o[w]=[...b].map(v=>String.fromCharCode(69+Math.max(-34,Math.min(34,Math.round(v*1e4))))).join('')}
+ if(write){const E=F.fresh(),o={};E.Body.EVEN[PIECE]=E.Body.SCULPT[PIECE]=null;for(const w of['w','m']){const b=even(await settle(E,w),V);console.log(w,'furthest',(Math.max(...b.map(Math.abs))*1000).toFixed(1),'mm');o[w]=[...b].map(v=>String.fromCharCode(69+Math.max(-34,Math.min(34,Math.round(v*1e4))))).join('')}
   const f=F.ROOT+'body.js',t=fs.readFileSync(f,'utf8');if(!/const EVEN=\{[^\n]*\};\n/.test(t))throw Error('no EVEN in body.js');fs.writeFileSync(f,t.replace(/const EVEN=\{[^\n]*\};\n/,()=>`const EVEN={'${PIECE}':${JSON.stringify(o)}};\n`))}
  const E=F.fresh();await say('nobody',E,null);await say('woman',E,'w');await say('man',E,'m')})();

@@ -10,7 +10,7 @@ const Folds=(()=>{
 const T=THREE,A=w=>({f:`m/${w}-folds.bin`,s:`m/${w}-s.webp`}),SETS={'leather-tee':A('leather-tee'),'leather-leggings':A('leather-leggings'),'camo-shorts':A('camo-shorts'),'waffle-long-sleeve':A('waffle-long-sleeve'),
  'strapped-hoodie':{...A('strapped-hoodie'),c:'m/strapped-hoodie-sc.webp'},'strapped-hoodie-short':{...A('strapped-hoodie-short'),c:'m/strapped-hoodie-short-sc.webp'},black:{f:'m/black-folds.bin'},grey:{f:'m/grey-folds.bin'}};
 // how the coated leather shines where its photo creases are gone (STRIPS below), and how strongly light and shade of the calculated folds show in the other fabrics
-const SHINE={'leather-tee':{OC:'1.7',FZ:'.063',ST:'.9',TC:'1.'},'leather-leggings':{OC:'3.0',FZ:'.014',ST:'2.6',TC:'vec3(.965,.988,1.03)'}};
+const SHINE={'leather-tee':{OC:'1.7',FZ:'.063',ST:'.9',UP:'vec4(-.85,-.10,.15,.80)',TC:'1.'},'leather-leggings':{OC:'3.0',FZ:'.014',ST:'2.2',UP:'vec4(-1.,-.35,.0,.70)',TC:'vec3(.965,.988,1.03)'}};
 const note=(w,t)=>console.warn(`folds: ${w} ${t}`),HAVE=f=>(typeof OWN!=='undefined'&&OWN[f])||(typeof FV!=='undefined'&&FV[f]);
 const SW=256,clip=(v,a,b)=>v<a?a:v>b?b:v,hermite=(a,b,v)=>{v=clip((v-a)/(b-a),0,1);return v*v*(3-2*v)};
 
@@ -35,7 +35,7 @@ const HEAD=`attribute uvec3 fi;
 // coated leather, lit like the product photos: black, a big window upper left, a strip on the right. The shine comes from the way the folds face, nothing of it is painted on
  // stretched leather: two long, soft strips of light in front and two behind, bent round whatever is inside, and black in between. Small differences in the picture of the fabric don't count, only real seams do
 const STRIPS=`{float L=vc.g,gv=max(dot(nd,v),.02);L=mix(1.,L,smoothstep(.12,.38,abs(1.-L)));vec3 m=normalize(mix(n,nd,.18)),r1=reflect(-v,m);
-    float w1=pow(max(dot(r1,vec3(-.50,.52,.69))*.5+.5,0.),3.9),w2=pow(max(dot(r1,vec3(-.48,.50,-.72))*.5+.5,0.),3.9),ln=length(r1.xz);vec2 q=r1.xz/max(ln,1e-3);float up=smoothstep(.02,.40,ln)*smoothstep(-.75,.10,r1.y)*(1.-.92*smoothstep(.20,.85,r1.y));
+    float w1=pow(max(dot(r1,vec3(-.50,.52,.69))*.5+.5,0.),3.9),w2=pow(max(dot(r1,vec3(-.48,.50,-.72))*.5+.5,0.),3.9),ln=length(r1.xz);vec2 q=r1.xz/max(ln,1e-3);float up=smoothstep(.02,.40,ln)*smoothstep(UP.x,UP.y,r1.y)*(1.-.92*smoothstep(UP.z,UP.w,r1.y));
     vec4 a=max(vec4(dot(q,vec2(-.60,.80)),dot(q,vec2(.66,.75)),dot(q,vec2(-.60,-.80)),dot(q,vec2(.66,-.75))),0.),p=pow(a,vec4(14.)),t=pow(a,vec4(60.));float s=.07+up*(4.6*(p.x+p.z)+1.2*(p.y+p.w)+ST*(t.x+t.z));
     float occ=pow(clamp(L,0.,2.),OC),e=dot(nd-n,vec3(-.62,.62,.2)),gr=clamp(1.+.9*e,.5,1.8);
     float sp=s*gloss*occ*(FZ+.10*pow(1.-gv,4.))*mix(.5,1.,smoothstep(.03,.45,max(dot(n,v),0.)));
@@ -80,7 +80,7 @@ const sheetOf=async(b,B,H,sim,G,go)=>{const n=H.n,X0=new Float32Array(n*3),sb=ne
     // the corners of the cage triangles are sheet points too: they say where the counting starts
     const x=steps_(b,B+H.x,n,3,Int32Array),a=lat[at(m,0)]*3,c0=cf[0]*3,o=H.xlo||[0,1,2].map(c=>X[c0+c]-x[a+c]*H.sx);for(let i=0;i<n*3;i++)X0[i]=o[i%3]+x[i]*H.sx;
     // the sweats: the file has the ironed cloth, and the way from the cloth as it was photographed to it
-    if(H.flat&&H.fl!==undefined){fl=steps_(b,B+H.fl,n,3);X1=X0.slice();for(let i=0;i<n*3;i++)X0[i]-=fl[i]*H.sd}let far=0;for(let t=0;t<nf;t+=7){const a=lat[t*L+at(0,m)]*3,c=cf[t*3+1]*3;for(let k=0;k<3;k++)far=Math.max(far,Math.abs(X0[a+k]-X[c+k]))}if(far>.002)throw Error('belong to an older model and have to be calculated again');sheetOf.at=at;
+    if(H.flat&&H.fl!==undefined){fl=steps_(b,B+H.fl,n,3);X1=X0.slice();for(let i=0;i<n*3;i++)X0[i]-=fl[i]*H.sd;if(H.fr!==undefined){const r=steps_(b,B+H.fr,n,3);for(let i=0;i<n*3;i++)X0[i]-=r[i]*H.sd}}let far=0;for(let t=0;t<nf;t+=7){const a=lat[t*L+at(0,m)]*3,c=cf[t*3+1]*3;for(let k=0;k<3;k++)far=Math.max(far,Math.abs(X0[a+k]-X[c+k]))}if(far>.002)throw Error('belong to an older model and have to be calculated again');sheetOf.at=at;
   }else{weld=new Uint16Array(b.slice(B+H.w,B+H.w+n*2));const skin=G.children.find(m=>m.geometry.attributes.position.count===n&&m.geometry.attributes.aT);if(!skin)throw Error('belong to an older model and have to be calculated again');const g=skin.geometry,P=g.attributes.position.array,bi=g.attributes.bi.array,bw=g.attributes.bw.array,lo=H.lo,hi=H.hi,ix=g.index.array;I=new Uint32Array(ix.length);for(let i=0;i<ix.length;i++)I[i]=weld[ix[i]];
     for(let i=0;i<n;i++){const q=c=>lo[c]+P[i*3+c]/65535*(hi[c]-lo[c]);X0[i*3]=q(0);X0[i*3+1]=q(2);X0[i*3+2]=-q(1);for(let c=0;c<3;c++)sb[i*3+c]=bi[i*3+c];sw[i*3+1]=bw[i*2]/255;sw[i*3+2]=bw[i*2+1]/255;sw[i*3]=1-sw[i*3+1]-sw[i*3+2]}sheetOf.skin=skin}
   await go();return{X0,X1,fl,sb,sw,I,weld,cf,lat}};
@@ -196,13 +196,13 @@ const make=async(w,b,sim,smooth,stop)=>{const{G,u,U}=sim.sheet,go=bites(stop),hl
     if(!g||!close||g.i[0]>=nb)return 0;const s=g.i[0]*3;return hermite(.004,.03,Math.hypot(sim.x[s]-g0[0],sim.x[s+1]-g0[1],sim.x[s+2]-g0[2]))};
   // in small steps, one per frame, so a phone keeps its frame rate
   // untouched means: as this woman or this man wears it, or as it hangs empty. While one turns into the other, so does the measure. A file without the man learns him from the piece at rest
-  const kW=H.names.indexOf('worn'),kM=H.names.indexOf('worn-m'),kE=v2?H.names.indexOf('empty'):-1,Rf=new Float32Array(nb*12),mine=kM<0?new Float32Array(nb*12):null;let Rd=new Float32Array(nb),Re=new Float32Array(nb),known=0;
+  const kW=H.names.indexOf('worn'),kM=H.names.indexOf('worn-m'),kE=v2||H.wear===0?H.names.indexOf('empty'):-1,Rf=new Float32Array(nb*12),mine=kM<0?new Float32Array(nb*12):null;let Rd=new Float32Array(nb),Re=new Float32Array(nb),known=0;
   const man=()=>{if(!sim.me)return 0;const m=sim.me.who==='m'?1:0;if(!sim.was)return m;const u=clip(sim.turned,0,1),q=u*u*(3-2*u);return m?q:1-q};
   // loose cotton never comes to rest twice in quite the same creases. So while nobody holds it, the measure slowly follows the cloth, a little way: what stays open or folded back keeps its calculated folds
   const Of=v2?new Float32Array(nb*12):null,FOL=.8,CAP=H.cap||11;let ot=0;
   const follow=()=>{const t=performance.now(),q=ot?1-Math.exp(-Math.min(.25,(t-ot)/1000)/FOL):1;ot=t;if(sim.grab||sim.held===false)return;for(let i=0;i<nb*12;i+=12){let l=0;for(let c=i;c<i+12;c++){Of[c]+=(V12[c]-Rf[c]-Of[c])*q;l+=Of[c]*Of[c]}if(l>CAP*CAP){l=CAP/Math.sqrt(l);for(let c=i;c<i+12;c++)Of[c]*=l}}};
   const calm=()=>{const b=man(),A=kW*nb*12,M=kM*nb*12,L=mine&&b>0;if(L){if(known<40&&!sim.grab&&sim.held&&sim.body&&!sim.was){for(let i=0;i<nb*12;i++)mine[i]+=(V12[i]-mine[i])*(known?.15:1);known++}}else if(mine)known=0;
-    if(v2&&kE>=0&&sim.body===false)Rf.set(FS.subarray(kE*nb*12,(kE+1)*nb*12));else for(let i=0;i<nb*12;i++)Rf[i]=b>0?(1-b)*FS[A+i]+b*(L?mine[i]:FS[M+i]):FS[A+i];if(Of)follow();for(let i=0;i<nb;i++){let d=0;for(let c=i*12;c<i*12+12;c++){const e=V12[c]-Rf[c]-(Of?Of[c]:0);d+=e*e}Rd[i]=d}for(let r=0;r<H.r;r++){ring(Rd,Re,1);[Rd,Re]=[Re,Rd]}return!sim.grab&&(L&&known<40||!!sim.me&&!sim.me.lay&&sim.held&&sim.body)};   // body.js has not seen yet how it lies on this person: nothing to compare with, the photo stays
+    if(kE>=0&&sim.body===false)Rf.set(FS.subarray(kE*nb*12,(kE+1)*nb*12));else for(let i=0;i<nb*12;i++)Rf[i]=b>0?(1-b)*FS[A+i]+b*(L?mine[i]:FS[M+i]):FS[A+i];if(Of)follow();for(let i=0;i<nb;i++){let d=0;for(let c=i*12;c<i*12+12;c++){const e=V12[c]-Rf[c]-(Of?Of[c]:0);d+=e*e}Rd[i]=d}for(let r=0;r<H.r;r++){ring(Rd,Re,1);[Rd,Re]=[Re,Rd]}return!sim.grab&&(L&&known<40||!!sim.me&&!sim.me.lay&&sim.held&&sim.body)};   // body.js has not seen yet how it lies on this person: nothing to compare with, the photo stays
   // somebody fills it: leather is stretched then. The creases of the photo, taken while it hung, let go (H.wear: how much of them stays), and so do those from hanging and from the floor
   const WEAR=H.wear??1;
   // while stretched leather slides into place after it was filled, nobody pulls at it: the positions pulled by hand step back, or their folds would run across a thigh for seconds. After a pull they fade out within a second and a half

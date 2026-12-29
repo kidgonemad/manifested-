@@ -41,17 +41,45 @@ If the tee gets a new model, it keeps its photographed creases until the folds h
 
 ## v5.2
 
-`v5.2/` is its own page (`/v5.2/`): v5.1 plus whatever is being tried out. Right now that is the real flat photos of the Slayr Sweats in the buy section and a comparison of three versions of the Crop Tee and of the Leather Pants.
+`v5.2/` is its own page (`/v5.2/`): v5.1 plus whatever is being tried out. Right now that is:
+
+- folds that move with the cloth on every piece except the bracelet, calculated like the ones of the Crop Tee
+- an invisible person inside when a piece is filled out, a woman (1.72 m) or a man (1.80 m), with a small Woman | Man switch that keeps its choice between pieces. Nobody walks here, that is v6
+- the real flat photos of the Slayr Sweats in the buy section
+- a comparison of three versions of the Crop Tee and of the Leather Pants
+
+Hanging, a piece keeps the creases of its photo. Filled out, the cloth is stretched over the body: the photographed creases let go and only the folds that belong to that pose are left. How far they let go is set per piece in `tools/v5.2/nedo/fabrics.json` (`page.wear`, 0 = completely, for both leathers).
 
 | File | What it is |
 | --- | --- |
+| `v5.2/folds.js` | Picks and draws the folds of all pieces, and the light on worn leather. v5.1 and v6 keep their own `folds.js` |
+| `v5.2/m/` | Per piece the calculated folds (`-folds.bin`, gzip) and its fabric without photographed creases (`-s.webp`, `-sc.webp`) |
+| `body.js` | The invisible woman and man as rounded cones, and how high each piece hangs on them. Written by `tools/v6/fit.js`, used by v5.2 and v6 |
 | `v5.2/compare.html` | Three versions of the tee next to each other: as it was, NeDO exactly as downloaded, and NeDO with our change (the one v5.1 and v6 use). It is one cloth drawn three times, so all three get the same pull. Written by `tools/v5.2/build.js`, the page itself is `compare.js` and `compare.css` |
-| `v5.2/compare-pants.html` | The same for the Leather Pants, on the invisible woman or man and from the back first. Three columns on every screen; a tap on a name shows that version alone and larger. It loads v5.2's `folds.js` and `body.js`, the tee's page loads v5.1's `folds.js` |
+| `v5.2/compare-pants.html` | The same for the Leather Pants, on the invisible woman or man and from the back first. Three columns on every screen; a tap on a name shows that version alone and larger. It loads v5.2's `folds.js` and `body.js`, the tee's page loads v5.1's `folds.js` and v5.1's folds |
 | `v5.2/leather-tee-folds-plain.bin`, `leather-leggings-folds-plain.bin` | The folds from the unchanged NeDO, only used by the comparison. The pants' file is calculated with `PLAIN=1 tools/v5.2/nedo/bake.sh leather-leggings`, after every new model or body |
 | `v5.2/shop/` | Photos of the pants, front and back, 1200 x 1500 |
 | `v5.2/engine.js`, `ui.js`, `index.html` | Written by `tools/v5.2/build.js` out of v5.1's files, don't edit |
 
 Everything else is read from v5.1's own files. After a change to v5.1's `engine.js`, `ui.js` or `index.html`, or to a file in `v5.2/`, run `node tools/v5.2/build.js`. `node tools/v5.2/test.js` opens every piece and pulls and drops the tee (`node tools/v5.2/test.js /` does that on v5.1), `node tools/v5.2/compare.js` checks both comparisons (`node tools/v5.2/compare.js same`, `mouse` or `finger`, then `tee` or `pants`, runs one part).
+
+After a new model or a changed body, `tools/v5.2/nedo/bake.sh <piece>` calculates that piece's folds again (about 20 minutes on 4 processor cores, no graphics card). Until then the page notices that they belong to an older model and shows the piece as in v5.1.
+
+### Checks
+
+`node tools/check/run.js` checks v5.1, v5.2 and v6 piece by piece and writes a table: one line per check, `ok`, `FAIL` or `not ready`. A lane or a piece behind it runs only that part, for example `node tools/check/run.js body black`.
+
+| Lane | What it looks at |
+| --- | --- |
+| `v51` | Every file v5.1 loads is the same as in git |
+| `page` | v5.2 opens, works with mouse and finger, and moves the cloth like v5.1 |
+| `folds` | The calculated folds: no cloth pushed through itself, no spikes |
+| `fabric` | The fabric pictures without photographed creases |
+| `body` | Sizes and heights of woman and man in v6, feet that don't slide or sink, cloth that comes to rest, the bracelet that only drops |
+| `tell` | Woman and man can be told apart in the clothes: tops from the front, bottoms from the back |
+| `zip` | The zip sliders of both hoodies stay on the teeth |
+| `break` | Fast clicks in the wrong order |
+| `old` | The older tests of v5.2 and v6 |
 
 ## v6
 

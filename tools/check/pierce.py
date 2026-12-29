@@ -2,6 +2,7 @@
 # pierce.py <file> …   a file: u32 points, u32 triangles, then float32 x y z per point and u32 a b c per triangle. Points that lie on each other must already be one point.
 # prints: file, edges, pierced edges, and with WHERE=1 the places with the most of them (cm: x, height, z)
 import os,sys,numpy as np,numba as nb
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))   # folds.py uses the same cache and calls this file "pierce": numba has to find it under that name
 @nb.njit(cache=True)
 def find(P,F,E,c):
     lo=np.empty(3)
