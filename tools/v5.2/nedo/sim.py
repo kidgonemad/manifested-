@@ -13,7 +13,7 @@ rw=X[first];T=lambda a:torch.tensor(a,dtype=torch.float32)
 mat=Material(density=g('rho',.33),tri_ke=g('ke',60),tri_ka=g('ka',60),edge_ke=g('b',.01),friction=.5)
 dt=g('dt',1/300);phy=PhysicsConfig(dt=dt,gravity=g('grav',9.81),damping_rate=g('damp',6))
 m=ModelBuilder(T(rw),torch.tensor(FW)).build(mat,phy)
-dm,ar,good=flat(g('mix',.5),g('ex',1),g('ey',1),give(pose));m.dm_inverse=T(np.linalg.inv(dm)).contiguous();m.face_area=T(ar)
+tw,tl=held(pose);fit=g('fit',1);dm,ar,good=flat(g('mix',.5)*(1-.8*fit*np.maximum(tw,tl)),1+(g('ex',1)-1)*(1-fit*tw),1+(g('ey',1)-1)*(1-fit*tl),give(pose));m.dm_inverse=T(np.linalg.inv(dm)).contiguous();m.face_area=T(ar)
 # seams, piping and hems are built bends: they keep the shape they were made in, only the plain leather wants to lie flat
 bd=m.bending_indices.numpy();e0,e1,o0,o1=rw[bd[:,2]],rw[bd[:,3]],rw[bd[:,0]],rw[bd[:,1]];n0=np.cross(e1-e0,o0-e0);n1=np.cross(o1-e0,e1-e0);an=np.arccos(np.clip((n0*n1).sum(1)/np.linalg.norm(n0,axis=1)/np.linalg.norm(n1,axis=1),-1,1));soft=np.exp(-(an/.22)**2)+.02;bnd=bands();soft=soft*np.where(bnd[bd[:,2]]&bnd[bd[:,3]],g('band',8),1)
 m.bending_weight=(m.bending_weight*T(soft)).contiguous()
@@ -23,7 +23,12 @@ if os.environ.get('KINK'):
     ref=turn(np.load(os.environ['FLAT']+'/worn.npz')['y']);k=np.zeros(len(bd));
     for c in A.get('src','floorA,T_floor').split(','):
         q=turn(np.load(os.environ['FLAT']+f'/{c}.npz')['y'])-ref;q=np.where(np.abs(q)>1.2,0,q);q=np.sign(q)*np.maximum(np.abs(q)-g('yield',.06),0);k=np.where(np.abs(q)>np.abs(k),q,k)
-    k*=g('kink',.6)*(soft>.3);print('kinked edges %.0f%% p99 %.2f rad'%((np.abs(k)>.02).mean()*100,np.percentile(np.abs(k),99)),flush=True);m.bending_weight=T(np.r_[m.bending_weight.numpy(),k]).contiguous()
+    k*=g('kink',.6)*(soft>.3)
+    if pose['body'] and pose['held']: # what hanging and lying about has bent is pulled out again where the body holds the leather, and is weaker everywhere else
+        t=np.zeros(nw);w_=np.zeros(nw)
+        for c in range(3):np.add.at(t,FW[:,c],1-(1-tw)*(1-tl));np.add.at(w_,FW[:,c],1)
+        t/=np.maximum(w_,1);k*=g('wear',.5)*(1-fit*(t[bd[:,2]]+t[bd[:,3]])/2)
+    print('kinked edges %.0f%% p99 %.2f rad'%((np.abs(k)>.02).mean()*100,np.percentile(np.abs(k),99)),flush=True);m.bending_weight=T(np.r_[m.bending_weight.numpy(),k]).contiguous()
 bod=pose['body'] and pose['held']
 hdr=json.load(open(D+'form.json'))
 if bod:bv,bf=body(np.c_[np.array(pose['c1']).reshape(-1,6),np.array(pose['cR']).reshape(-1,2)] if 'c1' in pose else hdr,pose['lift'])

@@ -31,7 +31,11 @@ def give(pose): # on a body the leather gives: every side of a cage triangle get
     A=np.einsum('tcd,tce->tde',P,E);G=np.zeros((len(CF),2,2));G[:,0,0]=q[:,0];G[:,1,1]=q[:,1];G[:,0,1]=G[:,1,0]=(q[:,0]+q[:,1]-q[:,2])/2;Ai=np.linalg.inv(A);w,V=np.linalg.eigh(np.swapaxes(Ai,1,2)@G@Ai);U=(V*np.sqrt(np.clip(w,.25,6))[:,None])@np.swapaxes(V,1,2);T=P@U@np.swapaxes(P,1,2)+n[:,:,None]*n[:,None]
     from scipy.spatial import cKDTree
     return T[cKDTree(C[CF].mean(1)).query(X[F].mean(1))[1]]
-def flat(mix=1.,ex=1.,ey=1.,S=None):
+def held(pose): # see taut.py: one pair per triangle of the fine mesh
+    if not(pose['body'] and pose['held']):return np.zeros(len(F)),np.zeros(len(F))
+    from taut import taut;from scipy.spatial import cKDTree
+    CF=M['CF'];CF=CF[(CF<len(C)).all(1)].astype(int);a,b=taut(C,CF,np.array(pose['x']).reshape(-1,3)[:len(C)]);i=cKDTree(C[CF].mean(1)).query(X[F].mean(1),k=4)[1];return a[i].mean(1),b[i].mean(1)
+def flat(mix=1.,ex=1.,ey=1.,S=None): # each can be one number or one per triangle
     a=AT[F];u,v=a[:,1]-a[:,0],a[:,2]-a[:,0];s=np.sign(u[:,0]*v[:,1]-u[:,1]*v[:,0]);A=np.abs(u[:,0]*v[:,1]-u[:,1]*v[:,0])/2
     P=X[F];A3=np.linalg.norm(np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]),axis=1)/2;good=(A/A3>.8)&(A/A3<1.25)
     # each edge has to agree with the 3D mesh too, or the triangle sits on a sheet border
@@ -39,11 +43,11 @@ def flat(mix=1.,ex=1.,ey=1.,S=None):
     e1=P[:,1]-P[:,0];l=np.linalg.norm(e1,axis=1);b0=e1/l[:,None];e2=P[:,2]-P[:,0];x=(e2*b0).sum(1);y=np.linalg.norm(e2-x[:,None]*b0,axis=1)
     dm=np.zeros((len(F),2,2));dm[:,0,0]=l;dm[:,0,1]=x;dm[:,1,1]=y;v=v*np.c_[np.ones(len(s)),s];u=u*np.c_[np.ones(len(s)),s]
     m3=dm.copy();dm[good,:,0]=u[good];dm[good,:,1]=v[good]
-    dm[good,0]*=ex;dm[good,1]*=ey
-    if mix<1: # between the cut size and the size it has when worn: the seams of the real one are eased in, not gathered
-        G=mix*np.swapaxes(dm,1,2)@dm+(1-mix)*np.swapaxes(m3,1,2)@m3;dm=np.swapaxes(np.linalg.cholesky(G),1,2)
+    ex,ey,mix=(np.broadcast_to(v,len(F))[:,None] for v in(ex,ey,mix));dm[good,0]*=ex[good];dm[good,1]*=ey[good]
+    if (mix<1).any(): # between the cut size and the size it has when worn: the seams of the real one are eased in, not gathered
+        G=mix[...,None]*np.swapaxes(dm,1,2)@dm+(1-mix[...,None])*np.swapaxes(m3,1,2)@m3;dm=np.swapaxes(np.linalg.cholesky(G),1,2)
     if S is not None: # dm is upper triangular now: its first direction is the first side of the triangle
-        nn=np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]);nn/=np.linalg.norm(nn,axis=1)[:,None]+1e-15;B=np.stack([b0,np.cross(nn,b0)],2);dm=np.einsum('tcd,tce,tef->tdf',B,S@B,dm) if mix<1 else dm
+        nn=np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]);nn/=np.linalg.norm(nn,axis=1)[:,None]+1e-15;B=np.stack([b0,np.cross(nn,b0)],2);dm=np.einsum('tcd,tce,tef->tdf',B,S@B,dm) if (mix<1).any() else dm
     return dm,np.abs(np.linalg.det(dm))/2,good
 def bands(w=.024):
     e=np.sort(np.r_[FW[:,[0,1]],FW[:,[1,2]],FW[:,[2,0]]],1);u,c=np.unique(e,axis=0,return_counts=True);b=np.unique(u[c==1])

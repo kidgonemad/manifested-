@@ -13,6 +13,6 @@ const fs0=process.env.WORK+'/poses.json',half=process.argv[2]==='worn',old=half?
    if(q.e){m.body=false;run(260)}if(q.f){m.drop();run(330)}
    if(q.g){let b=0,bd=9;const X=m.X;for(let i=0;i<m.ns;i++){const e=(X[i*3]-q.g[0])**2+(X[i*3+1]-q.g[1])**2+(X[i*3+2]-q.g[2])**2;if(e<bd){bd=e;b=i}}const x=m.x;m.take(b,[x[b*3],x[b*3+1],x[b*3+2]]);const g=m.grab,o=g.t.slice();g.tame=true;for(let k=1;k<=60;k++){for(let c=0;c<3;c++)g.t[c]=o[c]+q.d[c]*k/60;m.step(1/60)}run(150)}
    let v=0;const a=m.x.slice();m.step(1/60);for(let i=0;i<a.length;i++)v=Math.max(v,Math.abs(a[i]-m.x[i]));for(let i=0;i<70;i++)m.push();
-   return{x:Array.from(m.xm||m.xd),q:Array.from(m.q),tt:Array.from(m.tt),who:q.who,c1:Array.from(m.c1),cR:Array.from(m.cR),G,lift:m.lift,held:m.held,body:m.body,grab:m.grab?m.grab.i:[],v}},{q});give[q.who]=r.G;delete r.G;out[id]=r;console.log(id,'held',r.held,'body',r.body,'still moving mm/frame',(r.v*1000).toFixed(2));
+   return{x:Array.from(m.xd),q:Array.from(m.q),tt:Array.from(m.tt),who:q.who,c1:Array.from(m.c1),cR:Array.from(m.cR),G,lift:m.lift,held:m.held,body:m.body,grab:m.grab?m.grab.i:[],v}},{q});give[q.who]=r.G;delete r.G;out[id]=r;console.log(id,'held',r.held,'body',r.body,'still moving mm/frame',(r.v*1000).toFixed(2));
 }
  await c.close()}));fs.writeFileSync(fs0,JSON.stringify({order:P.map(p=>p[0]),give,out}));await b.close();s.close()})();

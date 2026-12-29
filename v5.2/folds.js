@@ -10,7 +10,7 @@ const Folds=(()=>{
 const T=THREE,A=w=>({f:`m/${w}-folds.bin`,s:`m/${w}-s.webp`}),SETS={'leather-tee':A('leather-tee'),'leather-leggings':A('leather-leggings'),'camo-shorts':A('camo-shorts'),'waffle-long-sleeve':A('waffle-long-sleeve'),
  'strapped-hoodie':{...A('strapped-hoodie'),c:'m/strapped-hoodie-sc.webp'},'strapped-hoodie-short':{...A('strapped-hoodie-short'),c:'m/strapped-hoodie-short-sc.webp'},black:{f:'m/black-folds.bin'},grey:{f:'m/grey-folds.bin'}};
 // how the coated leather shines where its photo creases are gone (LEATHER below), and how strongly light and shade of the calculated folds show in the other fabrics
-const SHINE={'leather-tee':{BX:'.5',SO:'.7',GB:'.10',GT:'2.6',GK:'2.8',GW:'.10',GR:'3.2',OC:'1.7',FZ:'.063',SB:'1.',TC:'1.'},'leather-leggings':{BX:'.5',SO:'1.3',GB:'.10',GT:'2.0',GK:'2.0',GW:'.10',GR:'3.2',OC:'2.1',FZ:'.042',SB:'1.6',TC:'vec3(.965,.988,1.03)'}};
+const SHINE={'leather-tee':{BX:'.5',SO:'.7',GB:'.10',GT:'2.6',GK:'2.8',GW:'.10',GR:'3.2',OC:'1.7',FZ:'.063',SB:'1.',TC:'1.'},'leather-leggings':{BX:'.0',SO:'1.6',GB:'2.6',GT:'4.6',GK:'1.2',GW:'.0',GR:'2.2',OC:'3.0',FZ:'.014',SB:'2.4',TC:'vec3(.965,.988,1.03)'}};
 const note=(w,t)=>console.warn(`folds: ${w} ${t}`),HAVE=f=>(typeof OWN!=='undefined'&&OWN[f])||(typeof FV!=='undefined'&&FV[f]);
 const SW=256,clip=(v,a,b)=>v<a?a:v>b?b:v,hermite=(a,b,v)=>{v=clip((v-a)/(b-a),0,1);return v*v*(3-2*v)};
 
@@ -195,12 +195,14 @@ const make=async(w,b,sim,smooth,stop)=>{const{G,u,U}=sim.sheet,go=bites(stop),hl
   const follow=()=>{const t=performance.now(),q=ot?1-Math.exp(-Math.min(.25,(t-ot)/1000)/FOL):1;ot=t;if(sim.grab||sim.held===false)return;for(let i=0;i<nb*12;i+=12){let l=0;for(let c=i;c<i+12;c++){Of[c]+=(V12[c]-Rf[c]-Of[c])*q;l+=Of[c]*Of[c]}if(l>CAP*CAP){l=CAP/Math.sqrt(l);for(let c=i;c<i+12;c++)Of[c]*=l}}};
   const calm=()=>{const b=man(),A=kW*nb*12,M=kM*nb*12,L=mine&&b>0;if(L){if(known<40&&!sim.grab&&sim.held&&sim.body&&!sim.was){for(let i=0;i<nb*12;i++)mine[i]+=(V12[i]-mine[i])*(known?.15:1);known++}}else if(mine)known=0;
     if(v2&&kE>=0&&sim.body===false)Rf.set(FS.subarray(kE*nb*12,(kE+1)*nb*12));else for(let i=0;i<nb*12;i++)Rf[i]=b>0?(1-b)*FS[A+i]+b*(L?mine[i]:FS[M+i]):FS[A+i];if(Of)follow();for(let i=0;i<nb;i++){let d=0;for(let c=i*12;c<i*12+12;c++){const e=V12[c]-Rf[c]-(Of?Of[c]:0);d+=e*e}Rd[i]=d}for(let r=0;r<H.r;r++){ring(Rd,Re,1);[Rd,Re]=[Re,Rd]}return!sim.grab&&(L&&known<40||!!sim.me&&!sim.me.lay&&sim.held&&sim.body)};   // body.js has not seen yet how it lies on this person: nothing to compare with, the photo stays
+  // somebody fills it: leather is stretched then. The creases of the photo, taken while it hung, let go (H.wear: how much of them stays), and so do those from hanging and from the floor
+  const WEAR=H.wear??1;
   const Pt=new Float32Array(nb).fill(1),Tg=new Float32Array(nb*K),far=(i0,i1)=>{for(let i=i0;i<i1;i++){const v=i*12;for(let k=0;k<K;k++){const f=(k*nb+i)*12;let d=0;for(let c=0;c<12;c++){const e=V12[v+c]-FS[f+c];d+=e*e}E[i*K+k]=d}}};
   const steps=[()=>{a=E;c_=Q;feel()},()=>far(0,nb>>1),()=>far(nb>>1,nb),
    ()=>{for(let r=0;r<H.r;r++){ring(a,c_,K);[a,c_]=[c_,a]}
     // how far a patch is from the way it was photographed: 1 = untouched, 0 = really pulled or bent
     const h=hand(),still_=calm(),hw=sim.hw,down=hw?hermite(.02,.35,sim.hood):0;mo=sim.held===false?2:sim.body===false?1:0;
-    for(let i=0;i<nb;i++){let d=still_?0:Rd[i];if(kE>=0&&a[i*K+kE]<d)d=a[i*K+kE];const q=clip((d-H.keep[0])/(H.keep[1]-H.keep[0]),0,1);let z=1-q*q*(3-2*q);if(h>0)z*=1-h*close[i];if(mo===2)z=H.lie+(1-H.lie)*z;if(down>0)z+=(1-z)*down*Math.min(1,hw[i]*1.5);Pt[i]=z}
+    for(let i=0;i<nb;i++){let d=still_?0:Rd[i];if(kE>=0&&a[i*K+kE]<d)d=a[i*K+kE];const q=clip((d-H.keep[0])/(H.keep[1]-H.keep[0]),0,1);let z=1-q*q*(3-2*q);if(h>0)z*=1-h*close[i];if(mo===2)z=H.lie+(1-H.lie)*z;else if(mo===0)z*=WEAR;if(down>0)z+=(1-z)*down*Math.min(1,hw[i]*1.5);Pt[i]=z}
     // where a patch can't tell, the position that fits the whole piece best decides; and worn, hanging and lying down keep to their own kind
     let gm=1e9;for(let k=0;k<K;k++){let g=0;for(let i=0;i<nb;i++)g+=Math.min(30,a[i*K+k]);whole[k]=g/nb*H.all;gm=Math.min(gm,whole[k])}for(let k=0;k<K;k++)whole[k]+=(H.mode[k]===mo?0:(H.mode[k]===2)===(mo===2)?H.pen:1e5)-gm},
    ()=>{for(let i=0;i<nb;i++){const o=i*K;for(let k=0;k<K;k++)a[o+k]+=whole[k];let m=1e9,s=0;for(let k=0;k<K;k++)if(a[o+k]<m)m=a[o+k];for(let k=0;k<K;k++)s+=a[o+k]=Math.exp((m-a[o+k])*.5);for(let k=0;k<K;k++)a[o+k]/=s}},
@@ -209,7 +211,7 @@ const make=async(w,b,sim,smooth,stop)=>{const{G,u,U}=sim.sheet,go=bites(stop),hl
   // some cloth remembers: whatever folded it last stays faintly visible (H.mem) and fades
   const top=new Float32Array(KP);
   const show=()=>{const t=performance.now(),dt=Math.min(.1,(t-last)/1000);last=t;const e=first?1:H.ease,learn=first?0:1-Math.exp(-dt/(mo===2||sim.grab?1.2:1e9)),fade=1-Math.exp(-dt/(H.fade||20)),lie=mo===2?0:1,bk=first?1:1-Math.exp(-dt/H.back);first=false;let most=0;top.fill(0);
-    for(let k=0;k<K;k++){const r=k>>2,o=r*64*Hh*4+(k&3);let mx=0;for(let i=0;i<nb;i++){const j=i*K+k,q=o+i*4;let g=Tg[j];if(mem){if(learn>1e-6)Me[j]+=(Tg[j]-Me[j])*learn;else Me[j]+=(((H.mode0||[])[k]||0)-Me[j])*fade;g+=Me[j]*H.mem*lie}const d=(g-W[q])*e,v=W[q]+=d;if(v>mx)mx=v;if(d>most)most=d;else if(-d>most)most=-d}if(mx>top[r])top[r]=mx}
+    for(let k=0;k<K;k++){const r=k>>2,o=r*64*Hh*4+(k&3);let mx=0;for(let i=0;i<nb;i++){const j=i*K+k,q=o+i*4;let g=Tg[j];if(mem){if(learn>1e-6)Me[j]+=(Tg[j]-Me[j])*learn;else Me[j]+=(((H.mode0||[])[k]||0)-Me[j])*fade;g+=Me[j]*H.mem*(mo===0&&H.mode[k]?WEAR:lie)}const d=(g-W[q])*e,v=W[q]+=d;if(v>mx)mx=v;if(d>most)most=d;else if(-d>most)most=-d}if(mx>top[r])top[r]=mx}
     for(let i=0;i<nb;i++){const q=oP+i*4,z=Pt[i]-W[q],d=z*(z<0?e:bk);W[q]+=d;if(d>most)most=d;else if(-d>most)most=-d}
     if(U.fon.value<1){U.fon.value=Math.min(1,U.fon.value+dt*2.5);stale=true}if(most>5e-5||fresh){fresh=false;let c=0;for(let r=0;r<KP;r++)if(top[r]>.003)ur[c++]=r;un.value=c;fw.needsUpdate=true;stale=true}};
   // the shift of the few sheet points that are needed here: [x,y,z] at rest, before the cage turns it

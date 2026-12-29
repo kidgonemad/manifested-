@@ -64,6 +64,7 @@ def pick(n,R,F,B,H): # exactly what folds.js does: nearest positions per patch, 
     for _ in range(2):w=SM@w
     return w
 def photo(n,F,B,H,worn=None): # how much of the photo's own creases stays: 1 = untouched
-    who=[k for k in(worn or ('worn','worn-m','empty')) if k in F];a=dist(n,who,F,B,H['s'],H['sb'],H['r']).min(1);q=np.clip((a-H['keep'][0])/(H['keep'][1]-H['keep'][0]),0,1);z=1-q*q*(3-2*q);return H['lie']+(1-H['lie'])*z if mode(n)==2 else z
+    who=[k for k in(worn or ('worn','worn-m','empty')) if k in F];a=dist(n,who,F,B,H['s'],H['sb'],H['r']).min(1);q=np.clip((a-H['keep'][0])/(H['keep'][1]-H['keep'][0]),0,1);z=1-q*q*(3-2*q);return H['lie']+(1-H['lie'])*z if mode(n)==2 else z*H.get('wear',1) if mode(n)==0 else z
 def onto(w,DK):v=sum(bw[:,k:k+1]*w[bi[:,k]] for k in range(3));return np.einsum('vk,kvc->vc',v,DK)
 HEAD=dict(s=.008,sb=1.,r=2,ease=.2,all=.5,pen=6.,rest=0.,keep=[5,34],lie=.5,back=.8,mem=.3,fade=20,gain=1.,deep=60)
+HEAD.update(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'fabrics.json'))).get(os.path.basename(os.path.normpath(D)),{}).get('page',{})) # what the page does differently for this fabric. wear: how much of the photo's creases stays while somebody fills the piece
