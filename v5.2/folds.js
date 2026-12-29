@@ -158,7 +158,7 @@ const make=async(w,b,sim,smooth,stop)=>{const{G,u,U}=sim.sheet,go=bites(stop),hl
       // what lies on top of the cloth, a pocket or a tape, goes with the cloth right below it and keeps its distance
       if(away(x,y,z)>.0006){const own=v2&&B3[i*3]<nb&&tri.has(key(B3[i*3],B3[i*3+1],B3[i*3+2])),op=out.p,ow=out.w,d=away(x,y,z);out.p=[0,0,0];out.w=[0,0];near(x,y,z);
        // the raised edge of a panel is centimetres away from any cloth: which one is nearest changes from point to point there. It stays with the cloth that carries it, unless another is twice as near
-       if(own){if(away(x,y,z)>d*.5){out.p=op;out.w=ow}}else across(B3[i*3],B3[i*3+1],B3[i*3+2],W2[i*2]/255,W2[i*2+1]/255,x,y,z)}}
+       if(own){const e=away(x,y,z);if(e>.005&&e>d*.5){out.p=op;out.w=ow}}else across(B3[i*3],B3[i*3+1],B3[i*3+2],W2[i*2]/255,W2[i*2+1]/255,x,y,z)}}
      const[a,b,d]=out.p,[wb,wd]=out.w,wa=1-wb-wd,o=e=>wa*N0[a*4+e]+wb*N0[b*4+e]+wd*N0[d*4+e],q=e=>wa*X0[a*3+e]+wb*X0[b*3+e]+wd*X0[d*3+e];let nx=o(0),ny=o(1),nz=o(2);const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;let h=(x-q(0))*nx+(y-q(1))*ny+(z-q(2))*nz;const all=Math.hypot(x-q(0),y-q(1),z-q(2));if(all>.005)h=h<0?-all:all;   // far away is far away, sideways too
      const s=light?Math.max(1,Math.round(wa*light[a]+wb*light[b]+wd*light[d])):0;
      const g=Math.abs(nx)+Math.abs(ny)+Math.abs(nz);let ox=nx/g,oy=ny/g;if(nz<0){const t=ox;ox=(1-Math.abs(oy))*(ox<0?-1:1);oy=(1-Math.abs(t))*(oy<0?-1:1)}const r=Math.round;
