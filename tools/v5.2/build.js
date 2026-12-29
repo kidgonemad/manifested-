@@ -7,6 +7,8 @@
 const fs=require('fs'),path=require('path'),crypto=require('crypto');const ROOT=path.resolve(__dirname,'../..'),V=ROOT+'/v5.2/',read=f=>fs.readFileSync(f,'utf8'),sha=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0,7);
 const swap=(s,f,L)=>{for(const[a,b,all]of L){if(!s.includes(a)){console.error(`STOPPED: ${f} has no "${a.slice(0,80)}" any more`);process.exit(1)}s=all?s.replaceAll(a,b):s.replace(a,b)}return s};
 for(const f of['v5.2/folds.js','body.js','cloth.js'])try{new(require('vm').Script)(read(ROOT+'/'+f),{filename:f})}catch(e){console.error('STOPPED: '+e.message+' in '+f);process.exit(1)}
+// ONLY=leather-tee,leather-leggings node tools/v5.2/build.js   to publish some pieces before the others: the rest keep their own shape and get no Woman | Man switch
+const ONLY=process.env.ONLY?process.env.ONLY.split(','):null;
 const own=[];const walk=d=>{for(const e of fs.readdirSync(V+d,{withFileTypes:true})){const f=d+e.name;if(e.isDirectory())walk(f+'/');else if(/\.(webp|bin)$/.test(f))own.push(f)}};walk('');own.sort();
 const OWN=Object.fromEntries(own.map(f=>[f,sha(V+f)]));
 fs.writeFileSync(V+'engine.js','/* built from ../engine.js by tools/v5.2/build.js. Do not edit it by hand */\n'+swap(read(ROOT+'/engine.js'),'engine.js',[
@@ -22,7 +24,7 @@ fs.writeFileSync(V+'engine.js','/* built from ../engine.js by tools/v5.2/build.j
  ['const keep=new Set(stages.filter(','if(Folds.tend&&stages.length)Folds.tend(st&&!st.link?w0:null,stages.filter(o=>!o.link).flatMap(o=>o.id===PANTS?["black","grey"]:[o.key()]),sims,sets,R);\n  const keep=new Set(stages.filter('],
  // who is inside: the same woman or man in every piece. body.js changes the shape from one to the other in half a second
  ["floor:null,full:true};","floor:null,full:true,who:'w'};"],
- ['const sim=new Cloth(H,buf,B,wm)','if(typeof Body!=="undefined")H.phys.form=Body.form(w,S.who)||H.phys.form;const sim=new Cloth(H,buf,B,wm)'],
+ ['const sim=new Cloth(H,buf,B,wm)',`if(typeof Body!=="undefined"${ONLY?`&&${JSON.stringify(ONLY)}.includes(w)`:''})H.phys.form=Body.form(w,S.who)||H.phys.form;const sim=`+'new Cloth(H,buf,B,wm)'],
  ['  if(s.todo>0){const k=Math.min(s.todo,3)','  if(s.me&&s.me.who!==S.who)s.dress(S.who,!(s.held&&s.body));\n  if(s.todo>0){const k=Math.min(s.todo,3)'],
  // a piece appears already worn: whoever is inside gets in while it still loads, and a piece from before that wears the other person changes unseen
  ['s.loose=0;s.todo=s.p.rigid?0:60;','s.loose=0;s.todo=s.p.rigid?0:60;if(s.me){s.calm=true;for(let i=0;i<160;i++){s.step(1/60);if(i%4===3)await new Promise(r=>setTimeout(r,0))}s.calm=still;s.todo=0}'],
