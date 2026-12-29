@@ -1,5 +1,5 @@
 /* Runs the checks of the v5.2 / v6 plan ("What done means", A to J) and writes the table.
-   node tools/check/run.js [lane] [piece]      lanes: v51 page folds body fabric zip break old   (nothing = everything)
+   node tools/check/run.js [lane] [piece]      lanes: v51 page folds body tell fabric zip break old   (nothing = everything)
    A third word picks one check, for example   run.js body black film   or   film:m  (:w a woman wears it, :m a man)
    Every part is its own process and takes turns on the processor (slot.sh). One line per check: ok, FAIL or "not ready" (a file is missing: that is not a pass).
    The table of the last result of every check is in $CHECK_WORK/all/board/checks.md and checks.json. */
@@ -11,6 +11,7 @@ const PLAN={
  page:()=>per('page','web',js('page.js'),l.CLOTH,['open','desk','phone','folds:w','folds:m','speed','load','who']),
  folds:()=>per('folds','sim',[PY,'-I','-B',path.join(__dirname,'folds.py')],l.CLOTH,['file']),
  body:()=>[{lane:'body',piece:'all',key:'body/all/same',kind:'web',cmd:[...js('body.js'),'all','same']},...per('body','web',js('body.js'),l.CLOTH,['film:w','film:m','film2:w','film2:m','film3:w','film3:m','jitter:w','jitter:m','who']),...per('body','web',js('body.js'),['thorn-cuff'],['cuff'])],
+ tell:()=>per('tell','web',js('tell.js'),l.CLOTH,['who']),
  fabric:()=>per('fabric','sim',[PY,'-I','-B',path.join(__dirname,'fabric.py')],l.CLOTH,['sheet']),
  zip:()=>per('zip','web',js('zip.js'),['strapped-hoodie','strapped-hoodie-short'],['v51','v52:w','v52:m','v6:w','v6:m']),
  break:()=>[...per('break','web',js('break.js'),l.CLOTH,['hands','calm']),...per('break','web',js('break.js'),['black'],['wash','switch','resize','slow']),...per('break','web',js('break.js'),['strapped-hoodie','leather-tee'],['switch','resize','slow']),...per('break','web',js('break.js'),l.ALL,['six']),...per('break','web',js('break.js'),['black','strapped-hoodie','thorn-cuff'],['sixsize','sixcalm'])],
