@@ -23,7 +23,7 @@ const ARR=['x','v','o','xd','ty'],ONE=['held','body','hood','hoodTo','zipAt','zi
 const save=()=>{const s=sim(),r={};for(const k of ARR)if(s[k])r[k]=b64(s[k]);for(const k of ONE)if(s[k]!==undefined)r[k]=s[k];for(const k of LST)if(s[k])r[k]=Array.from(s[k]);return r};
 const load=r=>{const s=sim();for(const k of ARR)if(s[k]&&r[k])s[k].set(un64(r[k],Float32Array));for(const k of ONE)if(k in r)s[k]=r[k];for(const k of LST)if(s[k]&&r[k])for(let i=0;i<r[k].length;i++)s[k][i]=r[k][i]};
 // the page's clock, wound by hand: film(n) is n sixtieths of a second, the same on a slow and on a fast computer
-let vt=null;const now0=performance.now.bind(performance);performance.now=()=>vt===null?now0():vt;const stop=()=>{if(!six())L().hold=true;if(vt===null)vt=now0()},film=n=>{const s=sim();for(let i=0;i<n;i++){vt+=1000/60;s.step(1/60);s.push()}},free=()=>{vt=null;if(!six())L().hold=false};
+let vt=null;const now0=performance.now.bind(performance);performance.now=()=>vt===null?now0():vt;const stop=()=>{{const c=sim();if(c&&c.p)c.sub=c.p.sub||8}/* full accuracy, however busy this computer is */if(!six())L().hold=true;if(vt===null)vt=now0()},film=n=>{const s=sim();for(let i=0;i<n;i++){vt+=1000/60;s.step(1/60);s.push()}},free=()=>{vt=null;if(!six())L().hold=false};
 /* the switch for who wears it, pressed like a person would. false: there is none */
 const button=t=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===t)||null,who=v=>{const b=button(v==='m'?'Man':'Woman');if(!b)return false;b.click();return true};
 /* how much of the photo's own creases a cloth point shows (1 all, 0 none), as handed to the graphics card. null: the piece has no calculated folds */
