@@ -10,7 +10,7 @@ const Folds=(()=>{
 const T=THREE,A=w=>({f:`m/${w}-folds.bin`,s:`m/${w}-s.webp`}),SETS={'leather-tee':A('leather-tee'),'leather-leggings':A('leather-leggings'),'camo-shorts':A('camo-shorts'),'waffle-long-sleeve':A('waffle-long-sleeve'),
  'strapped-hoodie':{...A('strapped-hoodie'),c:'m/strapped-hoodie-sc.webp'},'strapped-hoodie-short':{...A('strapped-hoodie-short'),c:'m/strapped-hoodie-short-sc.webp'},black:{f:'m/black-folds.bin'},grey:{f:'m/grey-folds.bin'}};
 // how the coated leather shines where its photo creases are gone (STRIPS below), and how strongly light and shade of the calculated folds show in the other fabrics
-const SHINE={'leather-tee':{OC:'1.7',FZ:'.063',ST:'.9',UP:'vec4(-.85,-.10,.15,.80)',TC:'1.'},'leather-leggings':{OC:'3.0',FZ:'.014',ST:'2.2',UP:'vec4(-1.,-.35,.0,.70)',TC:'vec3(.965,.988,1.03)'}};
+const SHINE={'leather-tee':{OC:'1.7',FZ:'.063',ST:'.9',UP:'vec4(-.85,-.10,.15,.80)',TC:'1.',SIDE:'0.'},'leather-leggings':{OC:'3.0',FZ:'.014',ST:'2.2',UP:'vec4(-1.,-.35,.0,.70)',TC:'vec3(.965,.988,1.03)',SIDE:'sb'}};
 const note=(w,t)=>console.warn(`folds: ${w} ${t}`),HAVE=f=>(typeof OWN!=='undefined'&&OWN[f])||(typeof FV!=='undefined'&&FV[f]);
 const SW=256,clip=(v,a,b)=>v<a?a:v>b?b:v,hermite=(a,b,v)=>{v=clip((v-a)/(b-a),0,1);return v*v*(3-2*v)};
 
@@ -33,10 +33,11 @@ const HEAD=`attribute uvec3 fi;
   kL+=g*S.w*fon;kP+=g*mix(1.,D.w,fon);if(s>0u)kF+=g*(float(s)/255.-.5)*(1.-D.w)*fon;}
 `;
 // coated leather, lit like the product photos: black, a big window upper left, a strip on the right. The shine comes from the way the folds face, nothing of it is painted on
+ // SIDE: down the side of the pants (vS.x counts from its middle, 1 is 24 mm) the strips would land left and right of the seam and look like two more of them. There they are wide and soft
  // stretched leather: two long, soft strips of light in front and two behind, bent round whatever is inside, and black in between. Small differences in the picture of the fabric don't count, only real seams do
-const STRIPS=`{float L=vc.g,gv=max(dot(nd,v),.02);L=mix(1.,L,smoothstep(.12,.38,abs(1.-L)));vec3 m=normalize(mix(n,nd,.18)),r1=reflect(-v,m);
+const STRIPS=`{float sb=1.-smoothstep(.52,1.55,abs(vS.x));float L=vc.g,gv=max(dot(nd,v),.02);L=mix(1.,L,smoothstep(.12,.38,abs(1.-L)));vec3 m=normalize(mix(n,nd,.18)),r1=reflect(-v,m);
     float w1=pow(max(dot(r1,vec3(-.50,.52,.69))*.5+.5,0.),3.9),w2=pow(max(dot(r1,vec3(-.48,.50,-.72))*.5+.5,0.),3.9),ln=length(r1.xz);vec2 q=r1.xz/max(ln,1e-3);float up=smoothstep(.02,.40,ln)*smoothstep(UP.x,UP.y,r1.y)*(1.-.92*smoothstep(UP.z,UP.w,r1.y));
-    vec4 a=max(vec4(dot(q,vec2(-.60,.80)),dot(q,vec2(.66,.75)),dot(q,vec2(-.60,-.80)),dot(q,vec2(.66,-.75))),0.),p=pow(a,vec4(14.)),t=pow(a,vec4(60.));float s=.07+up*(4.6*(p.x+p.z)+1.2*(p.y+p.w)+ST*(t.x+t.z));
+    vec4 a=max(vec4(dot(q,vec2(-.60,.80)),dot(q,vec2(.66,.75)),dot(q,vec2(-.60,-.80)),dot(q,vec2(.66,-.75))),0.),p=pow(a,vec4(mix(14.,4.,SIDE)))*mix(1.,.55,SIDE),t=pow(a,vec4(mix(60.,8.,SIDE)))*mix(1.,.3,SIDE);float s=.07+up*(4.6*(p.x+p.z)+1.2*(p.y+p.w)+ST*(t.x+t.z));
     float occ=pow(clamp(L,0.,2.),OC),e=dot(nd-n,vec3(-.62,.62,.2)),gr=clamp(1.+.9*e,.5,1.8);
     float sp=s*gloss*occ*(FZ+.10*pow(1.-gv,4.))*mix(.5,1.,smoothstep(.03,.45,max(dot(n,v),0.)));
     c=tint*clamp(L,0.,2.)*.52*(.55+.9*H)+vec3(.955,.972,1.012)*TC*.80*(1.-exp(-sp/.80))*gr;c*=c/(c+.002);
@@ -46,15 +47,15 @@ const blank=(a,t=T.FloatType)=>{const q=new T.DataTexture(a,1,1,T.RGBAFormat,t);
 
 /* While a piece is being put together its shaders learn about folds. Nothing shows until there are some, and nothing has to be prepared twice later */
 // Leather Pants, one seam down the side: tools/v5.2/fabric/pants.py takes the two beside it out of the leather, this takes them out of the light and the shape stored in the model.
-// The points along them exist twice with the same place on the sheet. They get what lies within a centimetre of them, on the same side of the cloth
-const even=g=>{const A=g.attributes,t=A.aT.array,st=A.st.array,o=A.nrm.array,n=t.length/2,M=new Map(),L=[],E=[],F=[];
- for(let i=0;i<n;i++)if(st[i*2]>40&&st[i*2]<310){L.push(i);const k=t[i*2]*65536+t[i*2+1];M.set(k,(M.get(k)||0)+1)}
- for(const i of L)(st[i*2]>100&&st[i*2]<250&&M.get(t[i*2]*65536+t[i*2+1])>1?E:F).push(i);
- F.sort((a,b)=>st[a*2+1]-st[b*2+1]);const V=['cOn','cOff','nrm'].map(k=>A[k]),R=V.map(()=>[]);
- for(const i of E){const s=V.map(()=>[0,0,0]);let w=0,a=0,b=F.length;while(a<b){const m=a+b>>1;st[F[m]*2+1]<st[i*2+1]-64?a=m+1:b=m}
-  for(;a<F.length&&st[F[a]*2+1]<st[i*2+1]+64;a++){const q=F[a],x=st[q*2]-st[i*2],y=st[q*2+1]-st[i*2+1],r=x*x+y*y;if(r>4096||Math.abs(t[q*2]-t[i*2])>2000||o[q*3]*o[i*3]+o[q*3+1]*o[i*3+1]+o[q*3+2]*o[i*3+2]<8000)continue;const e=Math.exp(-r/1400);w+=e;V.forEach((v,k)=>{for(let c=0;c<3;c++)s[k][c]+=e*v.array[q*3+c]})}
-  R.forEach((r,k)=>r.push(w?s[k].map(x=>Math.round(x/w)):Array.from(V[k].array.slice(i*3,i*3+3))))}
- V.forEach((v,k)=>{E.forEach((i,e)=>v.array.set(R[k][e],i*3));v.needsUpdate=true})};
+// Around the side every point gets the mean of what lies within 17 mm of it, on the same side of the cloth, so the shine runs over it in one go. The points along the old seams (they exist twice) don't count
+const even=g=>{const A=g.attributes,t=A.aT.array,st=A.st.array,o=A.nrm.array.slice(),n=st.length/2,R=110,M=new Map(),C=new Map(),X=new Float32Array(n),L=[],uv=i=>t[i*2]*65536+t[i*2+1],cell=(i,a,b)=>((Math.floor(X[i]/R)+a+32)*256+Math.floor(st[i*2+1]/R)+b+8)*2+(t[i*2]>>15);
+ for(let i=0;i<n;i++){X[i]=(t[i*2]/32768%1<.47?-1:1)*st[i*2];if(Math.abs(X[i])<500){L.push(i);M.set(uv(i),(M.get(uv(i))||0)+1)}}   // front counts backwards from the middle of the side, back forwards
+ const old=i=>Math.abs(X[i])>100&&Math.abs(X[i])<250&&M.get(uv(i))>1;for(const i of L)if(!old(i)){const k=cell(i,0,0);C.has(k)?C.get(k).push(i):C.set(k,[i])}
+ const V=['cOn','cOff','nrm'].map(k=>[A[k].array,A[k].array.slice()]);
+ for(const i of L){const y=st[i*2+1],f=old(i)?1:(1-hermite(290,400,Math.abs(X[i])))*hermite(40,140,y)*(1-hermite(5840,5960,y));if(f<.01)continue;let w=0;const s=[0,0,0,0,0,0,0,0,0];
+  for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(const q of C.get(cell(i,a,b))||[]){const x=X[q]-X[i],z=st[q*2+1]-y,r=(x*x+z*z)/(R*R);if(r>1||o[q*3]*o[i*3]+o[q*3+1]*o[i*3+1]+o[q*3+2]*o[i*3+2]<4000)continue;const e=(1-r)*(1-r);w+=e;for(let k=0;k<9;k++)s[k]+=e*V[k/3|0][1][q*3+k%3]}
+  if(w)for(let k=0;k<9;k++){const v=V[k/3|0],j=i*3+k%3;v[0][j]=Math.round(v[1][j]+(s[k]/w-v[1][j])*f)}}
+ for(const k of['cOn','cOff','nrm'])A[k].needsUpdate=true};
 const sew=(w,G,sim)=>{if(!SETS[w]||sim.sheet)return;const U={fS:{value:ZERO},fD:{value:ONE},fon:{value:0},atS:{value:null},clS:{value:null},a0:null,c0:null},seen=new Set();sim.sheet={U,G};
  for(const m of G.children){const M=m.material;if(!M.vertexShader||!M.vertexShader.includes('void hang(')||!M.uniforms.bp)continue;if(w==='leather-leggings'&&M.defines.SKIN&&M.defines.ATLAS)even(m.geometry);m.geometry.setAttribute('fi',NONE);if(M.defines.ROLL)m.geometry.setAttribute('fi2',NONE);if(seen.has(M))continue;seen.add(M);const u=M.uniforms;Object.assign(u,{fS:U.fS,fD:U.fD,fon:U.fon});sim.sheet.u=u;
   let s=cut(M.vertexShader,' vec3 rot(vec4 q,vec3 v)',HEAD+' vec3 rot(vec4 q,vec3 v)');

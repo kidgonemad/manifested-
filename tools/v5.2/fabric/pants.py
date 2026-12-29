@@ -27,17 +27,22 @@ def side(y,kx,ky): # the lean of the photo's edge goes, over 16 mm, and both hal
     return y,kx,ky
 RUN=(((7,29.0),(51,28.8),(112,28.5),(160,28.3),(230,28.3),(282,29.3),(339,30.2),(391,31.2),(453,32.5),(505,33.9),(562,35.3),(618,36.8),(671,38.2),(719,37.9),(775,37.4),(828,36.9),(889,36.3),(941,35.3),(993,35.2)),
      ((0,18.2),(60,17.8),(164,17.8),(225,18.0),(278,18.3),(339,18.8),(396,19.3),(452,19.7),(505,20.4),(557,21.0),(618,21.8),(671,22.4),(990,22.4)))   # the two seams of the photo, front and back: mm above the hem, mm from the middle of the side
-def seam(y,kx,ky):
-    h,w=y.shape;R=13;d=np.arange(-R-6,R+7);ys=np.arange(h);t=1-step(R-4,R+3,np.abs(d));far=R+8
+def seam(y,kx,ky,clean): # clean: the worn sheet. There everything from the middle of the side to 11 mm behind the old seam becomes quiet leather: the shine makes a line out of the smallest step in light or lean
+    h,w=y.shape;R=13;d=np.arange(-R-6,R+7);ys=np.arange(h);t=1-step(R-4,R+3,np.abs(d));far=R+8;hem=(ys-TOP)/PX;tall=(step(20,28,hem)*(1-step(972,986,hem)))[:,None]
     for X0,run in((FRONT,RUN[0]),(BACK,RUN[1])):
         m,o=zip(*run)
         for x0 in X0:
             c=x0+PX*np.interp((ys-TOP)/PX,m,o);L=gaussian_filter1d(y,5,axis=0);k=np.arange(-5,6);c=gaussian_filter1d(median_filter(np.rint(c).astype(int)+k[np.argmin(L[ys[:,None],np.rint(c).astype(int)[:,None]+k],1)],91).astype(float),10)   # the darkest pixel near by is the groove
-            at=np.rint(c).astype(int)[:,None]
-            for q,edge in((y,1),(kx,0),(ky,0)):
+            at=np.rint(c).astype(int)[:,None];a=int(round(x0))
+            for q,light in((y,1),(kx,0),(ky,0)):
                 v=q[ys[:,None],at+d].copy();l=q[ys[:,None],at-R-np.arange(1,6)].mean(1);r=q[ys[:,None],at+R+np.arange(1,6)].mean(1);l,r=(gaussian_filter1d(z,4) for z in(l,r))
-                p=q[ys[:,None],at+d+2*far-4];grain=p-gaussian_filter(p,(3,7));u=(d+R)/(2*R);u=np.clip(u,0,1)[None];n=l[:,None]*(1-u)+r[:,None]*u+grain;new=v+(n-v)*t;q[ys[:,None],at+d]=new
-                half=(v-new)[:,d>=0];half=gaussian_filter(half,(1.5,0));a=int(round(x0));q[:,a:a+half.shape[1]]+=half;q[:,max(0,a-6):a]=q[:,a:a+1]
+                p=q[ys[:,None],at+d+2*far-4];grain=p-gaussian_filter(p,(3,7));u=np.clip((d+R)/(2*R),0,1)[None];n=l[:,None]*(1-u)+r[:,None]*u+grain;new=v+(n-v)*t;q[ys[:,None],at+d]=new
+                half=gaussian_filter((v-new)[:,d>=0]*(1-step(6,14,d[d>=0])),(1.5,0))
+                if clean: # its own leather from further in, 37 mm of it back and forth, at the brightness it has there and with a third of its clouds (the shine makes specks out of them). Never from the gathers at the waist or the hem
+                    b=int(c.max()-a)+40;e=np.arange(b);u=(b-1-e)%180;u=a+b+np.minimum(u,179-u);z=np.clip(ys,80,2290);z=np.clip(2*z-ys,80,2290);p=q[z][:,u];lev=gaussian_filter1d(np.median(q[z,a+b:a+b+90],1),150)[:,None] if light else 0.;g=(1-step(-14,0,e[None]-(c[:,None]-a+40)))*tall;q[:,a:a+b]+=(lev+.35*(p-gaussian_filter(p,18))-q[:,a:a+b])*g
+                else: # hanging, the creases of the photo run on. What is left of the old seam in them gets soft
+                    e=np.arange(-40,41);z=q[ys[:,None],np.maximum(at+e,0)];q[ys[:,None],np.maximum(at+e,0)]=z+(gaussian_filter(z,(3,10))-z)*(1-step(9,27,np.abs(e)))*tall*.85
+                q[:,a:a+half.shape[1]]+=half;q[:,max(0,a-6):a]=q[:,a:a+1]
     return y,kx,ky
 def crease(y,kx,ky,x0,seed): # height in mm along the cloth -> how far the leather leans, and the shadow in the groove
     r=np.random.default_rng(seed);xs=np.arange(int(x0+16*PX),int(x0+225*PX));X=(xs-x0)/PX;ya=int(TOP+690*PX);ys=np.arange(ya,int(TOP+860*PX));Y=(ys-TOP)/PX;H=np.zeros((len(ys),len(xs)),np.float32);A=np.zeros_like(H)
@@ -51,6 +56,6 @@ def crease(y,kx,ky,x0,seed): # height in mm along the cloth -> how far the leath
 if __name__=='__main__':
     src=SRC+'/leather-leggings-s.webp'
     if not SRC or os.path.realpath(SRC)==os.path.realpath(out):sys.exit('give the folder smooth.py wrote to. Never the finished sheet: it would get the seam and the crease twice')
-    q=seam(*side(*split(src)))
+    q=seam(*side(*split(src)),True)
     for n,x0 in enumerate(BACK):q=crease(*q,x0,5+n)
-    save(out+'/leather-leggings-s.webp',*q);save(out+'/leather-leggings-a.webp',*seam(*side(*split(R+'/m/leather-leggings-a.webp'))))
+    save(out+'/leather-leggings-s.webp',*q);save(out+'/leather-leggings-a.webp',*seam(*side(*split(R+'/m/leather-leggings-a.webp')),False))

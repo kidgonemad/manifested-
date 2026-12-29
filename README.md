@@ -74,7 +74,7 @@ After a new model or a changed body, `tools/v5.2/nedo/bake.sh <piece>` calculate
 | `v51` | Every file v5.1 loads is the same as in git |
 | `page` | v5.2 opens, works with mouse and finger, and moves the cloth like v5.1 |
 | `folds` | The calculated folds: no cloth pushed through itself, no spikes |
-| `fabric` | The fabric pictures without photographed creases |
+| `fabric` | The fabric pictures without photographed creases. `pants.py` then gives the Leather Pants their one side seam (the photos show two beside the side) and the crease under the seat |
 | `body` | Sizes and heights of woman and man in v6, feet that don't slide or sink, cloth that comes to rest, the bracelet that only drops |
 | `tell` | Woman and man can be told apart in the clothes: tops from the front, bottoms from the back |
 | `zip` | The zip sliders of both hoodies stay on the teeth |
