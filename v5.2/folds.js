@@ -45,14 +45,25 @@ const cut=(s,a,b)=>{if(!s.includes(a))throw Error('folds.js does not fit this en
 const blank=(a,t=T.FloatType)=>{const q=new T.DataTexture(a,1,1,T.RGBAFormat,t);q.needsUpdate=true;return q},ZERO=blank(new Float32Array(4)),ONE=blank(new Float32Array([0,0,0,1])),NONE=new T.InstancedBufferAttribute(new Uint32Array(3),3,false,1e6);   // NONE: "not on the sheet" for every point at once
 
 /* While a piece is being put together its shaders learn about folds. Nothing shows until there are some, and nothing has to be prepared twice later */
+// Leather Pants, one seam down the side: tools/v5.2/fabric/pants.py takes the two beside it out of the leather, this takes them out of the light and the shape stored in the model.
+// The points along them exist twice with the same place on the sheet. They get what lies within a centimetre of them, on the same side of the cloth
+const even=g=>{const A=g.attributes,t=A.aT.array,st=A.st.array,o=A.nrm.array,n=t.length/2,M=new Map(),L=[],E=[],F=[];
+ for(let i=0;i<n;i++)if(st[i*2]>40&&st[i*2]<310){L.push(i);const k=t[i*2]*65536+t[i*2+1];M.set(k,(M.get(k)||0)+1)}
+ for(const i of L)(st[i*2]>100&&st[i*2]<250&&M.get(t[i*2]*65536+t[i*2+1])>1?E:F).push(i);
+ F.sort((a,b)=>st[a*2+1]-st[b*2+1]);const V=['cOn','cOff','nrm'].map(k=>A[k]),R=V.map(()=>[]);
+ for(const i of E){const s=V.map(()=>[0,0,0]);let w=0,a=0,b=F.length;while(a<b){const m=a+b>>1;st[F[m]*2+1]<st[i*2+1]-64?a=m+1:b=m}
+  for(;a<F.length&&st[F[a]*2+1]<st[i*2+1]+64;a++){const q=F[a],x=st[q*2]-st[i*2],y=st[q*2+1]-st[i*2+1],r=x*x+y*y;if(r>4096||Math.abs(t[q*2]-t[i*2])>2000||o[q*3]*o[i*3]+o[q*3+1]*o[i*3+1]+o[q*3+2]*o[i*3+2]<8000)continue;const e=Math.exp(-r/1400);w+=e;V.forEach((v,k)=>{for(let c=0;c<3;c++)s[k][c]+=e*v.array[q*3+c]})}
+  R.forEach((r,k)=>r.push(w?s[k].map(x=>Math.round(x/w)):Array.from(V[k].array.slice(i*3,i*3+3))))}
+ V.forEach((v,k)=>{E.forEach((i,e)=>v.array.set(R[k][e],i*3));v.needsUpdate=true})};
 const sew=(w,G,sim)=>{if(!SETS[w]||sim.sheet)return;const U={fS:{value:ZERO},fD:{value:ONE},fon:{value:0},atS:{value:null},clS:{value:null},a0:null,c0:null},seen=new Set();sim.sheet={U,G};
- for(const m of G.children){const M=m.material;if(!M.vertexShader||!M.vertexShader.includes('void hang(')||!M.uniforms.bp)continue;m.geometry.setAttribute('fi',NONE);if(M.defines.ROLL)m.geometry.setAttribute('fi2',NONE);if(seen.has(M))continue;seen.add(M);const u=M.uniforms;Object.assign(u,{fS:U.fS,fD:U.fD,fon:U.fon});sim.sheet.u=u;
+ for(const m of G.children){const M=m.material;if(!M.vertexShader||!M.vertexShader.includes('void hang(')||!M.uniforms.bp)continue;if(w==='leather-leggings'&&M.defines.SKIN&&M.defines.ATLAS)even(m.geometry);m.geometry.setAttribute('fi',NONE);if(M.defines.ROLL)m.geometry.setAttribute('fi2',NONE);if(seen.has(M))continue;seen.add(M);const u=M.uniforms;Object.assign(u,{fS:U.fS,fD:U.fD,fon:U.fon});sim.sheet.u=u;
   let s=cut(M.vertexShader,' vec3 rot(vec4 q,vec3 v)',HEAD+' vec3 rot(vec4 q,vec3 v)');
   s=cut(s,'hang(vec3(b2.x,b2.z,-b2.y),N2,bi2,bw2,p,n,1.-mx);hang(X,N,bi,bw,p,n,mx);','{vec3 Xa=vec3(b2.x,b2.z,-b2.y),Na=N2,Xb=X,Nb=N;crease(Xa,Na,fi2,1.-mx);crease(Xb,Nb,fi,mx);hang(Xa,Na,bi2,bw2,p,n,1.-mx);hang(Xb,Nb,bi,bw,p,n,mx);}');
   s=cut(s,'  hang(Z,Q,bi,bw,p,n,1.);','  crease(Z,Q,fi,1.);hang(Z,Q,bi,bw,p,n,1.);');s=cut(s,'  hang(X,N,bi,bw,p,n,1.);','  {vec3 Xb=X,Nb=N;crease(Xb,Nb,fi,1.);hang(Xb,Nb,bi,bw,p,n,1.);}');
   // the sweats have their folds in the baked light: where the calculated ones take over, that light goes back to an even one
   s=cut(s,'vec3 a=cOn*cOn*1.6/lsc,f=cOff*cOff*1.6/lsc;','vec3 a=cOn*cOn*1.6/lsc,f=cOff*cOff*1.6/lsc;vP=clamp(kP,0.,1.);if(kF!=0.){float e=exp2(4.*kF);a*=e;f*=e;}');
   s=cut(s,'vC=mix(f,a,mx)*r;','vC=mix(f,a,mx)*r*max(1.+kL,.1);');
+  if(w==='leather-leggings'&&M.defines.ATLAS)s=cut(s,'vM=vS*.2609;','vM=vS*.2609;if(fract(aT.x*2.)>.47)vM.x=-vM.x;');   // the clouds in the leather run on round the side, front and back were each other's mirror image there
   if(M.defines.ATLAS){s=cut(s,'#ifdef HOODM\n  vE*=mx;','vE*=1.-fon;vF*=1.-fon;\n  #ifdef HOODM\n  vE*=mx;');  // the drawn creases of v5.1 step aside
    let f=M.fragmentShader;const a=u.atl&&u.atl.value,c=u.clr&&u.clr.value,own=a&&!M.defines.METAL;
    f=cut(f,'uniform sampler2D map,','varying float vP;uniform float loose;uniform sampler2D atS,clS;uniform sampler2D map,');
