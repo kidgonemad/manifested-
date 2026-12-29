@@ -9,8 +9,8 @@
 const Folds=(()=>{
 const T=THREE,A=w=>({f:`m/${w}-folds.bin`,s:`m/${w}-s.webp`}),SETS={'leather-tee':A('leather-tee'),'leather-leggings':A('leather-leggings'),'camo-shorts':A('camo-shorts'),'waffle-long-sleeve':A('waffle-long-sleeve'),
  'strapped-hoodie':{...A('strapped-hoodie'),c:'m/strapped-hoodie-sc.webp'},'strapped-hoodie-short':{...A('strapped-hoodie-short'),c:'m/strapped-hoodie-short-sc.webp'},black:{f:'m/black-folds.bin'},grey:{f:'m/grey-folds.bin'}};
-// how the coated leather shines where its photo creases are gone (LEATHER below), and how strongly light and shade of the calculated folds show in the other fabrics
-const SHINE={'leather-tee':{BX:'.5',SO:'.7',GB:'.10',GT:'2.6',GK:'2.8',GW:'.10',GR:'3.2',OC:'1.7',FZ:'.063',SB:'1.',TC:'1.'},'leather-leggings':{BX:'.0',SO:'1.6',GB:'2.6',GT:'4.6',GK:'1.2',GW:'.0',GR:'2.2',OC:'3.0',FZ:'.014',SB:'2.4',TC:'vec3(.965,.988,1.03)'}};
+// how the coated leather shines where its photo creases are gone (STRIPS below), and how strongly light and shade of the calculated folds show in the other fabrics
+const SHINE={'leather-tee':{OC:'1.7',FZ:'.063',ST:'.9',TC:'1.'},'leather-leggings':{OC:'3.0',FZ:'.014',ST:'2.6',TC:'vec3(.965,.988,1.03)'}};
 const note=(w,t)=>console.warn(`folds: ${w} ${t}`),HAVE=f=>(typeof OWN!=='undefined'&&OWN[f])||(typeof FV!=='undefined'&&FV[f]);
 const SW=256,clip=(v,a,b)=>v<a?a:v>b?b:v,hermite=(a,b,v)=>{v=clip((v-a)/(b-a),0,1);return v*v*(3-2*v)};
 
@@ -33,17 +33,14 @@ const HEAD=`attribute uvec3 fi;
   kL+=g*S.w*fon;kP+=g*mix(1.,D.w,fon);if(s>0u)kF+=g*(float(s)/255.-.5)*(1.-D.w)*fon;}
 `;
 // coated leather, lit like the product photos: black, a big window upper left, a strip on the right. The shine comes from the way the folds face, nothing of it is painted on
-// a soft window in the reflection: which way it lies, half its width and height, how soft. Its axes are worked out here once and not for every dot on the screen
-const unit=a=>{const l=Math.hypot(...a);return a.map(v=>v/l)},over=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],v3=a=>`vec3(${a.map(v=>v.toFixed(7)).join()})`,win=(d,w,h,e)=>{d=unit(d);const k=unit(over([0,1,0],d));return`sb(r1,${v3(d)},${v3(k)},${v3(over(d,k))},vec2(${(1/w).toFixed(7)},${(1/h).toFixed(7)}),${e})`};
-const WIN=`float sb(vec3 r,vec3 d,vec3 k,vec3 t,vec2 s,float e){float z=dot(r,d);if(z<.05)return 0.;vec2 q=abs(vec2(dot(r,k),dot(r,t)))*s/z;return smoothstep(1.+e,1.-e,max(q.x,q.y));}
- `,K1=[-.56,.50,.66],K2=[-.5,.42,-.76],K3=[-.16,.62,.77];
-const LEATHER=`{float L=vc.g,gv=max(dot(nd,v),.02);vec3 m=normalize(mix(n,nd,.40)),r1=reflect(-v,m);
-   float h1=max(dot(r1,${v3(unit(K1))}),0.),h2=max(dot(r1,${v3(unit(K2))}),0.),h3=max(dot(r1,${v3(unit(K3))}),0.),g1=h1*h1,g2=h2*h2,g3=h3*h3,w1=pow(max(dot(r1,vec3(-.50,.52,.69))*.5+.5,0.),3.9),w2=pow(max(dot(r1,vec3(-.48,.50,-.72))*.5+.5,0.),3.9);
-   float s=.030+.085*smoothstep(-.4,1.,r1.y)+GW*w1+.16*w2+GT*(BX*${win(K3,.62,.34,'SO')}+(1.-BX)*g3*g3*g3*g3*h3)+GK*(.62*${win(K1,.44,.62,'SO')}+.55*g1*g1*g1*g1*g1*g1*g1*g1*g1)+.30*${win([.86,.20,.47],.22,.85,'.9*SB')}+GK*(.46*${win(K2,.42,.62,'.9*SB')}+GB*g2*g2*g2)+.20*${win([.6,.35,-.72],.25,.85,'.95*SB')};
-   float occ=pow(clamp(L,0.,2.),OC),e=dot(nd-n,vec3(-.62,.62,.2)),gr=clamp(1.+GR*e,.2,2.6)*(.66+.68*H)+.8*smoothstep(.06,.30,e)*H;
-   float sp=s*gloss*occ*(FZ+.30*pow(1.-gv,4.5))*mix(.5,1.,smoothstep(.03,.45,max(dot(n,v),0.)));
-   c=tint*clamp(L,0.,2.)*(.55+.9*H)+vec3(.955,.972,1.012)*TC*.80*(1.-exp(-sp/.80))*gr;c*=c/(c+.002);
-   if(!gl_FrontFacing){float sf=smoothstep(.40,.72,texture2D(meso,vec2(dot(vM,vec2(.84,.54))*.62,dot(vM,vec2(-.54,.84))*.11)).b);c=back*vc*(.20+.40*s+(.30+2.1*sf)*(.18+1.25*w1*w1+.55*w2))*(.8+.4*H);}}`;
+ // stretched leather: two long, soft strips of light in front and two behind, bent round whatever is inside, and black in between. Small differences in the picture of the fabric don't count, only real seams do
+const STRIPS=`{float L=vc.g,gv=max(dot(nd,v),.02);L=mix(1.,L,smoothstep(.12,.38,abs(1.-L)));vec3 m=normalize(mix(n,nd,.18)),r1=reflect(-v,m);
+    float w1=pow(max(dot(r1,vec3(-.50,.52,.69))*.5+.5,0.),3.9),w2=pow(max(dot(r1,vec3(-.48,.50,-.72))*.5+.5,0.),3.9),ln=length(r1.xz);vec2 q=r1.xz/max(ln,1e-3);float up=smoothstep(.02,.40,ln)*smoothstep(-.75,.10,r1.y)*(1.-.92*smoothstep(.20,.85,r1.y));
+    vec4 a=max(vec4(dot(q,vec2(-.60,.80)),dot(q,vec2(.66,.75)),dot(q,vec2(-.60,-.80)),dot(q,vec2(.66,-.75))),0.),p=pow(a,vec4(14.)),t=pow(a,vec4(60.));float s=.07+up*(4.6*(p.x+p.z)+1.2*(p.y+p.w)+ST*(t.x+t.z));
+    float occ=pow(clamp(L,0.,2.),OC),e=dot(nd-n,vec3(-.62,.62,.2)),gr=clamp(1.+.9*e,.5,1.8);
+    float sp=s*gloss*occ*(FZ+.10*pow(1.-gv,4.))*mix(.5,1.,smoothstep(.03,.45,max(dot(n,v),0.)));
+    c=tint*clamp(L,0.,2.)*.52*(.55+.9*H)+vec3(.955,.972,1.012)*TC*.80*(1.-exp(-sp/.80))*gr;c*=c/(c+.002);
+if(!gl_FrontFacing){float sf=smoothstep(.40,.72,texture2D(meso,vec2(dot(vM,vec2(.84,.54))*.62,dot(vM,vec2(-.54,.84))*.11)).b);c=back*vc*(.20+.40*s+(.30+2.1*sf)*(.18+1.25*w1*w1+.55*w2))*(.8+.4*H);}}`;
 const cut=(s,a,b)=>{if(!s.includes(a))throw Error('folds.js does not fit this engine.js: '+a);return s.replace(a,()=>b)};
 const blank=(a,t=T.FloatType)=>{const q=new T.DataTexture(a,1,1,T.RGBAFormat,t);q.needsUpdate=true;return q},ZERO=blank(new Float32Array(4)),ONE=blank(new Float32Array([0,0,0,1])),NONE=new T.InstancedBufferAttribute(new Uint32Array(3),3,false,1e6);   // NONE: "not on the sheet" for every point at once
 
@@ -58,10 +55,10 @@ const sew=(w,G,sim)=>{if(!SETS[w]||sim.sheet)return;const U={fS:{value:ZERO},fD:
   s=cut(s,'vC=mix(f,a,mx)*r;','vC=mix(f,a,mx)*r*max(1.+kL,.1);');
   if(M.defines.ATLAS){s=cut(s,'#ifdef HOODM\n  vE*=mx;','vE*=1.-fon;vF*=1.-fon;\n  #ifdef HOODM\n  vE*=mx;');  // the drawn creases of v5.1 step aside
    let f=M.fragmentShader;const a=u.atl&&u.atl.value,c=u.clr&&u.clr.value,own=a&&!M.defines.METAL;
-   f=cut(f,'uniform sampler2D map,',(M.defines.SKIN?WIN:'')+'varying float vP;uniform float loose;uniform sampler2D atS,clS;uniform sampler2D map,');
+   f=cut(f,'uniform sampler2D map,','varying float vP;uniform float loose;uniform sampler2D atS,clS;uniform sampler2D map,');
    if(own){u.atS=U.atS;U.a0=U.atS.value=a;M.defines.SMOOTH=1;f=cut(f,'vec3 q=texture2D(atl,vT,-.5).rgb;','vec2 gx=dFdx(vT)*.7071068,gy=dFdy(vT)*.7071068;vec3 q=vec3(0.);if(vP>.003)q=textureGrad(atl,vT,gx,gy).rgb;if(vP<.997)q=mix(textureGrad(atS,vT,gx,gy).rgb,q,clamp(vP,0.,1.));')}
    if(own&&c&&SETS[w].c){u.clS=U.clS;U.c0=U.clS.value=c;f=cut(f,'vec3 a=pow(texture2D(clr,vT,-.6+2.6*nearK).rgb,vec3(2.2))','vec3 a=pow(mix(texture2D(clS,vT,-.6+2.6*nearK).rgb,texture2D(clr,vT,-.6+2.6*nearK).rgb,vP),vec3(2.2))');f=cut(f,'vc*=pow(texture2D(clr,vT,-.6+2.6*nearK).rgb,vec3(2.2));','vc*=pow(mix(texture2D(clS,vT,-.6+2.6*nearK).rgb,texture2D(clr,vT,-.6+2.6*nearK).rgb,vP),vec3(2.2));')}
-   if(M.defines.SKIN){const o=f.indexOf('{ // coated stretch leather'),e=f.indexOf('#else',o);if(o<0||e<0)throw Error('folds.js does not fit this engine.js: leather');f=f.slice(0,o)+'vec3 c0=c,cn;float sh=max(vP,loose);if(sh<.996)'+LEATHER+'\n  cn=c;c=c0;if(sh>.004)'+f.slice(o,e)+'c=sh<.004?cn:sh>.996?c:mix(cn,c,sh);\n  '+f.slice(e);Object.assign(M.defines,SHINE[w])}
+   if(M.defines.SKIN){const o=f.indexOf('{ // coated stretch leather'),e=f.indexOf('#else',o);if(o<0||e<0)throw Error('folds.js does not fit this engine.js: leather');f=f.slice(0,o)+'vec3 c0=c,cn;float sh=max(vP,loose);if(sh<.996)'+STRIPS+'\n  cn=c;c=c0;if(sh>.004)'+f.slice(o,e)+'c=sh<.004?cn:sh>.996?c:mix(cn,c,sh);\n  '+f.slice(e);Object.assign(M.defines,SHINE[w])}
    M.fragmentShader=f}
   if(w==='leather-tee'&&m.geometry.attributes.position.count<1000)M.defines.LABEL=1;   // the neck label sits a little deeper than its stitches
   M.vertexShader=s;M.needsUpdate=true}};
@@ -108,11 +105,22 @@ const FAR=`uniform highp sampler2D fd,nz,fl;uniform int ur[KP],un;uniform float 
   S.xyz+=texelFetch(fl,c,0).xyz*(1.-P);
   #endif
   gl_FragColor=S;}`;
-const FACE=`uniform highp sampler2D xr,r1,r2,nz,sa;vec3 at(float i){ivec2 c=spot(i);return texelFetch(xr,c,0).xyz+texelFetch(sa,c,0).xyz;}
+// where every sheet point really is, in the pose the cloth has now. Only the rest of a division by 1/16 m is kept: neighbours are a centimetre apart, and a phone's 16 bit numbers are exact to a hundredth of a millimetre that way
+const POSE=`uniform highp sampler2D xr,sa,bp,bq,br;vec3 rot(vec4 q,vec3 v){vec3 t=2.*cross(q.xyz,v);return v+q.w*t+cross(q.xyz,t);}
+ void main(){ivec2 c=ivec2(gl_FragCoord.xy);int i=c.y*${SW}+c.x;if(i>=NV){gl_FragColor=vec4(0.);return;}
+  vec4 a=texelFetch(pc,c,0);float g=floor(a.w/1024.),x=g/1023.,y=(a.w-g*1024.)/1023.;vec3 w=vec3(x,y,1.-x-y),X=texelFetch(xr,c,0).xyz+texelFetch(sa,c,0).xyz,p=vec3(0.);
+  for(int k=0;k<3;k++){int b=int(a[k]+.5);ivec2 e=ivec2(b%64,b/64);p+=w[k]*(rot(texelFetch(bq,e,0),X-texelFetch(br,e,0).xyz)+texelFetch(bp,e,0).xyz);}
+  gl_FragColor=vec4(p-floor(p*16.+.5)/16.,1.);}`;
+// which way it faces. Worn or pulled, that is measured on the cloth as it is drawn: folds measured on the flat cut and then bent round a body are up to 30 degrees off, and leather showed it as ragged patches of light. Cloth that keeps the creases of its photo (P) is lit as before
+const FACE=`uniform highp sampler2D xr,r1,r2,nz,sa,sp,bq;vec3 at(float i){ivec2 c=spot(i);return texelFetch(xr,c,0).xyz+texelFetch(sa,c,0).xyz;}
+ vec3 rot(vec4 q,vec3 v){vec3 t=2.*cross(q.xyz,v);return v+q.w*t+cross(q.xyz,t);}vec3 to(float i,vec3 o){vec3 d=texelFetch(sp,spot(i),0).xyz-o;return d-floor(d*16.+.5)/16.;}
  void main(){ivec2 c=ivec2(gl_FragCoord.xy);int i=c.y*${SW}+c.x;if(i>=NV){gl_FragColor=vec4(0.,0.,0.,1.);return;}
-  vec4 a=texelFetch(r1,c,0),b=texelFetch(r2,c,0);vec3 o=texelFetch(xr,c,0).xyz+texelFetch(sa,c,0).xyz,n0=texelFetch(nz,c,0).xyz,p=at(b.w)-o,n=vec3(0.),q;
-  for(int k=0;k<8;k++){q=at(k<4?a[k]:b[k-4])-o;n+=cross(p,q);p=q;}
-  float l=length(n);gl_FragColor=vec4(l>1e-12?n/l-n0:vec3(0.),per(texelFetch(pc,c,0),KP).x);}`;
+  vec4 a=texelFetch(r1,c,0),b=texelFetch(r2,c,0),z=texelFetch(pc,c,0);vec3 n0=texelFetch(nz,c,0).xyz,n=vec3(0.),m=vec3(0.),o,p,q;float P=per(z,KP).x,l;
+  if(P>.003){o=texelFetch(xr,c,0).xyz+texelFetch(sa,c,0).xyz;p=at(b.w)-o;for(int k=0;k<8;k++){q=at(k<4?a[k]:b[k-4])-o;n+=cross(p,q);p=q;}l=length(n);n=l>1e-12?n/l:n0;}
+  if(P<.997){o=texelFetch(sp,c,0).xyz;p=to(b.w,o);for(int k=0;k<8;k++){q=to(k<4?a[k]:b[k-4],o);m+=cross(p,q);p=q;}l=length(m);
+   if(l>1e-12){m/=l;float g=floor(z.w/1024.),x=g/1023.,y=(z.w-g*1024.)/1023.;vec3 w=vec3(x,y,1.-x-y),f=vec3(0.),e;vec4 Q[3];for(int k=0;k<3;k++){int j=int(z[k]+.5);Q[k]=texelFetch(bq,ivec2(j%64,j/64),0);f+=w[k]*rot(vec4(-Q[k].xyz,Q[k].w),m);}   // back into the flat cut: the points of the garment are turned by the same cloth again when they are drawn
+    e=m;for(int k=0;k<3;k++)e-=w[k]*rot(Q[k],f);for(int k=0;k<3;k++)f+=w[k]*rot(vec4(-Q[k].xyz,Q[k].w),e);l=length(f);m=l>.05?f/l:n0;}else m=n0;}
+  vec3 f=P>=.997?n:P<=.003?m:normalize(mix(m,n,P)+n0*1e-4);gl_FragColor=vec4(f-n0,P);}`;
 const tex_=(a,n,t=T.FloatType)=>{const h=Math.ceil(n/SW),c=a.constructor,d=new c(SW*h*4);d.set(a);const q=new T.DataTexture(d,SW,h,T.RGBAFormat,t);q.needsUpdate=true;q.onUpdate=()=>{q.image={data:null,width:SW,height:h};q.onUpdate=null};return q};
 let able;const can=R=>{if(able!==undefined)return able;able=false;if(R.capabilities.isWebGL2&&R.capabilities.maxVertexTextures>=8&&(R.extensions.has('EXT_color_buffer_float')||R.extensions.has('EXT_color_buffer_half_float'))){const t=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,depthBuffer:false}),o=R.getRenderTarget(),g=R.getContext();R.setRenderTarget(t);able=g.checkFramebufferStatus(g.FRAMEBUFFER)===g.FRAMEBUFFER_COMPLETE;R.setRenderTarget(o);t.dispose()}return able};
 
@@ -162,10 +170,10 @@ const make=async(w,b,sim,smooth,stop)=>{const{G,u,U}=sim.sheet,go=bites(stop),hl
   const Hh=sim.Hh,W=new Float32Array(64*Hh*(KP+1)*4),fw=new T.DataTexture(W,64,Hh*(KP+1),T.RGBAFormat,T.FloatType),pcA=new Float32Array(n*4),xr=new Float32Array(n*4),r1=new Float32Array(n*4),r2=new Float32Array(n*4);fw.needsUpdate=true;
   for(let i=0;i<n;i++){for(let c=0;c<3;c++){pcA[i*4+c]=sb[i*3+c];xr[i*4+c]=X0[i*3+c]}pcA[i*4+3]=Math.round(sw[i*3]*1023)*1024+Math.round(sw[i*3+1]*1023);for(let c=0;c<4;c++){r1[i*4+c]=R8[i*8+c];r2[i*4+c]=R8[i*8+4+c]}}
   const V={pc:{value:tex_(pcA,n)},xr:{value:tex_(xr,n)},r1:{value:tex_(r1,n)},r2:{value:tex_(r2,n)},nz:{value:tex_(N0,n)},fw:{value:fw}};await go();const fdT=new T.DataTexture(fd,Wd,hh,T.RGBAFormat,T.HalfFloatType);fdT.needsUpdate=true;fdT.onUpdate=()=>{fdT.image={data:null,width:Wd,height:hh};fdT.onUpdate=null};V.fd={value:fdT};
-  if(fl){const a=new Float32Array(n*4);for(let i=0;i<n;i++)for(let c=0;c<3;c++)a[i*4+c]=fl[i*3+c]*H.sd;V.fl={value:tex_(a,n)}}else V.fl={value:ZERO};const ur=new Int32Array(KP),un={value:0},lie={value:0},rt=()=>{const t=new T.WebGLRenderTarget(SW,Math.ceil(n/SW),{type:T.HalfFloatType,minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:false,generateMipmaps:false});t.texture.generateMipmaps=false;return t},S1=rt(),S2=rt(),def={NV:n,KP,HH:Hh,FW:Wd,...(fl?{FLAT:1}:{})};
-  const m1=pass(n,def,{...V,ur:{value:ur},un,gain:{value:H.gain},rest:{value:H.rest},loose:lie},FAR),m2=pass(n,def,{...V,sa:{value:S1.texture}},FACE);let stale=true,later=false,both=true;
-  // on one frame how far the points move, on the next which way they face then: half the work at a time, and nobody sees one frame of difference in the shine
-  const draw=R=>{const l=sim.loose||0;if(Math.abs(l-lie.value)>.002){lie.value=l;stale=true}if(!stale&&!later)return;const o=R.getRenderTarget(),go=(m,t)=>{quad.material=m;R.setRenderTarget(t);R.render(flat,eye)};if(both||!later){stale=false;go(m1,S1);later=true;if(!both){R.setRenderTarget(o);return}}go(m2,S2);later=both=false;R.setRenderTarget(o)};
+  if(fl){const a=new Float32Array(n*4);for(let i=0;i<n;i++)for(let c=0;c<3;c++)a[i*4+c]=fl[i*3+c]*H.sd;V.fl={value:tex_(a,n)}}else V.fl={value:ZERO};const ur=new Int32Array(KP),un={value:0},lie={value:0},rt=()=>{const t=new T.WebGLRenderTarget(SW,Math.ceil(n/SW),{type:T.HalfFloatType,minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:false,generateMipmaps:false});t.texture.generateMipmaps=false;return t},S1=rt(),S2=rt(),S3=rt(),def={NV:n,KP,HH:Hh,FW:Wd,...(fl?{FLAT:1}:{})};
+  const m1=pass(n,def,{...V,ur:{value:ur},un,gain:{value:H.gain},rest:{value:H.rest},loose:lie},FAR),m3=pass(n,def,{...V,sa:{value:S1.texture},bp:u.bp,bq:u.bq,br:u.br},POSE),m2=pass(n,def,{...V,sa:{value:S1.texture},sp:{value:S3.texture},bq:u.bq},FACE);let stale=true,moved=true;
+  // how far the points move only when the folds change; which way they face whenever the cloth has moved
+  const draw=R=>{const l=sim.loose||0;if(Math.abs(l-lie.value)>.002){lie.value=l;stale=true}if(!stale&&!moved)return;const o=R.getRenderTarget(),go=(m,t)=>{quad.material=m;R.setRenderTarget(t);R.render(flat,eye)};if(stale){stale=false;go(m1,S1)}moved=false;go(m3,S3);go(m2,S2);R.setRenderTarget(o)};
 
   /* ---------- which folds belong to this moment: compare stretch (sim.tt) and bending with every calculated position ---------- */
   const oP=64*Hh*KP*4,E=new Float32Array(nb*K),Q=new Float32Array(nb*K),AJ=sim.adj,off=64*Hh*4,FS=new Float32Array(nb*K*12),Gw=[1,1,1,Math.SQRT2,Math.SQRT2,Math.SQRT2];for(let i=0;i<nb*K;i++)for(let c=0;c<6;c++){FS[i*12+c]=F[i*6+c]*H.sf*Gw[c]/H.s;FS[i*12+6+c]=Bd[i*6+c]*H.sb0*Gw[c]/H.sb}await go();
@@ -231,10 +239,10 @@ const make=async(w,b,sim,smooth,stop)=>{const{G,u,U}=sim.sheet,go=bites(stop),hl
   /* ---------- on, and off again ---------- */
   let live=true;await go();for(const f of put)f();U.fS.value=S1.texture;U.fD.value=S2.texture;U.atS.value=smooth.s||U.a0;U.clS.value=smooth.c||U.c0;
   const drawn=!!u.bt&&!!u.bt.value||G.children.some(m=>m.material.uniforms&&m.material.uniforms.bt&&m.material.uniforms.bt.value);
-  const beat=()=>{for(const f of swaps)f();if(!drawn)sim.squeeze();steps[turn]();turn=(turn+1)%steps.length;show();if(carry)carry()};
+  const beat=()=>{moved=true;for(const f of swaps)f();if(!drawn)sim.squeeze();steps[turn]();turn=(turn+1)%steps.length;show();if(carry)carry()};
   const pick=()=>{for(const f of steps)f();show();if(carry)carry()};
-  sim.folds={H,K,nb,n,W,Hh,Pt,Tg,oP,U,E,V:V12,D:null,names:H.names,X0,N0,sb,sw,I,S1,S2,steps,show,pick,feel,draw,beat,want:SU,carry,room,redo(){let c=0;for(let r=0;r<KP;r++)ur[c++]=r;un.value=c;fw.needsUpdate=true;stale=both=true},mb:(n*K*8+n*16*5+n*16+sim.W*Hh*(KP+1)*16)/1048576,
-   off(){live=false;U.fon.value=0;U.fS.value=ZERO;U.fD.value=ONE;U.atS.value=U.a0;U.clS.value=U.c0;for(const k in V)if(V[k].value!==ZERO)V[k].value.dispose();S1.dispose();S2.dispose();m1.dispose();m2.dispose();smooth.s&&smooth.s.dispose();smooth.c&&smooth.c.dispose();for(const M of G.children)for(const k of['fi','fi2'])if(M.geometry.attributes[k])M.geometry.setAttribute(k,NONE);bpT.image.data=tp0;delete sim.on;sim.folds=null}};
+  sim.folds={H,K,nb,n,W,Hh,Pt,Tg,oP,U,E,V:V12,D:null,names:H.names,X0,N0,sb,sw,I,S1,S2,steps,show,pick,feel,draw,beat,want:SU,carry,room,redo(){let c=0;for(let r=0;r<KP;r++)ur[c++]=r;un.value=c;fw.needsUpdate=true;stale=moved=true},mb:(n*K*8+n*16*5+n*24+sim.W*Hh*(KP+1)*16)/1048576,
+   off(){live=false;U.fon.value=0;U.fS.value=ZERO;U.fD.value=ONE;U.atS.value=U.a0;U.clS.value=U.c0;for(const k in V)if(V[k].value!==ZERO)V[k].value.dispose();S1.dispose();S2.dispose();S3.dispose();m1.dispose();m2.dispose();m3.dispose();smooth.s&&smooth.s.dispose();smooth.c&&smooth.c.dispose();for(const M of G.children)for(const k of['fi','fi2'])if(M.geometry.attributes[k])M.geometry.setAttribute(k,NONE);bpT.image.data=tp0;delete sim.on;sim.folds=null}};
   if(!drawn)for(let i=0;i<12;i++)sim.squeeze();pick();
   if(!sim.sheet.push){const push=sim.sheet.push=sim.push;sim.push=()=>{push();if(sim.folds)sim.folds.beat()}}return sim.folds};
 

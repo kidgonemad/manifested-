@@ -42,8 +42,25 @@ def poke(y,q,thin=.042): # the cloth that lies on a thin part of the mannequin, 
 def fill(d,m): # takes the shift in a spot from the cloth around it
     from scipy.sparse.linalg import spsolve
     A=sp.coo_matrix((np.ones(2*len(SE)),(np.r_[SE[:,0],SE[:,1]],np.r_[SE[:,1],SE[:,0]])),(nw,nw)).tocsr();L=sp.diags(np.asarray(A.sum(1)).ravel()+1e-6)-A;i=np.flatnonzero(m);o=np.flatnonzero(~m);d=d.copy();d[i]=spsolve(L[i][:,i].tocsc(),-(L[i][:,o]@d[o]));return d
+IRON=float(os.environ.get('IRON',json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'fabrics.json'))).get(os.path.basename(os.path.normpath(D)),{}).get('iron',0)));IRONED={}
+def iron(y,n): # shiny leather shows every wave of half a millimetre as a ragged patch of light. Where the body holds it tight it is drawn smooth over about 6*IRON; where it has room (crotch, under the seat, behind the knee, at the hand) and at seams and hems it keeps its folds. Only in and out, never along the cloth, and wide round shapes stay as they are
+    q=PJ['out'][n]
+    if not IRON or not(q['held'] and q['body']):return y
+    k=(n,float(np.abs(y).sum()))
+    if k not in IRONED:
+        from scipy.sparse.linalg import splu
+        tw,tl=taut(q);t=np.zeros(nb);c=np.zeros(nb);np.add.at(t,CF.ravel(),np.repeat(tw*tl,3));np.add.at(c,CF.ravel(),1);t=((t/np.maximum(c,1))[bi]*bw).sum(1)
+        e=np.sort(np.r_[FW[:,[0,1]],FW[:,[1,2]],FW[:,[2,0]]],1);u,m=np.unique(e,axis=0,return_counts=True);rim=np.zeros(nw);rim[u[m==1].ravel()]=1
+        if q['grab']:p=np.array(q['x']).reshape(-1,3)[q['grab'][0]];t*=1-np.exp(-(np.linalg.norm(y-p,axis=1)/.06)**2)
+        A=sp.coo_matrix((np.ones(2*len(SE)),(np.r_[SE[:,0],SE[:,1]],np.r_[SE[:,1],SE[:,0]])),(nw,nw)).tocsr();g=np.asarray(A.sum(1)).ravel();mean=sp.diags(1/np.maximum(g,1))@A
+        for _ in range(3):rim=np.maximum(rim,mean@rim)
+        t=t*(1-np.clip(rim*3,0,1))
+        for _ in range(4):t=(t+mean@t)/2
+        L=(sp.eye(nw)-mean)*(IRON**2/(np.mean(SL**2)/4));w=np.clip(t,0,1)**2;x=y
+        s=splu((sp.eye(nw)+L.T@sp.diags(w)@L).tocsc()).solve(y);N=normals(s);IRONED[k]=y+N*((s-y)*N).sum(1)[:,None]
+    return IRONED[k]
 def fold(z,n,all=False): # the shift in the cloth's own frame. Where three cage points are twisted against each other the turn can hardly be undone: a little damping keeps the shift small there
-    R=turnmat(PJ['out'][n]);g=(z['y']-z['x0']).astype(float);d=np.linalg.solve(np.einsum('vji,vjk->vik',R,R)+.01*np.eye(3),1.01*np.einsum('vji,vj->vi',R,g)[...,None])[...,0]
+    R=turnmat(PJ['out'][n]);g=(iron(z['y'].astype(float),n)-z['x0']).astype(float);d=np.linalg.solve(np.einsum('vji,vjk->vik',R,R)+.01*np.eye(3),1.01*np.einsum('vji,vj->vi',R,g)[...,None])[...,0]
     if not all and WIDE: # folds only: NeDO also lets the whole piece slide down the body by up to 3 cm, and the print would slide along with every pull. Under the hand nothing changes
         s=wide(d);q=PJ['out'][n]
         if q['grab']:p=C[q['grab'][0]];r=np.linalg.norm(X-p,axis=1);s*=(1-np.exp(-(r/.05)**2))[:,None]

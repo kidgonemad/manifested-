@@ -30,6 +30,8 @@ if(legs){ // v5.2/folds.js: the shaders learn about folds while the piece is put
     const push=s.push;s.push=()=>{push();if(second.folds)second.folds.beat()};Object.defineProperty(s,'both',{get:()=>[second.folds,s.folds]})};
   Folds.tend=(w,...a)=>{tend(w,...a);if(second&&w===W){Folds.open(PLAIN,second);[second,E.sim].forEach((s,i)=>{if(s&&s.noFolds)names.children[i+1].querySelector('span').textContent='This one can’t be shown right now.'})}};
 }else{    // v5.1's folds.js: load first, then dress
+  // this page shows the tee as v5.1 has it, with v5.1's own folds. v5.2 has newer ones under the same name
+  delete OWN['m/leather-tee-folds.bin'];
   Folds.sets[PLAIN]=[FILE,Folds.sets[W][1]];const load=Folds.load,dress=Folds.dress;
   Folds.load=w=>w===W?Promise.all([load(W),load(PLAIN)]):load(w);
   Folds.dress=async(w,G,s)=>{if(w!==W)return dress(w,G,s);
