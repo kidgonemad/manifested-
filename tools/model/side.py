@@ -23,8 +23,8 @@ HERE=os.path.dirname(os.path.abspath(__file__));W,Hh=2048,2560;PX=np.array([W,Hh
 # all outlines in dots of the light sheet (one dot of the back panel = 0.615 mm), y grows upwards on the body. -1: the wearer's right side, +1: the left side
 #   top: where the edge meets the old one again (hidden under the strap); high: the edge at the strap; corner; join: from here on the hem is the old one
 SET={'strapped-hoodie':dict(rows=[(1098,1426),(1426,1501)],panel=(75,860,1090,1501),mm=.615,low=.36,
-  side={-1:dict(top=(81,1501),high=(34,1440),corner=(43,1210),hem=[(150,1163)],join=(262,1121),old=(110,1210),src=(470,0),cut=222,shadow=(.62,.0085),fold=(.0055,.010,.024,.0085),calm=.6),
-         1:dict(top=(855,1501),high=(853,1440),corner=(832,1204),hem=[(738,1147)],join=(674,1121),old=(822,1204),src=(-335,0),cut=716,shadow=(.50,.0050),fold=(.0045,.009,.021,.0080),band=(34,.45),contact=.5,bright=1.2,sidelight=1.3)})}
+  side={-1:dict(top=(81,1501),high=(34,1440),corner=(43,1210),hem=[(150,1163)],join=(262,1121),old=(110,1210),src=(470,26),cut=222,shadow=(.74,.0095),fold=(.0070,.010,.024,.0085),calm=.6,contact=.72,quiet=(.5,150),taper=(26,100)),
+         1:dict(top=(855,1501),high=(853,1440),corner=(832,1204),hem=[(738,1147)],join=(674,1121),old=(822,1204),src=(-335,0),cut=716,shadow=(.70,.0080),fold=(.0062,.009,.021,.0080),band=(34,.45),contact=.68,bright=1.2,sidelight=1.3)})}
 step=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
 unit=lambda v:v/(np.linalg.norm(v,axis=-1,keepdims=True)+1e-12)
 KEYS=[(.62,(-.60,.52,.61)),(.34,(-.52,.42,-.74)),(.30,(.64,.50,-.58)),(.14,(.75,.2,.62))]
@@ -180,7 +180,7 @@ def main(prev,out,piece='strapped-hoodie'):
     for sd,c in C['side'].items():
         run=info[sd]['run'];Q=X[run];pr=np.r_[[Q[0]],Q[:-1]];nx=np.r_[Q[1:],[Q[-1]]];T=unit(nx-pr);nn=unit(N[run]);ow=np.cross(T,nn);ap=at[run];tp=unit(np.r_[ap[1:],[ap[-1]]]-np.r_[[ap[0]],ap[:-1]]);op=np.c_[tp[:,1],-tp[:,0]];g_=np.sign(((ap-inside)*op).sum(1).mean());op*=g_
         inwd=np.array([X[np.unique(FP[(FP==i).any(1)])].mean(0) for i in run])-Q;ow*=np.where((ow*inwd).sum(1)>0,-1,1)[:,None];ow=unit(ow-nn*(ow*nn).sum(1)[:,None]);same_=lambda i:key(X0[run[i]])
-        rows=[(Q,nn,ap,1.,0),(Q+ow*.0016-nn*TH*.5,unit(ow-nn*.1),ap+op*3.6,.72,1),(Q+ow*.0002-nn*TH,unit(-nn+ow*.25),ap+op*7.2,.32,2),(Q-ow*.009-nn*TH*1.02,-nn,ap+op*21,.16,3)]
+        rows=[(Q,nn,ap,1.08,0),(Q+ow*.0016-nn*TH*.5,unit(ow-nn*.1),ap+op*3.6,.94,1),(Q+ow*.0002-nn*TH,unit(-nn+ow*.25),ap+op*7.2,.50,2),(Q-ow*.009-nn*TH*1.02,-nn,ap+op*21,.16,3)]
         pos={same_(i):i for i in range(len(run))}
         for (ka,kb),m_ in ends.items():
             if ka in pos and kb in pos and abs(pos[ka]-pos[kb])==1:
@@ -289,24 +289,30 @@ def paint(prev,out,piece,C,G):
     free=step(1,5,distance_transform_edt(~others))   # the straps use the rows above for their own cloth: those stay
     fm=[old[60:330,60:240,k].mean() for k in(3,4,5)];fm2=[old[60:330,890:1070,k].mean() for k in(3,4,5)];bm=[old[1150:1400,300:640,k].mean() for k in(3,4,5)];print('  colour of the front panels',np.round(fm,1),np.round(fm2,1),'back panel',np.round(bm,1),'light',round(float(light(old[60:330,60:240,0]).mean()),2),round(float(light(old[60:330,890:1070,0]).mean()),2),round(float(light(old[1150:1400,300:640,0]).mean()),2))
     for sd,c in C['side'].items():
-        New=G['info'][sd]['New'];cut,dx=c['cut'],c['src'][0];ya,yb,yt=1092,1413,1456;xa,xb=(11,cut+36) if sd<0 else (cut-36,929)
+        New=G['info'][sd]['New'];cut,dx=c['cut'],c['src'][0];ya,yb,yt=1092,1413,1456;pad=max(36,c.get('taper',(0,0))[1]+24);xa,xb=(11,cut+pad) if sd<0 else (cut-pad,929)
         # cloth of the back panel from the other side of the body, light and colour together
-        own=old[ya:yt,xa:xb];Sx=np.arange(xa,xb)+dx;lim=(225,712);Sx=np.where(Sx<lim[0],2*lim[0]-Sx,np.where(Sx>lim[1],2*lim[1]-Sx,Sx));up=step(yb-26,yb-6,np.arange(ya,yt))[:,None,None];rows_y=np.clip(np.arange(ya,yt),0,yb-9);rows_y=np.where(rows_y<1162,2*1162-rows_y,rows_y);lowr=old[rows_y][:,Sx];src=lowr*(1-up)+old[np.arange(ya,yt)-52][:,Sx]*up
-        cols=(np.arange(xb-34,xb)-xa) if sd<0 else np.arange(0,34);diff=gaussian_filter((own-src)[:,cols].mean(1),(30,0),mode='nearest');dist=(np.arange(xa,xb)-cut)*sd;fade=np.exp(-np.maximum(dist,0)/110.)[None,:,None];src=src+diff[:,None]*(.35+.65*fade)
+        own=old[ya:yt,xa:xb];Sx=np.arange(xa,xb)+dx;lim=(225,700);Sx=np.where(Sx<lim[0],2*lim[0]-Sx,np.where(Sx>lim[1],2*lim[1]-Sx,Sx));up=step(yb-26,yb-6,np.arange(ya,yt))[:,None,None];rows_y=np.clip(np.arange(ya,yt)-c['src'][1],0,yb-9);rows_y=np.where(rows_y<1162,2*1162-rows_y,rows_y);lowr=old[rows_y][:,Sx];src=lowr*(1-up)+old[np.arange(ya,yt)-52][:,Sx]*up
+        cols=(np.arange(cut+2,cut+36) if sd<0 else np.arange(cut-36,cut-2))-xa;diff=gaussian_filter((own-src)[:,cols].mean(1),(30,0),mode='nearest');dist=(np.arange(xa,xb)-cut)*sd;fade=np.exp(-np.maximum(dist,0)/110.)[None,:,None];src=src+diff[:,None]*(.35+.65*fade)
         # broad light and dark of the other side of the body: half of it, the creases stay. The tint runs over into that of the front panel
         wide=lambda q:gaussian_filter(q,(38,38),mode='nearest')
         for k in(0,3):z=wide(src[...,k]);src[...,k]-=(z-z.mean())*c.get('even',.6)*(1-fade[...,0])*1.
         for k in(4,5):z=wide(src[...,k]);src[...,k]=z+(src[...,k]-z)*.55
         tone=np.array(fm2 if sd<0 else fm)-np.array(bm);src[...,3:]+=tone*(1-fade)*.85
+        # creases copied from the other side slope the other way: near the join both they and the panel's own ones die out, down to the level of the grain, so no crease meets its mirror image
+        def quiet(q,k): # k=1: nothing stronger than the usual unevenness of the cloth is left
+            for i in range(6):lo_=wide(q[...,i]);fi_=gaussian_filter(q[...,i],1.5,mode='nearest');m_=fi_-lo_;t_=(3.2,1.4,1.4,5.5,1.2,1.2)[i];q[...,i]=q[...,i]-m_+m_*(1-k)+t_*np.tanh(m_/t_)*k*(1-.6*np.exp(-(dist/42.)**2))[None,:]
+            return q
+        a_,b_=c.get('quiet',(.35,130));src=quiet(src,(a_+(1-a_)*(1-step(b_*.35,b_,dist)))[None,:]);own=quiet(own.copy(),step(-c['taper'][1],-c['taper'][0],dist)[None,:]) if 'taper' in c else own
         band=slice(cut-xa,cut-xa+34) if sd<0 else slice(cut-xa-34,cut-xa);E=((own-src)[:,band]**2*np.array([1,1.5,1.5,.5,.7,.7])).sum(2);line=cut_line(gaussian_filter(E,1))+band.start;xx=np.arange(xb-xa)[None];side=(xx-line[:,None])*sd   # >0: the flap
         hi=step(-2,2,side)[...,None];lo=step(-16,16,gaussian_filter(side.astype(float),(6,0)))[...,None];bl=lambda q:gaussian_filter(q,(5,5,0),mode='nearest');mix=(bl(own)*(1-lo)+bl(src)*lo)+((own-bl(own))*(1-hi)+(src-bl(src))*hi)
         # above, under the strap, the old sheet goes on
         yy=np.arange(ya,yt)[:,None,None];keep=step(yt-10,yt-1,yy);far=np.maximum(dist,0)[None,:,None];upper=step(yb-6,yb+2,yy)*(1-step(20,60,far));mix=mix*(1-np.maximum(keep,upper))+own*np.maximum(keep,upper)
         fr_=free[ya:yt,xa:xb,None];X[ya:yt,xa:xb]=mix*fr_+own*(1-fr_)
         # grooves along the stitches, a little plumper cloth beside them
-        q=rows[:,4]>0;q&=((rows[:,0]-468)*sd>0);P_,D_=rows[q,:2],rows[q,2:4]*1.05;d=segs(P_,D_,(yt-ya,xb-xa),xa,ya);w=step(-6,18,side);R=X[ya:yt,xa:xb];g=np.exp(-(d/1.7)**2);pl=np.exp(-((d-5.5)/3.)**2);Dl=light(R[...,0])*(1-w*.34*g)*(1+w*.07*pl);h=-(g*.00020)*w
+        q=rows[:,4]>0;q&=((rows[:,0]-468)*sd>0);P_,D_=rows[q,:2],rows[q,2:4]*1.05;d=segs(P_,D_,(yt-ya,xb-xa),xa,ya);w=step(-6,18,side);R=X[ya:yt,xa:xb];g=np.exp(-(d/1.7)**2);pl=np.exp(-((d-5.5)/3.)**2);Dl=light(R[...,0])*(1-w*.50*g)*(1+w*.11*pl);h=-(g*.00034)*w
         # no black specks of the old sheet's border along the hem and the edge
         edge=cKDTree(curve(New,3000)).query(np.stack(np.meshgrid(np.arange(xa,xb)+.5,np.arange(ya,yt)+.5),-1).reshape(-1,2))[0].reshape(d.shape);nr=(1-step(12,55,edge))*w;Dl*=1+nr*(np.maximum(1,.80/np.maximum(gaussian_filter(Dl,3),.05))-1);z=gaussian_filter(R[...,3],3);R[...,3]+=nr*np.maximum(tone[0]*.5+138-z,0)*.8
+        lip=np.exp(-((edge-1.5)/3.)**2)*w;Dl*=1+.20*lip   # the rounded lip of the turned edge catches the light
         if 'band' in c: # the turned-back end of the cloth lies on the flap as a band along the edge
             off,st=c['band'];n1=split(New,np.array(c['corner'],float))[0];p=np.stack(np.meshgrid(np.arange(xa,xb)+.5,np.arange(ya,yt)+.5),-1).reshape(-1,2);ex=np.interp(p[:,1],n1[::-1,1],n1[::-1,0]);b=(((ex-p[:,0])*sd)-off).reshape(d.shape);hgt=np.interp(np.arange(ya,yt),[c['corner'][1]-40,c['corner'][1]+15,1330,1420],[0,.45,.8,1])[:,None]*st;Dl*=1-hgt*np.where(b>=0,np.exp(-b/3.2),np.exp(-(b/1.1)**2));Dl*=1+.05*hgt*(b<0)*step(-off,-off+4,b);h=h-hgt*.0006*step(-1.5,1.5,b)
         gy,gx=np.gradient(gaussian_filter(h,.6));fr_=free[ya:yt,xa:xb];R[...,0]=R[...,0]*(1-fr_)+unlight(Dl)*fr_;R[...,1]+=fr_*255*gx/(C['mm']/1000)/7.5;R[...,2]+=fr_*255*gy/(C['mm']/1000)/7.5;R[...,3]-=fr_*w*7*g
@@ -315,7 +321,7 @@ def paint(prev,out,piece,C,G):
         for _ in range(3):   # a few dots beyond the border, for the small versions of the sheet
             i=distance_transform_edt(~m,return_distances=False,return_indices=True);O=np.where(m[...,None],O,O[i[0],i[1]]);break
         u,y,hl=O[...,0],O[...,1],O[...,2];dl=signed(np.c_[u.ravel(),y.ravel()],G['new_line'][sd]).reshape(u.shape);ed=G['info'][sd]['edge'];o=np.argsort(ed[:,1]);dx_=(np.interp(y,ed[o,1],ed[o,0])-u)*sd;yc=ed[-1,1];ta=np.clip((.352-y)/(.352-yc),0,1.3);A_,a0,a1,wi=c['fold'];r0=a0+(a1-a0)*ta
-        live=(distance_transform_edt(~m)<8)*(1-step(.05,.06,np.abs(dl)));k1=c.get('contact',.6);sh=np.where(dl>=0,1-k1*np.exp(-np.maximum(dl,0)/.0021),1-k1);v_=.36*r0;pin=.62*hl**1.6*np.exp(-((dx_-v_)/np.maximum(.42*v_,.0022))**2);sec=.20*hl*np.exp(-((dx_-(r0+1.75*wi))/.0035)**2);cr=.10*hl*np.exp(-((dx_-r0)/(.5*wi))**2)
+        live=(distance_transform_edt(~m)<8)*(1-step(.05,.06,np.abs(dl)));k1=c.get('contact',.6);sh=np.where(dl>=0,1-k1*np.exp(-np.maximum(dl,0)/.0030),1-k1);v_=.36*r0;pin=.72*hl**1.6*np.exp(-((dx_-v_)/np.maximum(.42*v_,.0022))**2);sec=.20*hl*np.exp(-((dx_-(r0+1.75*wi))/.0035)**2);cr=.10*hl*np.exp(-((dx_-r0)/(.5*wi))**2)
         gone=step(-.006,-.001,dl);S=X[y0:y0+u.shape[0],x0:x0+u.shape[1]];z=c.get('calm',0)*(1-step(.014,.036,dl))*(dl>-.02);L_=light(S[...,0]);S[...,0]=unlight(np.where(L_<.9,.9*(np.maximum(L_,.02)/.9)**(1-z),L_));S[...,3]+=z*np.maximum(150-S[...,3],0)*.7;S[...,1:3]=128+(S[...,1:3]-128)*(1-z*.6)[...,None];mul=sh*(1-pin*gone)*(1-sec)*(1+cr);mul=1+(mul-1)*live;S[...,0]=unlight(np.minimum(light(S[...,0])*mul,4.));hh=gaussian_filter(-pin*.0016*gone*live,1);gy,gx=np.gradient(hh);pit=.000505;S[...,1]+=np.clip(255*gx/pit/7.5,-28,28);S[...,2]+=np.clip(255*gy/pit/7.5,-28,28);S[...,3]-=live*(16*pin*gone);S[...,5]+=live*3*pin*gone;S[...,4]-=live*3*pin*gone
     touched=np.abs(X-old).max(2)>1.5;store(X[...,:3],f'{out}/m/{piece}-a.webp',fa);store(X[...,3:],f'{out}/m/{piece}-c.webp',fc)
     for k in('.bin','-a.webp','-c.webp'):os.makedirs(f'{out}/v6/m',exist_ok=True);shutil.copyfile(f'{out}/m/{piece}{k}',f'{out}/v6/m/{piece}{k}')
