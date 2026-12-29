@@ -197,6 +197,8 @@ const make=async(w,b,sim,smooth,stop)=>{const{G,u,U}=sim.sheet,go=bites(stop),hl
     if(v2&&kE>=0&&sim.body===false)Rf.set(FS.subarray(kE*nb*12,(kE+1)*nb*12));else for(let i=0;i<nb*12;i++)Rf[i]=b>0?(1-b)*FS[A+i]+b*(L?mine[i]:FS[M+i]):FS[A+i];if(Of)follow();for(let i=0;i<nb;i++){let d=0;for(let c=i*12;c<i*12+12;c++){const e=V12[c]-Rf[c]-(Of?Of[c]:0);d+=e*e}Rd[i]=d}for(let r=0;r<H.r;r++){ring(Rd,Re,1);[Rd,Re]=[Re,Rd]}return!sim.grab&&(L&&known<40||!!sim.me&&!sim.me.lay&&sim.held&&sim.body)};   // body.js has not seen yet how it lies on this person: nothing to compare with, the photo stays
   // somebody fills it: leather is stretched then. The creases of the photo, taken while it hung, let go (H.wear: how much of them stays), and so do those from hanging and from the floor
   const WEAR=H.wear??1;
+  // while stretched leather slides into place after it was filled, nobody pulls at it: the positions pulled by hand step back, or their folds would run across a thigh for seconds. After a pull they fade out within a second and a half
+  const PULL=Float32Array.from(H.names,(n,k)=>H.mode[k]===0&&k!==kW&&k!==kM?8*(1-WEAR):0);let idle=9,it=0;const alone=()=>{const t=performance.now(),d=it?Math.min(.25,(t-it)/1000):0;it=t;idle=sim.grab?0:Math.min(9,idle+d);return Math.min(1,idle/1.5)};
   const Pt=new Float32Array(nb).fill(1),Tg=new Float32Array(nb*K),far=(i0,i1)=>{for(let i=i0;i<i1;i++){const v=i*12;for(let k=0;k<K;k++){const f=(k*nb+i)*12;let d=0;for(let c=0;c<12;c++){const e=V12[v+c]-FS[f+c];d+=e*e}E[i*K+k]=d}}};
   const steps=[()=>{a=E;c_=Q;feel()},()=>far(0,nb>>1),()=>far(nb>>1,nb),
    ()=>{for(let r=0;r<H.r;r++){ring(a,c_,K);[a,c_]=[c_,a]}
@@ -204,7 +206,7 @@ const make=async(w,b,sim,smooth,stop)=>{const{G,u,U}=sim.sheet,go=bites(stop),hl
     const h=hand(),still_=calm(),hw=sim.hw,down=hw?hermite(.02,.35,sim.hood):0;mo=sim.held===false?2:sim.body===false?1:0;
     for(let i=0;i<nb;i++){let d=still_?0:Rd[i];if(kE>=0&&a[i*K+kE]<d)d=a[i*K+kE];const q=clip((d-H.keep[0])/(H.keep[1]-H.keep[0]),0,1);let z=1-q*q*(3-2*q);if(h>0)z*=1-h*close[i];if(mo===2)z=H.lie+(1-H.lie)*z;else if(mo===0)z*=WEAR;if(down>0)z+=(1-z)*down*Math.min(1,hw[i]*1.5);Pt[i]=z}
     // where a patch can't tell, the position that fits the whole piece best decides; and worn, hanging and lying down keep to their own kind
-    let gm=1e9;for(let k=0;k<K;k++){let g=0;for(let i=0;i<nb;i++)g+=Math.min(30,a[i*K+k]);whole[k]=g/nb*H.all;gm=Math.min(gm,whole[k])}for(let k=0;k<K;k++)whole[k]+=(H.mode[k]===mo?0:(H.mode[k]===2)===(mo===2)?H.pen:1e5)-gm},
+    let gm=1e9;for(let k=0;k<K;k++){let g=0;for(let i=0;i<nb;i++)g+=Math.min(30,a[i*K+k]);whole[k]=g/nb*H.all;gm=Math.min(gm,whole[k])}const al=alone();for(let k=0;k<K;k++)whole[k]+=al*PULL[k]+(H.mode[k]===mo?0:(H.mode[k]===2)===(mo===2)?H.pen:1e5)-gm},
    ()=>{for(let i=0;i<nb;i++){const o=i*K;for(let k=0;k<K;k++)a[o+k]+=whole[k];let m=1e9,s=0;for(let k=0;k<K;k++)if(a[o+k]<m)m=a[o+k];for(let k=0;k<K;k++)s+=a[o+k]=Math.exp((m-a[o+k])*.5);for(let k=0;k<K;k++)a[o+k]/=s}},
    ()=>{for(let r=0;r<2;r++){ring(a,c_,K);[a,c_]=[c_,a]}Tg.set(a)}];
   if(nb*K<70000)steps.splice(1,2,()=>far(0,nb)),steps.splice(3,2,(s=>()=>{s[0]();s[1]()})(steps.slice(3,5)));
