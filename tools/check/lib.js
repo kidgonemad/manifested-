@@ -2,7 +2,9 @@
    A result is one line of JSON on stdout: {lane, piece, name, state: ok | FAIL | not ready, got, limit}. run.js collects them.
    THREE_JS=<three.min.js> serves three.js from disk where the CDN can't be reached. */
 const http=require('http'),fs=require('fs'),path=require('path'),os=require('os');
-const ROOT=process.env.CHECK_ROOT||path.resolve(__dirname,'../..'),S=process.env.CHECK_WORK||'/tmp/claude-0/s/973608157901/scratchpad';
+const ROOT=process.env.CHECK_ROOT||path.resolve(__dirname,'../..'),S=process.env.CHECK_WORK||path.join(os.tmpdir(),'manifested-check');
+// CHECK_WORK=<folder> is where results, pictures and calculated folds (all/w/<piece>) are kept. PY=<python> needs numpy, scipy, numba and pillow; without it the one in $CHECK_WORK/nv, or python3
+const PY=process.env.PY||[S+'/nv/bin/python'].find(f=>fs.existsSync(f))||'python3';if(!process.env.THREE_JS&&fs.existsSync(S+'/dl/package/build/three.min.js'))process.env.THREE_JS=S+'/dl/package/build/three.min.js';
 const BOARD=process.env.CHECK_BOARD||S+'/all/board',SHOTS=S+'/all/shots',TMP=S+'/all/check';for(const d of[BOARD,SHOTS,TMP])fs.mkdirSync(d,{recursive:true});
 const TYPES={'.html':'text/html','.js':'text/javascript','.css':'text/css','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'};
 const CLOTH=['leather-tee','leather-leggings','camo-shorts','waffle-long-sleeve','strapped-hoodie','strapped-hoodie-short','black','grey'],ALL=[...CLOTH,'thorn-cuff'];
@@ -28,4 +30,4 @@ const part=(lane,todo)=>{const[,,piece,only]=process.argv;(async()=>{const b=awa
 const WHO={w:'woman',m:'man'};
 /* who wears it: presses the page's own switch. A page without one has only the woman */
 const dress=async(p,lane,piece,who,name)=>{const got=await p.evaluate(w=>CHK.who(w),who);if(!got&&who==='m'){say(lane,piece,'man: '+name,'not ready','no switch Woman | Man on this page','a man can wear it');return false}return true};
-module.exports={ROOT,S,BOARD,SHOTS,TMP,CLOTH,ALL,DESK,PHONE,LAND,SMALL,WHO,wash,pageOf,v6Of,binOf,foldsOf,serve,chrome,open,live5,live6,say,part,dress,has:f=>fs.existsSync(path.join(ROOT,f))};
+module.exports={ROOT,S,PY,BOARD,SHOTS,TMP,CLOTH,ALL,DESK,PHONE,LAND,SMALL,WHO,wash,pageOf,v6Of,binOf,foldsOf,serve,chrome,open,live5,live6,say,part,dress,has:f=>fs.existsSync(path.join(ROOT,f))};

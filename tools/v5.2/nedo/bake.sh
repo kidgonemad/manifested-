@@ -1,7 +1,7 @@
 #!/bin/bash
 # Calculates the folds of one piece again, after its model or the body changed.   WORK=<empty folder> NEDO=<copy of github.com/zhojyu/nedo at c9134bf> tools/v5.2/nedo/bake.sh <piece> [<piece> …]
 # <piece>: leather-tee leather-leggings camo-shorts waffle-long-sleeve strapped-hoodie strapped-hoodie-short black grey. Results that are already in WORK are kept, so a stopped run goes on where it was.
-# Needs Python with torch, warp-lang, numba, scipy, scikit-image, pillow (PY=<python> picks one), Node and Playwright. About 20 minutes per piece on 4 processor cores (J=<runs at once>), no graphics card.
+# Needs Python with torch, warp-lang, trimesh, PyYAML, numba, scipy, scikit-image, pillow (PY=<python> picks one), Node and Playwright. About 20 minutes per piece on 4 processor cores (J=<runs at once>), no graphics card.
 set -e
 H=$(cd "$(dirname "$0")" && pwd); export ROOT=$(cd "$H/../../.." && pwd) PY=${PY:-python3} WORK NEDO H TH=1 OMP_NUM_THREADS=1; J=${J:-4}; mkdir -p "$WORK"
 # cloth that was bent hard on the floor keeps a kink: NeDO has no such thing, kinks.patch adds it to a copy

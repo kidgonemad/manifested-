@@ -2,9 +2,9 @@
 # fabric.py <piece>      reads m/<piece>-a.webp and v5.2/m/<piece>-s.webp (light), -c and -sc (colour), and for the sweats flat.npz next to the fold sheet
 # The limits come from the one pair everybody has accepted, the tee (m/leather-tee-a.webp and -s.webp), measured with this file: grain 1.05, 1.18 and 0.99 of before, creases 0.26, strongest fine lines 0.57, new edges 0.47 % of the sheet.
 # A strong fine line can be a sharp crease as well as a seam, that is why even a good sheet keeps only a part of them.
-import sys,os,json,numpy as np
+import sys,os,json,tempfile,numpy as np
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-ROOT=os.environ.get('CHECK_ROOT') or os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../..'));S=os.environ.get('CHECK_WORK','/tmp/claude-0/s/973608157901/scratchpad');w=sys.argv[1]
+ROOT=os.environ.get('CHECK_ROOT') or os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../..'));S=os.environ.get('CHECK_WORK') or os.path.join(tempfile.gettempdir(),'manifested-check');w=sys.argv[1]
 def say(name,state,got,limit,more=''):print(json.dumps(dict(lane='fabric',piece=w,name=name,state=state if isinstance(state,str) else 'ok' if state else 'FAIL',got=got,limit=limit,**({'more':more} if more else {}))),flush=True)
 def sheet(a,b,what):
     from PIL import Image
