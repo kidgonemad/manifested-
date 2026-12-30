@@ -5,18 +5,21 @@
    tools/v5.2/build.js puts the calls into engine.js. Nothing here runs while a piece hangs. */
 const Flat=(()=>{
 const P=Cloth.prototype,old={step:P.step,drop:P.drop,hang:P.hang,place:P.place,take:P.take,skin:P.skin,fill:P.fill,pairs:P.pairs},lim=(v,a=0,b=1)=>v<a?a:v>b?b:v,mx=(a,b,t)=>a+(b-a)*t,soft=t=>{t=lim(t);return t*t*t*(t*(t*6-15)+10)};
-const UP=1.5,THIN=.13,TIME=1.5;   // how steeply the camera looks down (a quarter turn is 1.57); how much of its depth a piece keeps when it is laid down (never more than 3 cm); how long laying down takes (s)
+const UP=1.5,THIN=.13,TIME=1.5,OUT=.17;   // how steeply the camera looks down (a quarter turn is 1.57); how much of its depth a piece keeps when it is laid down (never more than 3 cm); how long laying down takes (s); how far sleeves are laid out to the side
 
 /* where every point lies when the piece is flat, seen from the front: [side, height above the slab, up]. Pressing a round body flat needs room to the sides: the cloth keeps its lengths, so the points are pushed apart until every edge fits again */
 const sheet=s=>{if(s.laid)return s.laid;const X=s.X,n=s.n,ns=s.p.ns+s.p.nt,e=s.e,L=s.e0||s.el,Y=new Float32Array(n*3);let lo=1e9,hi=-1e9,zm=0;for(let i=0;i<ns;i++){lo=Math.min(lo,X[i*3+1]);hi=Math.max(hi,X[i*3+1]);zm+=X[i*3+2]/ns}const ym=(lo+hi)/2;
  for(let i=0;i<n;i++){Y[i*3]=X[i*3];Y[i*3+1]=X[i*3+2]-zm;Y[i*3+2]=X[i*3+1]-ym}
+ // sleeves that hang close to the body are laid out to the side: pressed flat both get wider, and would lie in each other
+ const U=new Float32Array(ns).fill(1);if(s.arm)for(const k of[0,1]){const I=[];for(let i=0;i<ns;i++)if(s.arm[i]===k)I.push(i);if(!I.length)continue;let t=-1e9,sx=0,m=0;for(const i of I)t=Math.max(t,Y[i*3+2]);for(const i of I)if(Y[i*3+2]>t-.05){sx+=Y[i*3];m++}sx/=m;
+  for(const i of I){const dx=Y[i*3]-sx,dz=Y[i*3+2]-t,q=OUT*soft(-dz/.16)*Math.sign(sx),c=Math.cos(q),d=Math.sin(q);U[i]+=2.1*soft((-dz-.02)/.16);Y[i*3]=sx+dx*c-dz*d;Y[i*3+2]=t+dz*c+dx*d}}
  // little by little, so a hood opens to the sides instead of crumpling. In the end cloth may crease a little where it has too much, but it never gets longer
  let zl=1e9,zh=-1e9;for(let i=0;i<ns;i++){zl=Math.min(zl,Y[i*3+1]);zh=Math.max(zh,Y[i*3+1])}const thin=Math.min(THIN,.030/(zh-zl)),N=45,q0=Math.pow(thin,1/N);for(let t=0;t<N+40;t++){if(t<N)for(let i=0;i<ns;i++)Y[i*3+1]*=q0;for(let r=0;r<3;r++)for(let k=0;k<e.length;k+=2){const a=e[k]*3,b=e[k+1]*3;if(a>=ns*3||b>=ns*3)continue;const dx=Y[b]-Y[a],dz=Y[b+2]-Y[a+2],dy=Y[b+1]-Y[a+1],l=Math.sqrt(dx*dx+dz*dz),w=Math.sqrt(Math.max(0,L[k>>1]**2-dy*dy));if(l<1e-5)continue;const q=(l-w)/l*(l>w?.45:t<N?.4:.05);Y[a]+=dx*q;Y[a+2]+=dz*q;Y[b]-=dx*q;Y[b+2]-=dz*q}}
  for(let i=ns;i<n;i++)Y[i*3+1]*=thin;
  // cords, laces and straps go where the cloth under them goes
  for(let i=ns;i<n;i++){let b=0,bd=9;for(let j=0;j<ns;j++){const d=(X[i*3]-X[j*3])**2+(X[i*3+1]-X[j*3+1])**2+(X[i*3+2]-X[j*3+2])**2;if(d<bd){bd=d;b=j}}Y[i*3]+=Y[b*3]-X[b*3];Y[i*3+2]+=Y[b*3+2]-(X[b*3+1]-ym)}
  const B=new Float32Array(s.bl.length);for(let k=0;k<B.length;k++){const a=s.b[k*2]*3,b=s.b[k*2+1]*3;B[k]=Math.hypot(Y[a]-Y[b],Y[a+1]-Y[b+1],Y[a+2]-Y[b+2])}
- return s.laid={Y,ym,zm,B}};
+ return s.laid={Y,ym,zm,B,U}};
 // what keeps cloth from bending remembers the shape somebody has worn, and would blow it up again. As long as it lies flat it remembers flat. body.js puts the worn shape back afterwards
 P.fill=function(k){old.fill.call(this,k);if(this.flat)this.bl.set(sheet(this).B)};
 
@@ -40,8 +43,8 @@ for(const k of['drop','place','take'])P[k]=function(...a){end(this);this.rise=nu
 // picked up, it is led back the way it came. Pulled up by its waistband or shoulders alone, layers pressed this close would come out in the wrong order
 P.hang=function(...a){const s=this,f=s.flat,u=f?lim(f.t/f.T):0,g=f?{t:0,T:1.3,up:true,w0:soft(mx(f.u0,1,u)),over0:mx(f.over0,f.over,soft(u)),over:0}:null;end(s);const q=old.hang.apply(s,a);s.rise=g;return q};
 
-/* pressed this flat, the folds of the layer below would come up through the one on top. What faces up is drawn a little higher, and higher still what lies loose on it (cords, straps) */
-P.skin=function(){old.skin.call(this);const s=this,f=s.flat;if(!f)return;const k=.010*soft((f.t-f.T*.5)/(f.T*.5)),N=s.N,T=s.tp,m=s.p.ns+s.p.nt;if(k<=0)return;for(let i=0;i<s.p.bones;i++){const a=i*3,y=i<m?N[a+1]/(Math.hypot(N[a],N[a+1],N[a+2])||1):1;T[i*4+1]+=k*(i<m?soft((y+.15)/.6):1.3)}};
+/* pressed this flat, the folds of the layer below would come up through the one on top. What faces up is drawn a little higher, and higher still what lies loose on it (cords, straps). The sweater's sleeves, rolled down, are drawn up to 2 cm inside the cloth that carries them: they need more */
+P.skin=function(){old.skin.call(this);const s=this,f=s.flat;if(!f)return;const k=.010*soft((f.t-f.T*.5)/(f.T*.5)),N=s.N,T=s.tp,m=s.p.ns+s.p.nt;if(k<=0)return;for(let i=0;i<s.p.bones;i++){const a=i*3,y=i<m?N[a+1]/(Math.hypot(N[a],N[a+1],N[a+2])||1):1;T[i*4+1]+=k*(i<m?soft((y+.15)/.6)*s.laid.U[i]:1.3)}};
 
 /* ---------- the view from above ---------- */
 const box=[0,0,0,0];let on=null;
