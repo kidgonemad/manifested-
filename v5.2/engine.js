@@ -32,7 +32,7 @@ const mat=(tile,o={})=>new T.ShaderMaterial({side:T.DoubleSide,defines:{...(tile
  #ifdef ROLL
  attribute vec3 pos2,nrm2,bi2;attribute vec2 bw2;uniform vec2 roll;
  #endif
- attribute vec3 cOn;attribute vec3 cOff;attribute vec2 st;attribute vec3 bi;attribute vec2 bw;uniform vec3 lo,hi;uniform float on,loose,lay,lz;uniform vec4 ly;uniform vec2 lc;float rz=0.;uniform highp sampler2D bp,bq,br;varying vec3 vC,vN,vV;varying vec2 vS,vM;varying float vA;
+ attribute vec3 cOn;attribute vec3 cOff;attribute vec2 st;attribute vec3 bi;attribute vec2 bw;uniform vec3 lo,hi;uniform float on,loose,lay,lz,li;uniform vec4 ly;uniform vec2 lc;float rz=0.;uniform highp sampler2D bp,bq,br;varying vec3 vC,vN,vV;varying vec2 vS,vM;varying float vA;
  #ifdef ATLAS
  attribute vec2 aT;varying vec2 vT;varying vec3 vR,vE,vF;uniform highp sampler2D bt;uniform float live;
  #ifdef HOODM
@@ -86,7 +86,7 @@ const mat=(tile,o={})=>new T.ShaderMaterial({side:T.DoubleSide,defines:{...(tile
  #ifdef FUR
  rz-=.02*sign(ly.y)*smoothstep(.75,.35,abs(N.z));
  #endif
- ${Flat.GL.deep}e.z-=ly.w*clamp(-4.*dot(normalize(vN),normalize(vV)),0.,1.);}e.z-=push;e.z-=under*clamp(-4.*dot(normalize(vN),normalize(vV)),0.,1.);vec4 z=projectionMatrix*e;gl_Position.z=z.z/z.w*gl_Position.w;}`,
+ ${Flat.GL.deep}e.z-=li*ly.w*clamp(-4.*dot(normalize(vN),normalize(vV)),0.,1.);}e.z-=push;e.z-=under*clamp(-4.*dot(normalize(vN),normalize(vV)),0.,1.);vec4 z=projectionMatrix*e;gl_Position.z=z.z/z.w*gl_Position.w;}`,
  fragmentShader:`uniform float ex,rim,relief,fleck,sheen,pk,gloss;uniform vec3 back,tint;
  ${Flat.GL.cloth}
  #ifdef FUR

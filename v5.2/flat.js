@@ -63,14 +63,14 @@ P.hang=function(...a){const s=this,f=s.flat,u=f?lim(f.t/f.T):0,g=f?{t:0,T:1.3,up
 /* pressed this flat, the folds of the layer below would come up through the one on top. What faces up is drawn a little higher (the wide sweats, s.pm: much more, there is mesh behind their rips), and higher still what lies loose on it (cords, straps). The sweater's sleeves, rolled down, are drawn up to 2 cm inside the cloth that carries them: they need more */
 P.skin=function(){old.skin.call(this);const s=this,f=s.flat;if(!f)return;const k=(s.pm?.040:.010)*soft((f.t-f.T*.5)/(f.T*.5)),N=s.N,T=s.tp,m=s.p.ns+s.p.nt;if(k<=0)return;for(let i=0;i<s.p.bones;i++){const a=i*3,y=i<m?N[a+1]/(Math.hypot(N[a],N[a+1],N[a+2])||1):1;T[i*4+1]+=k*(i<m?soft((y+(s.pm?.45:.15))/.6)*s.laid.U[i]:1.3)}};
 
-/* Pressed flat, up to six layers lie within a few millimetres, and the graphics card could not tell which one is on top: linings came through in patches. So the piece is drawn flat, but what covers what is decided as if it still had its full thickness, front to back, as it was sewn, and APART times over. The inside of the cloth always loses against an outside.
+/* Pressed flat, up to six layers lie within a few millimetres, and the graphics card could not tell which one is on top: linings came through in patches. So the piece is drawn flat, but what covers what is decided as if it still had its full thickness, front to back, as it was sewn, and APART times over. On the hoodies the inside of the cloth always loses against an outside (li): it came through at the shoulders. Not on the other pieces: there it lies right behind the outside and closes the finest gaps in it.
    ly: the way from its back to its front as it lies now, times how much of it counts, and how far everything goes down for that, so nothing comes too close to the camera (the slab makes room, GL.under). lz: its middle, front to back. lc: from which point on it is a lace that was laid on top of the cloth (body.js), and how much further out that is */
 // the two zip pulls are pieces of their own: how far to the front their place on the zip was sewn, plus their own height
 const APART=3;
 const zipZ=(s,t)=>{const K=s.p.track,Z=s.p.zip,n=(K||Z).length,q=k=>K?K[k][0]:s.zs[k];let b=0;for(let k=1;k<n;k++)if(Math.abs(q(k)-t)<Math.abs(q(b)-t))b=k;return(K?(K[b][1][2][2]+K[b][2][2][2])/2:(s.X[Z[b][0]*3+2]+s.X[Z[b][1]*3+2])/2)+.014};
 const sort=(s,dt)=>{const f=s&&!s.p.rigid&&(s.flat||s.rise),v=U.ly.value;let k=0;if(s&&s!==sort.s){sort.s=s;sort.k=0}if(f){const[w,fi]=at(f),a=w*Math.PI/2;s.ax=[Math.sin(fi),Math.cos(fi)*Math.sin(a),Math.cos(fi)*Math.cos(a)];k=APART*w*(1-THIN)*(f.up||f.over0!==f.over?1:soft(f.t/f.lead))}
  const o=sort.k||0;sort.k=lim(k,o-dt*4*APART,o+dt*6*APART);if(!s||!s.ax||sort.k<=0){const was=v[0]||v[1]||v[2];v.fill(0);return!!was}if(!s.deep){let a=1e9,b=-1e9;for(let i=2;i<s.n*3;i+=3){a=Math.min(a,s.X[i]);b=Math.max(b,s.X[i])}s.deep=[(a+b)/2,(b-a)/2+.02]}
- for(let i=0;i<3;i++)v[i]=s.ax[i]*sort.k;v[3]=Math.abs(v[1])*s.deep[1];U.lz.value=s.deep[0];U.lc.value[0]=s.cov?s.p.ns+(s.p.nt||0):1e6;if(s.p.zip)U.lp.value=[zipZ(s,s.zipAt),zipZ(s,1)];return sort.k!==o};
+ for(let i=0;i<3;i++)v[i]=s.ax[i]*sort.k;v[3]=Math.abs(v[1])*s.deep[1];U.lz.value=s.deep[0];U.li.value=s.hw&&!s.pm?1:0;U.lc.value[0]=s.cov?s.p.ns+(s.p.nt||0):1e6;if(s.p.zip)U.lp.value=[zipZ(s,s.zipAt),zipZ(s,1)];return sort.k!==o};
 
 /* ---------- the view from above ---------- */
 const box=[0,0,0,0];let on=null;
@@ -86,7 +86,7 @@ const look=(s,C,q,f,user,eye,cam,open)=>{if(s.held){if(user.p<-.15)user.p=-.15}e
 const lift=(s,cam,moved,V)=>s.held||s.p.rigid?0:Math.min(.22,moved*.0016)*lim((-cam.getWorldDirection(V).y-.6)/.3);
 
 /* ---------- light ---------- */
-const U={fl:{value:0},fg:{value:1},lay:{value:0},ly:{value:[0,0,0,0]},lz:{value:0},lc:{value:[1e6,.05]},lp:{value:[0,0]},fp:{value:null},fr:{value:1.5}};let shot=0;
+const U={fl:{value:0},fg:{value:1},lay:{value:0},ly:{value:[0,0,0,0]},lz:{value:0},lc:{value:[1e6,.05]},li:{value:0},lp:{value:[0,0]},fp:{value:null},fr:{value:1.5}};let shot=0;
 // fl: how far the room has gone over to the flash, fg: its burst, lay: a piece lies flat, so nothing keeps the light from it
 const tick=(s,on_,dt)=>{pace=dt;const f=s&&s.flat,want=on_&&!s.held&&(!f||f.t>f.T+.45)?1:0,a=U.fl.value,b=U.lay.value,g=U.fg.value;if(want&&!shot){shot=1;U.fg.value=typeof still!=='undefined'&&still?1:1.9}if(!want)shot=0;
  U.fl.value=want?Math.min(1,a+dt*9):Math.max(0,a-dt*3);U.fg.value=mx(U.fg.value,1,1-Math.exp(-dt*7));const l=f&&!s.held?1:0;U.lay.value=lim(b+(l>b?dt*1.2:-dt*2),Math.min(b,l),Math.max(b,l));const moved=sort(s,dt);return moved||U.fl.value!==a||Math.abs(U.fg.value-g)>.002||U.lay.value!==b};
