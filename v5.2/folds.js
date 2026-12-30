@@ -279,13 +279,15 @@ const make=async(w,b,sim,smooth,stop)=>{const{G,u,U}=sim.sheet,go=bites(stop),hl
 /* ---------- when to load, and when to let go ---------- */
 const busy={};let R0=null;
 const sheet=f=>new Promise((ok,no)=>new T.TextureLoader().load(vf(f),t=>{t.colorSpace=T.NoColorSpace;t.flipY=false;t.anisotropy=8;ok(t)},undefined,()=>no(Error('are without their smooth sheet '+f))));
+// v6 already fetches the folds while the model still loads
+const soon={},early=w=>{const F=SETS[w];if(F&&HAVE(F.f)&&!soon[w])(soon[w]=fetch(vf(F.f))).catch(()=>{delete soon[w]})};
 const open=async(w,sim)=>{const F=SETS[w];if(!F||sim.folds||busy[w]||sim.noFolds)return;const me=busy[w]={},stop=()=>busy[w]!==me;
   try{if(!HAVE(F.f))throw Error('are not calculated yet');if(R0&&!can(R0))throw Error('need a newer graphics card, this one can\'t blend them');const got=f=>f&&(HAVE(f)?sheet(f):note(w,'work without '+f+' for now: the photo creases stay in the colour'));
-    const r=await fetch(vf(F.f));if(!r.ok)throw Error('file '+r.status);const b=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),[s,c]=await Promise.all([got(F.s),got(F.c)]);if(stop())throw 0;await make(w,b,sim,{s,c},stop)}
+    const q=soon[w]||fetch(vf(F.f));delete soon[w];const r=await q;if(!r.ok)throw Error('file '+r.status);const b=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),[s,c]=await Promise.all([got(F.s),got(F.c)]);if(stop())throw 0;await make(w,b,sim,{s,c},stop)}
   catch(e){if(e!==0){sim.noFolds=e.message||String(e);note(w,sim.noFolds+'. It keeps the look of v5.1')}}finally{if(busy[w]===me)delete busy[w]}};
 const close=(w,sim)=>{delete busy[w];if(sim&&sim.folds)sim.folds.off()};
 // called by the engine every now and then with the piece whose page is open
 const tend=(w,mine,sims,sets,R)=>{R0=R;if(w&&sets[w]&&sims[w].sheet)open(w,sims[w]);for(const k in sims)if((sims[k].folds||busy[k])&&(sets[k]&&sets[k].cold&&k!==w||mine&&!mine.includes(k)))close(k,sims[k])};
 // the same light for leather that has no calculated folds: the first column of the comparison
 const dim=L=>{for(const{material:M}of L){if(!M.defines||!M.defines.SKIN||M.fragmentShader.includes(DIM[0]))continue;const f=M.fragmentShader,o=f.indexOf('{ // coated stretch leather'),e=f.indexOf('#else',o);if(o<0||e<0)throw Error('folds.js does not fit this engine.js: leather');M.fragmentShader=cut(f.slice(0,o)+DIM[0]+f.slice(o,e)+DIM[1]+f.slice(e),'uniform sampler2D map,','uniform float loose;uniform sampler2D map,');M.needsUpdate=true}};
-return{sets:SETS,sew,tend,dim,open,close,can,has:w=>!!SETS[w]}})();
+return{sets:SETS,sew,early,tend,dim,open,close,can,has:w=>!!SETS[w]}})();
