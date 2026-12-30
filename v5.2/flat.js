@@ -5,14 +5,14 @@
    tools/v5.2/build.js puts the calls into engine.js. Nothing here runs while a piece hangs. */
 const Flat=(()=>{
 const P=Cloth.prototype,old={step:P.step,drop:P.drop,hang:P.hang,place:P.place,take:P.take,skin:P.skin,fill:P.fill,pairs:P.pairs},lim=(v,a=0,b=1)=>v<a?a:v>b?b:v,mx=(a,b,t)=>a+(b-a)*t,soft=t=>{t=lim(t);return t*t*t*(t*(t*6-15)+10)};
-const UP=1.5,THIN=.13,TIME=1.5;   // how steeply the camera looks down (a quarter turn is 1.57); how much of its depth a piece keeps when it is laid down; how long laying down takes (s)
+const UP=1.5,THIN=.13,TIME=1.5;   // how steeply the camera looks down (a quarter turn is 1.57); how much of its depth a piece keeps when it is laid down (never more than 3 cm); how long laying down takes (s)
 
 /* where every point lies when the piece is flat, seen from the front: [side, height above the slab, up]. Pressing a round body flat needs room to the sides: the cloth keeps its lengths, so the points are pushed apart until every edge fits again */
 const sheet=s=>{if(s.laid)return s.laid;const X=s.X,n=s.n,ns=s.p.ns+s.p.nt,e=s.e,L=s.e0||s.el,Y=new Float32Array(n*3);let lo=1e9,hi=-1e9,zm=0;for(let i=0;i<ns;i++){lo=Math.min(lo,X[i*3+1]);hi=Math.max(hi,X[i*3+1]);zm+=X[i*3+2]/ns}const ym=(lo+hi)/2;
  for(let i=0;i<n;i++){Y[i*3]=X[i*3];Y[i*3+1]=X[i*3+2]-zm;Y[i*3+2]=X[i*3+1]-ym}
  // little by little, so a hood opens to the sides instead of crumpling. In the end cloth may crease a little where it has too much, but it never gets longer
- const N=45,q0=Math.pow(THIN,1/N);for(let t=0;t<N+40;t++){if(t<N)for(let i=0;i<ns;i++)Y[i*3+1]*=q0;for(let r=0;r<3;r++)for(let k=0;k<e.length;k+=2){const a=e[k]*3,b=e[k+1]*3;if(a>=ns*3||b>=ns*3)continue;const dx=Y[b]-Y[a],dz=Y[b+2]-Y[a+2],dy=Y[b+1]-Y[a+1],l=Math.sqrt(dx*dx+dz*dz),w=Math.sqrt(Math.max(0,L[k>>1]**2-dy*dy));if(l<1e-5)continue;const q=(l-w)/l*(l>w?.45:t<N?.4:.05);Y[a]+=dx*q;Y[a+2]+=dz*q;Y[b]-=dx*q;Y[b+2]-=dz*q}}
- for(let i=ns;i<n;i++)Y[i*3+1]*=THIN;
+ let zl=1e9,zh=-1e9;for(let i=0;i<ns;i++){zl=Math.min(zl,Y[i*3+1]);zh=Math.max(zh,Y[i*3+1])}const thin=Math.min(THIN,.030/(zh-zl)),N=45,q0=Math.pow(thin,1/N);for(let t=0;t<N+40;t++){if(t<N)for(let i=0;i<ns;i++)Y[i*3+1]*=q0;for(let r=0;r<3;r++)for(let k=0;k<e.length;k+=2){const a=e[k]*3,b=e[k+1]*3;if(a>=ns*3||b>=ns*3)continue;const dx=Y[b]-Y[a],dz=Y[b+2]-Y[a+2],dy=Y[b+1]-Y[a+1],l=Math.sqrt(dx*dx+dz*dz),w=Math.sqrt(Math.max(0,L[k>>1]**2-dy*dy));if(l<1e-5)continue;const q=(l-w)/l*(l>w?.45:t<N?.4:.05);Y[a]+=dx*q;Y[a+2]+=dz*q;Y[b]-=dx*q;Y[b+2]-=dz*q}}
+ for(let i=ns;i<n;i++)Y[i*3+1]*=thin;
  // cords, laces and straps go where the cloth under them goes
  for(let i=ns;i<n;i++){let b=0,bd=9;for(let j=0;j<ns;j++){const d=(X[i*3]-X[j*3])**2+(X[i*3+1]-X[j*3+1])**2+(X[i*3+2]-X[j*3+2])**2;if(d<bd){bd=d;b=j}}Y[i*3]+=Y[b*3]-X[b*3];Y[i*3+2]+=Y[b*3+2]-(X[b*3+1]-ym)}
  const B=new Float32Array(s.bl.length);for(let k=0;k<B.length;k++){const a=s.b[k*2]*3,b=s.b[k*2+1]*3;B[k]=Math.hypot(Y[a]-Y[b],Y[a+1]-Y[b+1],Y[a+2]-Y[b+2])}
