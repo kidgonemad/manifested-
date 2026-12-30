@@ -25,7 +25,7 @@ let second=null,one=-1;const tall=matchMedia('(max-aspect-ratio:115/100)'),alone
 if(legs){ // v5.2/folds.js: the shaders learn about folds while the piece is put together, the folds themselves follow in the background
   Folds.sets[PLAIN]={f:FILE,s:Folds.sets[W].s};const sew=Folds.sew,tend=Folds.tend;
   Folds.sew=(w,G,s)=>{if(w!==W)return sew(w,G,s);
-    const first=[...G.children],two=twin(first,1),three=twin(first,2);first.forEach(m=>m.userData.look=0);G.add(...two,...three);   // the first one stays as it was
+    const first=[...G.children],two=twin(first,1),three=twin(first,2);first.forEach(m=>m.userData.look=0);Folds.dim(first);G.add(...two,...three);   // the first one stays as it was, only the light on the floor is the same for all three
     second=Object.assign(Object.create(s),{sheet:null,folds:null,noFolds:null});sew(W,{children:two},second);sew(W,{children:three},s);   // the same cloth, seen by somebody with folds of his own
     const push=s.push;s.push=()=>{push();if(second.folds)second.folds.beat()};Object.defineProperty(s,'both',{get:()=>[second.folds,s.folds]})};
   Folds.tend=(w,...a)=>{tend(w,...a);if(second&&w===W){Folds.open(PLAIN,second);[second,E.sim].forEach((s,i)=>{if(s&&s.noFolds)names.children[i+1].querySelector('span').textContent='This one can’t be shown right now.'})}};

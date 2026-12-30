@@ -50,9 +50,12 @@ If the tee gets a new model, it keeps its photographed creases until the folds h
 
 Hanging, a piece keeps the creases of its photo. Filled out, the cloth is stretched over the body: the photographed creases let go and only the folds that belong to that pose are left. How far they let go is set per piece in `tools/v5.2/nedo/fabrics.json` (`page.wear`, 0 = completely, for both leathers). In the same file `layers` keeps folds small where two layers lie on top of each other (the edges of a zip, an armhole), so none of them is pushed away or through the other, and `spots` does the same for a single place.
 
+Dropped on the concrete, a piece is seen from straight above, turned the right way up and as large as fits. **Lay flat** tips it back, spreads it out and presses it to about 3 cm, like a garment laid out for a photo; Front and Back turn it over. **Flash** darkens the room and lights it with one hard light next to the camera. It fires by itself after laying flat, and works on a dropped piece too. The bracelet can't be laid flat, but has the view from above and the flash.
+
 | File | What it is |
 | --- | --- |
-| `v5.2/folds.js` | Picks and draws the folds of all pieces, and the light on worn leather. v5.1 and v6 keep their own `folds.js` |
+| `v5.2/folds.js` | Picks and draws the folds of all pieces, and the light on worn leather. v5.1 keeps its own `folds.js`. v6 takes this one as `v6/worn.js`, for the pieces listed under `WORN` in `tools/v6/sync.js` (now: the Leather Pants); after a change here or in `v5.2/m/` run that script |
+| `v5.2/flat.js` | What lies on the concrete: the view from above, Lay flat and the flash. Loaded before `engine.js` |
 | `v5.2/m/` | Per piece the calculated folds (`-folds.bin`, gzip) and its fabric without photographed creases (`-s.webp`, `-sc.webp`) |
 | `body.js` | The invisible woman and man as rounded cones, and how high each piece hangs on them. Written by `tools/v6/fit.js`, used by v5.2 and v6 |
 | `v5.2/compare.html` | Three versions of the tee next to each other: as it was, NeDO exactly as downloaded, and NeDO with our change (the one v5.1 and v6 use). It is one cloth drawn three times, so all three get the same pull. Written by `tools/v5.2/build.js`, the page itself is `compare.js` and `compare.css` |
@@ -73,6 +76,7 @@ After a new model or a changed body, `tools/v5.2/nedo/bake.sh <piece>` calculate
 | --- | --- |
 | `v51` | Every file v5.1 loads is the same as in git |
 | `page` | v5.2 opens, works with mouse and finger, and moves the cloth like v5.1 |
+| `flat` | What lies on the concrete in v5.2: seen from above and all of it in the picture, really flat, spread out and still, turned over, picked up again |
 | `folds` | The calculated folds: no cloth pushed through itself, no spikes |
 | `fabric` | The fabric pictures without photographed creases. `pants.py` then gives the Leather Pants their one side seam (the photos show two beside the side) and the crease under the seat |
 | `body` | Sizes and heights of woman and man in v6, feet that don't slide or sink, cloth that comes to rest, the bracelet that only drops |
