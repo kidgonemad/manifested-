@@ -52,7 +52,7 @@ const blank=(a,t=T.FloatType)=>{const q=new T.DataTexture(a,1,1,T.RGBAFormat,t);
 
 /* While a piece is being put together its shaders learn about folds. Nothing shows until there are some, and nothing has to be prepared twice later */
 // Leather Pants, one seam down the side: tools/v5.2/fabric/pants.py takes the two beside it out of the leather, this takes them out of the light and the shape stored in the model.
-// Once per model: the three pants on compare-pants.html share one. Around the side every point gets the mean of what lies within 17 mm of it, on the same side of the cloth, so the shine runs over it in one go. The points along the old seams (they exist twice) don't count
+// Once per model. Around the side every point gets the mean of what lies within 17 mm of it, on the same side of the cloth, so the shine runs over it in one go. The points along the old seams (they exist twice) don't count
 const even=g=>{if(g.attributes.nrm.even)return;g.attributes.nrm.even=true;const A=g.attributes,t=A.aT.array,st=A.st.array,o=A.nrm.array.slice(),n=st.length/2,R=110,M=new Map(),C=new Map(),X=new Float32Array(n),L=[],uv=i=>t[i*2]*65536+t[i*2+1],cell=(i,a,b)=>((Math.floor(X[i]/R)+a+32)*256+Math.floor(st[i*2+1]/R)+b+8)*2+(t[i*2]>>15);
  for(let i=0;i<n;i++){X[i]=(t[i*2]/32768%1<.47?-1:1)*st[i*2];if(Math.abs(X[i])<500){L.push(i);M.set(uv(i),(M.get(uv(i))||0)+1)}}   // front counts backwards from the middle of the side, back forwards
  const old=i=>Math.abs(X[i])>100&&Math.abs(X[i])<250&&M.get(uv(i))>1;for(const i of L)if(!old(i)){const k=cell(i,0,0);C.has(k)?C.get(k).push(i):C.set(k,[i])}
@@ -288,6 +288,4 @@ const open=async(w,sim)=>{const F=SETS[w];if(!F||sim.folds||busy[w]||sim.noFolds
 const close=(w,sim)=>{delete busy[w];if(sim&&sim.folds)sim.folds.off()};
 // called by the engine every now and then with the piece whose page is open
 const tend=(w,mine,sims,sets,R)=>{R0=R;if(w&&sets[w]&&sims[w].sheet)open(w,sims[w]);for(const k in sims)if((sims[k].folds||busy[k])&&(sets[k]&&sets[k].cold&&k!==w||mine&&!mine.includes(k)))close(k,sims[k])};
-// the same light for leather that has no calculated folds: the first column of the comparison
-const dim=L=>{for(const{material:M}of L){if(!M.defines||!M.defines.SKIN||M.fragmentShader.includes(DIM[0]))continue;const f=M.fragmentShader,o=f.indexOf('{ // coated stretch leather'),e=f.indexOf('#else',o);if(o<0||e<0)throw Error('folds.js does not fit this engine.js: leather');M.fragmentShader=cut(f.slice(0,o)+DIM[0]+f.slice(o,e)+DIM[1]+'\n  '+f.slice(e),'uniform sampler2D map,','uniform float loose;uniform sampler2D map,');M.needsUpdate=true}};
-return{sets:SETS,sew,early,tend,dim,open,close,can,has:w=>!!SETS[w]}})();
+return{sets:SETS,sew,early,tend,open,close,can,has:w=>!!SETS[w]}})();
