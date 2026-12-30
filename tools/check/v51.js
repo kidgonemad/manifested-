@@ -1,0 +1,12 @@
+/* Lane "v51": v5.1 stays exactly as it is. Plan, "What done means", A.   node tools/check/v51.js all [files]
+   The page itself says which files it loads (front page, every piece, the whole way down); each one has to be the same, byte for byte, as in git's last commit. */
+const l=require('./lib.js'),{execFileSync}=require('child_process'),fs=require('fs'),path=require('path'),git=(...a)=>execFileSync('git',a,{cwd:l.ROOT,maxBuffer:1<<28});
+const BASE='12b5a72';   // the last commit that changed v5.1 on purpose (the zip slider); before that ba7c348
+l.part('v51',{async files(w,b){const s=await l.serve(),got=new Set(),err=[];for(const h of['',...['strap-pocket-pants',...l.CLOTH.filter(q=>!l.wash(q)),'thorn-cuff'].map(q=>'#'+q)]){const p=await l.open(b,s,'/'+h,l.SMALL);await p.waitForFunction(()=>CHK.up(),null,{timeout:60000,polling:200});if(h==='#strap-pocket-pants'){await p.evaluate(()=>{(0,eval)('S').wash='grey';(0,eval)('E').wash()});await p.waitForFunction(()=>CHK.L().sims.grey,null,{polling:200})}
+  for(let i=0;i<40;i++){const end=await p.evaluate(()=>{scrollBy(0,innerHeight*.9);return scrollY+innerHeight>=document.documentElement.scrollHeight-4});await p.waitForTimeout(40);if(end)break}await p.waitForTimeout(400);for(const u of p.asked)got.add(u==='/'?'index.html':decodeURIComponent(u.slice(1)));err.push(...p.err);await p.context().close()}s.close();
+ const at=(r,f)=>{try{return git('show',r+':'+f)}catch(e){return null}},bad=[],moved=[];for(const f of got){if(/favicon/.test(f)&&!fs.existsSync(path.join(l.ROOT,f)))continue;const now=fs.readFileSync(path.join(l.ROOT,f)),h=at('HEAD',f),z=at(BASE,f);if(!h||!h.equals(now))bad.push(f);if(z&&!z.equals(now))moved.push(f)}
+ l.say('v51','all','every file v5.1 loads is the same as in git',!bad.length&&got.size>60,bad.length?bad.join(', '):`${got.size} files the same`,'byte for byte',moved.length?'different from the commit this work started from: '+moved.join(', '):'');
+ l.say('v51','all','v5.1 loads nothing of the new work',![...got].some(f=>/^(body\.js|v5\.2|v6|tools)/.test(f)),[...got].filter(f=>/^(body\.js|v5\.2|v6|tools)/.test(f)).join(', ')||'nothing','nothing');
+ l.say('v51','all','v5.1 opens without errors',!err.length,err.join(' | ')||'none','none');
+ const st=git('status','--porcelain').toString().split('\n').filter(Boolean).map(x=>x.slice(3)).filter(f=>!/^(body\.js|v5\.2\/|v6\/|tools\/|README\.md)/.test(f));l.say('v51','all','nothing else changed outside v5.2, v6 and tools',!st.length,st.join(', ')||'nothing','body.js is the only new file');
+}});
