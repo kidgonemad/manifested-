@@ -11,7 +11,7 @@ const Worn=(()=>{
 const T=THREE,A=w=>({f:`m/${w}-folds.bin`,s:`m/${w}-s.webp`}),SETS={'leather-tee':A('leather-tee'),'leather-leggings':A('leather-leggings'),'camo-shorts':A('camo-shorts'),'waffle-long-sleeve':A('waffle-long-sleeve'),
  'strapped-hoodie':{...A('strapped-hoodie'),c:'m/strapped-hoodie-sc.webp'},'strapped-hoodie-short':{...A('strapped-hoodie-short'),c:'m/strapped-hoodie-short-sc.webp'},black:{f:'m/black-folds.bin'},grey:{f:'m/grey-folds.bin'}};
 // how the coated leather shines where its photo creases are gone (STRIPS below), and how strongly light and shade of the calculated folds show in the other fabrics
-const SHINE={'leather-tee':{OC:'1.7',FZ:'.063',ST:'.9',UP:'vec4(-.85,-.10,.15,.80)',TC:'1.',SIDE:'0.',QUIET:'0.'},'leather-leggings':{OC:'3.0',FZ:'.014',ST:'2.2',UP:'vec4(-1.,-.35,.0,.70)',TC:'vec3(.965,.988,1.03)',SIDE:'sb',QUIET:'.887'}};
+const SHINE={'leather-tee':{OC:'1.7',FZ:'.063',ST:'.9',UP:'vec4(-.85,-.10,.15,.80)',TC:'1.',SIDE:'0.',QUIET:'.81',NOISE:'vec3(.12,.40,1.1)'},'leather-leggings':{OC:'3.0',FZ:'.014',ST:'2.2',UP:'vec4(-1.,-.35,.0,.70)',TC:'vec3(.965,.988,1.03)',SIDE:'sb',QUIET:'.887',NOISE:'vec3(.07,.30,9.)'}};
 // how far, in metres, a point that lies away from the sheet may swing when the sheet under it tilts. At the end of a pulled zip the sheet folds over, and teeth and seams a centimetre away from it were thrown 3 cm
 const SWING={'strapped-hoodie':'.002','strapped-hoodie-short':'.002',black:'.002'};
 const note=(w,t)=>console.warn(`folds: ${w} ${t}`),HAVE=f=>(typeof OWN!=='undefined'&&OWN[f])||(typeof FV!=='undefined'&&FV[f]);
@@ -38,8 +38,9 @@ const HEAD=`attribute uvec3 fi;
 // coated leather, lit like the product photos: black, a big window upper left, a strip on the right. The shine comes from the way the folds face, nothing of it is painted on
  // SIDE: down the side of the pants (vS.x counts from its middle, 1 is 24 mm) the strips would land left and right of the seam and look like two more of them. There they are wide and soft
  // stretched leather: two long, soft strips of light in front and two behind, bent round whatever is inside, and black in between. Small differences in the picture of the fabric don't count, only real seams do
- // QUIET: the light of the pants' sheet where nothing is on it. Measured against that, apart from the light of the model: a third of a step in the compressed picture was enough to draw square patches
-const STRIPS=`{float sb=1.-smoothstep(.52,1.55,abs(vS.x));float L=vc.g,gv=max(dot(nd,v),.02);if(QUIET>0.){float E=vC.g*QUIET,q=L/max(E,.001);L=mix(1.,E,smoothstep(.12,.38,abs(1.-E)))*mix(1.,q,smoothstep(.07,.30,abs(1.-q)));}else L=mix(1.,L,smoothstep(.12,.38,abs(1.-L)));vec3 m=normalize(mix(n,nd,.18)),r1=reflect(-v,m);
+ // QUIET: the light of a leather's sheet where nothing is on it. Measured against that, apart from the light of the model: a third of a step in the compressed picture was enough to draw square patches on the pants.
+ // NOISE: how far from it counts as nothing (x) and as a real seam (y), and how much lighter than the rest it may get at all (z): beside the hem of the top the light strips of its photo came out in pieces
+const STRIPS=`{float sb=1.-smoothstep(.52,1.55,abs(vS.x));float L=vc.g,gv=max(dot(nd,v),.02);if(QUIET>0.){float E=vC.g*QUIET,q=min(L/max(E,.001),NOISE.z);L=mix(1.,E,smoothstep(.12,.38,abs(1.-E)))*mix(1.,q,smoothstep(NOISE.x,NOISE.y,abs(1.-q)));}else L=mix(1.,L,smoothstep(.12,.38,abs(1.-L)));vec3 m=normalize(mix(n,nd,.18)),r1=reflect(-v,m);
     float w1=pow(max(dot(r1,vec3(-.50,.52,.69))*.5+.5,0.),3.9),w2=pow(max(dot(r1,vec3(-.48,.50,-.72))*.5+.5,0.),3.9),ln=length(r1.xz);vec2 q=r1.xz/max(ln,1e-3);float up=smoothstep(.02,.40,ln)*smoothstep(UP.x,UP.y,r1.y)*(1.-.92*smoothstep(UP.z,UP.w,r1.y));
     vec4 a=max(vec4(dot(q,vec2(-.60,.80)),dot(q,vec2(.66,.75)),dot(q,vec2(-.60,-.80)),dot(q,vec2(.66,-.75))),0.),p=pow(a,vec4(mix(14.,4.,SIDE)))*mix(1.,.55,SIDE),t=pow(a,vec4(mix(60.,8.,SIDE)))*mix(1.,.3,SIDE);float s=.07+up*(4.6*(p.x+p.z)+1.2*(p.y+p.w)+ST*(t.x+t.z));
     float occ=pow(clamp(L,0.,2.),OC),e=dot(nd-n,vec3(-.62,.62,.2)),gr=clamp(1.+.9*e,.5,1.8);
@@ -64,6 +65,8 @@ const even=g=>{if(g.attributes.nrm.even)return;g.attributes.nrm.even=true;const 
  for(const k of['cOn','cOff','nrm'])A[k].needsUpdate=true};
 // the crease under the seat is drawn once in the leggings' worn sheet, for her. On him the same line lay dead straight across the leg: there it bows, is wider and softer, and thins out towards the outside (mm from the side's middle and from the hem, as in pants.py)
 const BOW=`if(mS>.003){vec2 k=vec2((mod(vT.x*2048.,1021.)-486.5)/2.4,(vT.y*2560.-21.5)/2.4);float b=mS*step(14.,k.x)*smoothstep(690.,745.,k.y)*(1.-smoothstep(815.,875.,k.y)),u=(k.x-172.)/60.;tS.y-=b*(15.*u*u/(1.+.45*u*u)-5.+1.6*sin(k.x*.075+.6))*2.4/2560.;float e=b*smoothstep(745.,765.,k.y)*(1.-smoothstep(815.,835.,k.y));gx*=1.+3.5*e;gy*=1.+3.5*e;lS=1.-b*(.12+.40*exp(-pow((k.x-138.)/12.,2.))+.40*(1.-smoothstep(70.,125.,k.x)));}`;
+// the worn sheet of the leather top is grainy all over, and its shine made light speckles of that. Where no seam is near, a softer copy of the sheet is taken
+const CALM=`{float l=max(3.,log2(max(max(length(gx),length(gy))*2560.,1.)));vec3 b=textureLod(atS,tS,l).rgb;qs=mix(b,qs,smoothstep(.022,.075,abs(dot(b,vec3(.299,.587,.114))-.5804)));}`;
 const sew=(w,G,sim)=>{if(!SETS[w]||sim.sheet)return;const U={fS:{value:ZERO},fD:{value:ONE},fon:{value:0},mS:{value:0},atS:{value:null},clS:{value:null},a0:null,c0:null},seen=new Set();sim.sheet={U,G};
  for(const m of G.children){const M=m.material;if(!M.vertexShader||!M.vertexShader.includes('void hang(')||!M.uniforms.bp)continue;if(w==='leather-leggings'&&M.defines.SKIN&&M.defines.ATLAS)even(m.geometry);m.geometry.setAttribute('fi',NONE);if(M.defines.ROLL)m.geometry.setAttribute('fi2',NONE);if(seen.has(M))continue;seen.add(M);const u=M.uniforms;Object.assign(u,{fS:U.fS,fD:U.fD,fon:U.fon});sim.sheet.u=u;
   let s=cut(M.vertexShader,' vec3 rot(vec4 q,vec3 v)',HEAD+' vec3 rot(vec4 q,vec3 v)');
@@ -77,7 +80,7 @@ const sew=(w,G,sim)=>{if(!SETS[w]||sim.sheet)return;const U={fS:{value:ZERO},fD:
    let f=M.fragmentShader;const a=u.atl&&u.atl.value,c=u.clr&&u.clr.value,own=a&&!M.defines.METAL;
    f=cut(f,'uniform sampler2D map,','varying float vP;uniform float loose,mS;uniform sampler2D atS,clS;uniform sampler2D map,');
    // the lean of the pants' worn sheet is stored twice as strong (pants.py)
-   if(own){u.atS=U.atS;u.mS=U.mS;U.a0=U.atS.value=a;M.defines.SMOOTH=1;f=cut(f,'vec3 q=texture2D(atl,vT,-.5).rgb;','vec2 gx=dFdx(vT)*.7071068,gy=dFdy(vT)*.7071068;vec3 q=vec3(0.);if(vP>.003)q=textureGrad(atl,vT,gx,gy).rgb;if(vP<.997){vec2 tS=vT;float lS=1.;'+(w==='leather-leggings'?BOW:'')+'vec3 qs=textureGrad(atS,tS,gx,gy).rgb;'+(w==='leather-leggings'?'qs=mix(vec3(dot(qs,vec3(.299,.587,.114))),qs,.5*lS);':'')+'q=mix(qs,q,clamp(vP,0.,1.));}')}
+   if(own){u.atS=U.atS;u.mS=U.mS;U.a0=U.atS.value=a;M.defines.SMOOTH=1;f=cut(f,'vec3 q=texture2D(atl,vT,-.5).rgb;','vec2 gx=dFdx(vT)*.7071068,gy=dFdy(vT)*.7071068;vec3 q=vec3(0.);if(vP>.003)q=textureGrad(atl,vT,gx,gy).rgb;if(vP<.997){vec2 tS=vT;float lS=1.;'+(w==='leather-leggings'?BOW:'')+'vec3 qs=textureGrad(atS,tS,gx,gy).rgb;'+(w==='leather-tee'?CALM:'')+(w==='leather-leggings'?'qs=mix(vec3(dot(qs,vec3(.299,.587,.114))),qs,.5*lS);':'')+'q=mix(qs,q,clamp(vP,0.,1.));}')}
    if(own&&c&&SETS[w].c){u.clS=U.clS;U.c0=U.clS.value=c;f=cut(f,'vec3 a=pow(texture2D(clr,vT,-.6+2.6*nearK).rgb,vec3(2.2))','vec3 a=pow(mix(texture2D(clS,vT,-.6+2.6*nearK).rgb,texture2D(clr,vT,-.6+2.6*nearK).rgb,vP),vec3(2.2))');f=cut(f,'vc*=pow(texture2D(clr,vT,-.6+2.6*nearK).rgb,vec3(2.2));','vc*=pow(mix(texture2D(clS,vT,-.6+2.6*nearK).rgb,texture2D(clr,vT,-.6+2.6*nearK).rgb,vP),vec3(2.2));')}
    if(M.defines.SKIN){const o=f.indexOf('{ // coated stretch leather'),e=f.indexOf('#else',o);if(o<0||e<0)throw Error('folds.js does not fit this engine.js: leather');f=f.slice(0,o)+'vec3 c0=c,cn;float sh=max(vP,loose);if(sh<.996)'+STRIPS+'\n  cn=c;c=c0;'+DIM[0]+'if(sh>.004)'+f.slice(o,e)+DIM[1]+'c=sh<.004?cn:sh>.996?c:mix(cn,c,sh);\n  '+f.slice(e);Object.assign(M.defines,SHINE[w])}
    M.fragmentShader=f}
@@ -289,5 +292,5 @@ const open=async(w,sim,R)=>{if(R)R0=R;const F=SETS[w];if(!F||sim.folds||busy[w]|
 const close=(w,sim)=>{delete busy[w];if(sim&&sim.folds)sim.folds.off()};
 // called by the engine every now and then with the piece whose page is open
 const tend=(w,mine,sims,sets,R)=>{R0=R;if(w&&sets[w]&&sims[w].sheet)open(w,sims[w]);for(const k in sims)if((sims[k].folds||busy[k])&&(sets[k]&&sets[k].cold&&k!==w||mine&&!mine.includes(k)))close(k,sims[k])};
-for(const k in SETS)if(!["leather-leggings"].includes(k))delete SETS[k];
+for(const k in SETS)if(!["leather-tee","leather-leggings","camo-shorts","waffle-long-sleeve","strapped-hoodie","strapped-hoodie-short","black","grey"].includes(k))delete SETS[k];
 return{sets:SETS,sew,early,tend,open,close,can,has:w=>!!SETS[w]}})();
