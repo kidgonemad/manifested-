@@ -10,7 +10,7 @@ const Folds=(()=>{
 const T=THREE,A=w=>({f:`m/${w}-folds.bin`,s:`m/${w}-s.webp`}),SETS={'leather-tee':A('leather-tee'),'leather-leggings':A('leather-leggings'),'camo-shorts':A('camo-shorts'),'waffle-long-sleeve':A('waffle-long-sleeve'),
  'strapped-hoodie':{...A('strapped-hoodie'),c:'m/strapped-hoodie-sc.webp'},'strapped-hoodie-short':{...A('strapped-hoodie-short'),c:'m/strapped-hoodie-short-sc.webp'},black:{f:'m/black-folds.bin'},grey:{f:'m/grey-folds.bin'}};
 // how the coated leather shines where its photo creases are gone (STRIPS below), and how strongly light and shade of the calculated folds show in the other fabrics
-const SHINE={'leather-tee':{OC:'1.7',FZ:'.063',ST:'.9',UP:'vec4(-.85,-.10,.15,.80)',TC:'1.',SIDE:'0.'},'leather-leggings':{OC:'3.0',FZ:'.014',ST:'2.2',UP:'vec4(-1.,-.35,.0,.70)',TC:'vec3(.965,.988,1.03)',SIDE:'sb'}};
+const SHINE={'leather-tee':{OC:'1.7',FZ:'.063',ST:'.9',UP:'vec4(-.85,-.10,.15,.80)',TC:'1.',SIDE:'0.',QUIET:'0.'},'leather-leggings':{OC:'3.0',FZ:'.014',ST:'2.2',UP:'vec4(-1.,-.35,.0,.70)',TC:'vec3(.965,.988,1.03)',SIDE:'sb',QUIET:'.887'}};
 const note=(w,t)=>console.warn(`folds: ${w} ${t}`),HAVE=f=>(typeof OWN!=='undefined'&&OWN[f])||(typeof FV!=='undefined'&&FV[f]);
 const SW=256,clip=(v,a,b)=>v<a?a:v>b?b:v,hermite=(a,b,v)=>{v=clip((v-a)/(b-a),0,1);return v*v*(3-2*v)};
 
@@ -35,7 +35,8 @@ const HEAD=`attribute uvec3 fi;
 // coated leather, lit like the product photos: black, a big window upper left, a strip on the right. The shine comes from the way the folds face, nothing of it is painted on
  // SIDE: down the side of the pants (vS.x counts from its middle, 1 is 24 mm) the strips would land left and right of the seam and look like two more of them. There they are wide and soft
  // stretched leather: two long, soft strips of light in front and two behind, bent round whatever is inside, and black in between. Small differences in the picture of the fabric don't count, only real seams do
-const STRIPS=`{float sb=1.-smoothstep(.52,1.55,abs(vS.x));float L=vc.g,gv=max(dot(nd,v),.02);L=mix(1.,L,smoothstep(.12,.38,abs(1.-L)));vec3 m=normalize(mix(n,nd,.18)),r1=reflect(-v,m);
+ // QUIET: the light of the pants' sheet where nothing is on it. Measured against that, apart from the light of the model: a third of a step in the compressed picture was enough to draw square patches
+const STRIPS=`{float sb=1.-smoothstep(.52,1.55,abs(vS.x));float L=vc.g,gv=max(dot(nd,v),.02);if(QUIET>0.){float E=vC.g*QUIET,q=L/max(E,.001);L=mix(1.,E,smoothstep(.12,.38,abs(1.-E)))*mix(1.,q,smoothstep(.07,.30,abs(1.-q)));}else L=mix(1.,L,smoothstep(.12,.38,abs(1.-L)));vec3 m=normalize(mix(n,nd,.18)),r1=reflect(-v,m);
     float w1=pow(max(dot(r1,vec3(-.50,.52,.69))*.5+.5,0.),3.9),w2=pow(max(dot(r1,vec3(-.48,.50,-.72))*.5+.5,0.),3.9),ln=length(r1.xz);vec2 q=r1.xz/max(ln,1e-3);float up=smoothstep(.02,.40,ln)*smoothstep(UP.x,UP.y,r1.y)*(1.-.92*smoothstep(UP.z,UP.w,r1.y));
     vec4 a=max(vec4(dot(q,vec2(-.60,.80)),dot(q,vec2(.66,.75)),dot(q,vec2(-.60,-.80)),dot(q,vec2(.66,-.75))),0.),p=pow(a,vec4(mix(14.,4.,SIDE)))*mix(1.,.55,SIDE),t=pow(a,vec4(mix(60.,8.,SIDE)))*mix(1.,.3,SIDE);float s=.07+up*(4.6*(p.x+p.z)+1.2*(p.y+p.w)+ST*(t.x+t.z));
     float occ=pow(clamp(L,0.,2.),OC),e=dot(nd-n,vec3(-.62,.62,.2)),gr=clamp(1.+.9*e,.5,1.8);
@@ -68,7 +69,8 @@ const sew=(w,G,sim)=>{if(!SETS[w]||sim.sheet)return;const U={fS:{value:ZERO},fD:
   if(M.defines.ATLAS){s=cut(s,'#ifdef HOODM\n  vE*=mx;','vE*=1.-fon;vF*=1.-fon;\n  #ifdef HOODM\n  vE*=mx;');  // the drawn creases of v5.1 step aside
    let f=M.fragmentShader;const a=u.atl&&u.atl.value,c=u.clr&&u.clr.value,own=a&&!M.defines.METAL;
    f=cut(f,'uniform sampler2D map,','varying float vP;uniform float loose;uniform sampler2D atS,clS;uniform sampler2D map,');
-   if(own){u.atS=U.atS;U.a0=U.atS.value=a;M.defines.SMOOTH=1;f=cut(f,'vec3 q=texture2D(atl,vT,-.5).rgb;','vec2 gx=dFdx(vT)*.7071068,gy=dFdy(vT)*.7071068;vec3 q=vec3(0.);if(vP>.003)q=textureGrad(atl,vT,gx,gy).rgb;if(vP<.997)q=mix(textureGrad(atS,vT,gx,gy).rgb,q,clamp(vP,0.,1.));')}
+   // the lean of the pants' worn sheet is stored twice as strong (pants.py)
+   if(own){u.atS=U.atS;U.a0=U.atS.value=a;M.defines.SMOOTH=1;f=cut(f,'vec3 q=texture2D(atl,vT,-.5).rgb;','vec2 gx=dFdx(vT)*.7071068,gy=dFdy(vT)*.7071068;vec3 q=vec3(0.);if(vP>.003)q=textureGrad(atl,vT,gx,gy).rgb;if(vP<.997){vec3 qs=textureGrad(atS,vT,gx,gy).rgb;'+(w==='leather-leggings'?'qs=mix(vec3(dot(qs,vec3(.299,.587,.114))),qs,.5);':'')+'q=mix(qs,q,clamp(vP,0.,1.));}')}
    if(own&&c&&SETS[w].c){u.clS=U.clS;U.c0=U.clS.value=c;f=cut(f,'vec3 a=pow(texture2D(clr,vT,-.6+2.6*nearK).rgb,vec3(2.2))','vec3 a=pow(mix(texture2D(clS,vT,-.6+2.6*nearK).rgb,texture2D(clr,vT,-.6+2.6*nearK).rgb,vP),vec3(2.2))');f=cut(f,'vc*=pow(texture2D(clr,vT,-.6+2.6*nearK).rgb,vec3(2.2));','vc*=pow(mix(texture2D(clS,vT,-.6+2.6*nearK).rgb,texture2D(clr,vT,-.6+2.6*nearK).rgb,vP),vec3(2.2));')}
    if(M.defines.SKIN){const o=f.indexOf('{ // coated stretch leather'),e=f.indexOf('#else',o);if(o<0||e<0)throw Error('folds.js does not fit this engine.js: leather');f=f.slice(0,o)+'vec3 c0=c,cn;float sh=max(vP,loose);if(sh<.996)'+STRIPS+'\n  cn=c;c=c0;if(sh>.004)'+f.slice(o,e)+'c=sh<.004?cn:sh>.996?c:mix(cn,c,sh);\n  '+f.slice(e);Object.assign(M.defines,SHINE[w])}
    M.fragmentShader=f}
