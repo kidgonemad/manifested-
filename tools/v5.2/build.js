@@ -34,7 +34,12 @@ fs.writeFileSync(V+'engine.js','/* built from ../engine.js by tools/v5.2/build.j
  // what lies on the concrete (flat.js): seen from straight above, laid flat, under a flash
  ['const uni={on:{value:1},ex:{value:1},loose:{value:0}},','const FU=Flat.U;FU.fp.value=new T.Vector3(0,2,0);const uni={on:{value:1},ex:{value:1},loose:{value:0}},'],
  ['on:o.on||uni.on,ha:','...FU,on:o.on||uni.on,ha:'],
- ['uniform float on,loose;uniform highp sampler2D bp','uniform float on,loose,lay;uniform highp sampler2D bp'],
+ ['uniform float on,loose;uniform highp sampler2D bp','uniform float on,loose,lay,lz;uniform vec4 ly;uniform vec2 lc;float rz=0.;uniform highp sampler2D bp'],
+ ['vec3 w=vec3(1.-bw.x-bw.y,bw);\n  for(int k=0;k<3;k++){float wk=w[k]*g;','vec3 w=vec3(1.-bw.x-bw.y,bw);rz+=X.z*g;\n  for(int k=0;k<3;k++){float wk=w[k]*g;'],
+ ['e.z-=push;','if(ly.w>0.||ly.x!=0.){if(bi.x>=lc.x)rz+=lc.y;${Flat.GL.deep}}e.z-=push;'],
+ ['uniforms:{ex:uni.ex},vertexShader:`attribute vec3 crown;','uniforms:{ex:uni.ex,ly:FU.ly,lz:FU.lz,pz:{value:0}},vertexShader:`uniform vec4 ly;uniform float lz,pz;attribute vec3 crown;'],
+ ['vK=clamp(.35+position.z*260.,.35,1.);gl_Position=projectionMatrix*viewMatrix*p;','vK=clamp(.35+position.z*260.,.35,1.);vec4 e=viewMatrix*p;gl_Position=projectionMatrix*e;float rz=pz+position.z;if(ly.w>0.||ly.x!=0.){${Flat.GL.deep}vec4 z=projectionMatrix*e;gl_Position.z=z.z/z.w*gl_Position.w;}'],
+ ['const m=new T.Mesh(q,pullM);','const m=new T.Mesh(q,pullM);m.onBeforeRender=()=>{pullM.uniforms.pz.value=FU.lp.value[flip?1:0];pullM.uniformsNeedUpdate=true};'],
  ['vA=mix(1.,.45+.55*smoothstep(0.,.16,p.y),loose);','vA=mix(1.,.45+.55*smoothstep(0.,.16,p.y),loose);vA=mix(vA,.96,lay);'],
  ['uniform float ex,rim,relief,fleck,sheen,pk,gloss;uniform vec3 back,tint;','uniform float ex,rim,relief,fleck,sheen,pk,gloss;uniform vec3 back,tint;\n ${Flat.GL.cloth}'],
  ["  #ifdef PLAIN\n  gl_FragColor=vec4(pow(clamp(c*vA*ex","  #ifdef METAL\n  c=flash(c,n,v,vV,.30,50.);\n  #else\n  #ifdef SKIN\n  c=flash(c*mix(1.,.42,fl),normalize(mix(n,nd,.6)),v,vV,gl_FrontFacing?.17:.01,70.);\n  #else\n  #ifdef TILE\n  c=flash(c,nd,v,vV,0.,1.);\n  #else\n  c=flash(c,n,v,vV,0.,1.);\n  #endif\n  #endif\n  #endif\n  #ifdef PLAIN\n  gl_FragColor=vec4(pow(clamp(c*vA*ex"],
