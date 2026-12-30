@@ -1,4 +1,4 @@
-# the fabric without its painted creases.   python -I smooth.py <piece> [out folder, default v5.2/m] [quality, default: about the size of the original]
+# the fabric without its painted creases.   python -I smooth.py <piece> [out folder, default v5.2/m] [quality, default: the piece's own, or about the size of the original]
 #   leather-leggings | camo-shorts | waffle-long-sleeve | strapped-hoodie | strapped-hoodie-short        reads m/<piece>-a.webp (and -c.webp of the hoodies) and m/<piece>.bin, writes <piece>-s.webp (and -sc.webp)
 # What the sheet holds (see `atl` in engine.js): brightness = light on the cloth, D=(3*(Y-.28))^2, 156 is neutral; the two colour channels = which way the cloth leans. All three are full of the creases of the one photo.
 # How they go away, panel by panel (never across a border):
@@ -13,7 +13,7 @@ from scipy.spatial import cKDTree
 # grain: groups of parts cut from the same cloth. band: how far a seam's own light reaches (mm, full / gone). keep: gathers and ribs that are sewn in, they are not creases. even: how much of the broad light of an area stays
 SET={'leather-leggings':dict(groups=[['skin']],band=(4,13),cut=5,quiet=22,wide=85,even=.42,calm=2,pw=2.9,keep='waist',cloud=1),
  'camo-shorts':dict(groups=[['cloth','cloth_b'],['cloth_p','cloth_f']],band=(4,12),cut=5,quiet=30,wide=45,even=.6,calm=.5,pw=1,keep='elastic',level=.75,comp=0,fine=2),
- 'waffle-long-sleeve':dict(groups=[['waffle','waffleP','waffleM'],['rib','ribP','ribM']],band=(4,13),cut=7,quiet=40,lift=1.9,wide=60,even=.6,calm=.5,pw=1,keep='marks',ribs=6),
+ 'waffle-long-sleeve':dict(groups=[['waffle','waffleP','waffleM'],['rib','ribP','ribM']],band=(4,13),cut=7,quiet=40,lift=1.9,wide=60,even=.6,calm=.5,pw=1,keep='marks',ribs=6,quality=93),
  'strapped-hoodie':dict(groups=[['fleece','hood','vest'],['rib'],['loop'],['waffle']],band=(4,13),cut=7,quiet=32,wide=60,even=.6,calm=.5,pw=1,keep=None,ribs=4),
  'strapped-hoodie-short':dict(groups=[['fleece','hood','vest'],['rib'],['loop'],['waffle']],band=(4,13),cut=7,quiet=32,wide=60,even=.6,calm=.5,pw=1,keep=None,ribs=4)}
 TO=np.array([[.299,.587,.114],[-.168736,-.331264,.5],[.5,-.418688,-.081312]],np.float32);OF=np.linalg.inv(TO).astype(np.float32)
@@ -166,7 +166,7 @@ def join(B,D,F,reach=60): # two panels cut apart in the sheet but sewn edge to e
     print('  panels joined: %d border points, largest half step in light %.2f (log2)'%(has.sum(),big));return F
 T0=__import__('time').time();tick=lambda t:print('  %4.0f s  %s'%(__import__('time').time()-T0,t),flush=True)
 def main(piece,out,quality=None):
-    S=SET[piece];src=f'{ROOT}/m/{piece}-a.webp';A=np.asarray(Image.open(src).convert('YCbCr')).astype(np.float32);H,W=A.shape[:2];hood='hoodie' in piece;print(piece,'before mean',A.reshape(-1,3).mean(0,np.float64).round(1),'sd',A.reshape(-1,3).std(0,np.float64).round(1))
+    S=SET[piece];quality=quality or S.get('quality');src=f'{ROOT}/m/{piece}-a.webp';A=np.asarray(Image.open(src).convert('YCbCr')).astype(np.float32);H,W=A.shape[:2];hood='hoodie' in piece;print(piece,'before mean',A.reshape(-1,3).mean(0,np.float64).round(1),'sd',A.reshape(-1,3).std(0,np.float64).round(1))
     X=A
     if hood:cs=f'{ROOT}/m/{piece}-c.webp';Cc=np.asarray(Image.open(cs).convert('YCbCr')).astype(np.float32);X=np.dstack([A,Cc])
     ink=0
