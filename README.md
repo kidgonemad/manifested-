@@ -46,7 +46,6 @@ If the tee gets a new model, it keeps its photographed creases until the folds h
 - folds that move with the cloth on every piece except the bracelet, calculated like the ones of the Crop Tee
 - an invisible person inside when a piece is filled out, a woman (1.72 m) or a man (1.80 m), with a small Woman | Man switch that keeps its choice between pieces. Nobody walks here, that is v6
 - the real flat photos of the Slayr Sweats in the buy section
-- a comparison of three versions of the Crop Tee and of the Leather Pants
 
 Hanging, a piece keeps the creases of its photo. Filled out, the cloth is stretched over the body: the photographed creases let go and only the folds that belong to that pose are left. How far they let go is set per piece in `tools/v5.2/nedo/fabrics.json` (`page.wear`, 0 = completely, for both leathers). In the same file `layers` keeps folds small where two layers lie on top of each other (the edges of a zip, an armhole), so none of them is pushed away or through the other, and `spots` does the same for a single place.
 
@@ -58,13 +57,10 @@ Dropped on the concrete, a piece is seen from straight above, turned the right w
 | `v5.2/flat.js` | What lies on the concrete: the view from above, Lay flat and the flash. Loaded before `engine.js` |
 | `v5.2/m/` | Per piece the calculated folds (`-folds.bin`, gzip) and its fabric without photographed creases (`-s.webp`, `-sc.webp`) |
 | `body.js` | The invisible woman and man as rounded cones, and how high each piece hangs on them. Written by `tools/v6/fit.js`, used by v5.2 and v6 |
-| `v5.2/compare.html` | Three versions of the tee next to each other: as it was, NeDO exactly as downloaded, and NeDO with our change (the one v5.1 and v6 use). It is one cloth drawn three times, so all three get the same pull. Written by `tools/v5.2/build.js`, the page itself is `compare.js` and `compare.css` |
-| `v5.2/compare-pants.html` | The same for the Leather Pants, on the invisible woman or man and from the back first. Three columns on every screen; a tap on a name shows that version alone and larger. It loads v5.2's `folds.js` and `body.js`, the tee's page loads v5.1's `folds.js` and v5.1's folds |
-| `v5.2/leather-tee-folds-plain.bin`, `leather-leggings-folds-plain.bin` | The folds from the unchanged NeDO, only used by the comparison. The pants' file is calculated with `PLAIN=1 tools/v5.2/nedo/bake.sh leather-leggings`, after every new model or body |
 | `v5.2/shop/` | Photos of the pants, front and back, 1200 x 1500 |
 | `v5.2/engine.js`, `ui.js`, `index.html` | Written by `tools/v5.2/build.js` out of v5.1's files, don't edit |
 
-Everything else is read from v5.1's own files. After a change to v5.1's `engine.js`, `ui.js` or `index.html`, or to a file in `v5.2/`, run `node tools/v5.2/build.js`. `node tools/v5.2/test.js` opens every piece and pulls and drops the tee (`node tools/v5.2/test.js /` does that on v5.1), `node tools/v5.2/compare.js` checks both comparisons (`node tools/v5.2/compare.js same`, `mouse` or `finger`, then `tee` or `pants`, runs one part). `ONLY=leather-tee,leather-leggings node tools/v5.2/build.js` builds a page on which only these pieces have folds and somebody inside, the others stay as in v5.1.
+Everything else is read from v5.1's own files. After a change to v5.1's `engine.js`, `ui.js` or `index.html`, or to a file in `v5.2/`, run `node tools/v5.2/build.js`. `node tools/v5.2/test.js` opens every piece and pulls and drops the tee (`node tools/v5.2/test.js /` does that on v5.1). `ONLY=leather-tee,leather-leggings node tools/v5.2/build.js` builds a page on which only these pieces have folds and somebody inside, the others stay as in v5.1.
 
 After a new model or a changed body, `tools/v5.2/nedo/bake.sh <piece>` calculates that piece's folds again (about 20 minutes on 4 processor cores, no graphics card). Until then the page notices that they belong to an older model and shows the piece as in v5.1.
 
