@@ -35,10 +35,10 @@ if(legs){ // v5.2/folds.js: the shaders learn about folds while the piece is put
   Folds.sets[PLAIN]=[FILE,Folds.sets[W][1]];const load=Folds.load,dress=Folds.dress;
   Folds.load=w=>w===W?Promise.all([load(W),load(PLAIN)]):load(w);
   Folds.dress=async(w,G,s)=>{if(w!==W)return dress(w,G,s);
-    const first=[...G.children],two=twin(first,1),three=twin(first,2);first.forEach(m=>m.userData.look=0);Folds.dim(first);
+    const first=[...G.children],two=twin(first,1),three=twin(first,2);first.forEach(m=>m.userData.look=0);
     await dress(PLAIN,{children:two},s);const plain=s.folds;await dress(W,{children:three},s);
     if(!plain||s.folds===plain)throw Error('the calculated folds did not load');s.both=[plain,s.folds];
-    // the first one stays as it was, only the light on the floor is the same for all three: the sheet with the photographed creases, and nothing calculated
+    // the first one stays as it was: the sheet with the photographed creases, and nothing calculated
     G.add(...two,...three)}}
 const across=()=>legs||stage.clientWidth>stage.clientHeight*1.15;
 E.parts={grid:()=>alone()>=0?[1,1]:across()?[3,1]:[1,3],show:(i,G)=>{if(alone()>=0)i=one;if(i===1&&second&&second.folds)second.folds.draw(E.R);for(const m of G.children)m.visible=m.userData.look===i}};
