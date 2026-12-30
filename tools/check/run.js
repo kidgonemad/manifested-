@@ -9,7 +9,7 @@ const per=(lane,kind,cmd,ids,checks)=>ids.flatMap(w=>checks.map(c=>({lane,piece:
 const PLAN={
  v51:()=>[{lane:'v51',piece:'all',key:'v51/all/files',kind:'web',cmd:[...js('v51.js'),'all','files']}],
  page:()=>per('page','web',js('page.js'),l.CLOTH,['open','desk','phone','folds:w','folds:m','speed','load','who']),
- flat:()=>per('flat','web',js('flat.js'),l.ALL,['desk','phone']).concat(per('flat','web',js('flat.js'),l.CLOTH,['rough'])),
+ flat:()=>per('flat','web',js('flat.js'),l.ALL,['desk','phone']).concat(per('flat','web',js('flat.js'),l.CLOTH,['rough','layers'])),
  folds:()=>per('folds','sim',[PY,'-I','-B',path.join(__dirname,'folds.py')],l.CLOTH,['file']),
  body:()=>[{lane:'body',piece:'all',key:'body/all/same',kind:'web',cmd:[...js('body.js'),'all','same']},...per('body','web',js('body.js'),l.CLOTH,['film:w','film:m','film2:w','film2:m','film3:w','film3:m','jitter:w','jitter:m','who']),...per('body','web',js('body.js'),['thorn-cuff'],['cuff'])],
  tell:()=>per('tell','web',js('tell.js'),l.CLOTH,['who']),

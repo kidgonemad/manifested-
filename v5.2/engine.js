@@ -82,7 +82,11 @@ const mat=(tile,o={})=>new T.ShaderMaterial({side:T.DoubleSide,defines:{...(tile
  #ifdef POUCH
   vM+=fract(vec2(bi.x*.3819,bi.x*.7243));
  #endif
-  vec4 e=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*e;if(ly.w>0.||ly.x!=0.){if(bi.x>=lc.x)rz+=lc.y;${Flat.GL.deep}}e.z-=push;e.z-=under*clamp(-4.*dot(normalize(vN),normalize(vV)),0.,1.);vec4 z=projectionMatrix*e;gl_Position.z=z.z/z.w*gl_Position.w;}`,
+  vec4 e=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*e;if(ly.w>0.||ly.x!=0.){if(bi.x>=lc.x)rz+=lc.y;
+ #ifdef FUR
+ rz-=.02*sign(ly.y)*smoothstep(.75,.35,abs(N.z));
+ #endif
+ ${Flat.GL.deep}e.z-=ly.w*clamp(-4.*dot(normalize(vN),normalize(vV)),0.,1.);}e.z-=push;e.z-=under*clamp(-4.*dot(normalize(vN),normalize(vV)),0.,1.);vec4 z=projectionMatrix*e;gl_Position.z=z.z/z.w*gl_Position.w;}`,
  fragmentShader:`uniform float ex,rim,relief,fleck,sheen,pk,gloss;uniform vec3 back,tint;
  ${Flat.GL.cloth}
  #ifdef FUR
@@ -268,7 +272,7 @@ const shadow=()=>{R.setClearColor(0,1);{const near=fu.k.value>.5;shU.sd.value=ne
 // the page shows through: the floor only adds its shadow, or a real slab when asked
 const fu={sa:{value:rtA.texture},sc:{value:rtC.texture},conc:{value:conc},cg:{value:concG},cd:{value:concD},k:{value:0},kt:{value:0},FR:{value:4.6},...FU};
 const floor=new T.Mesh(new T.CircleGeometry(4.6,96).rotateX(-Math.PI/2),new T.ShaderMaterial({uniforms:fu,blending:T.NoBlending,
- vertexShader:`varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+ vertexShader:`uniform vec4 ly;varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);${Flat.GL.under}}`,
  fragmentShader:`uniform sampler2D sa,sc,conc,cg,cd;uniform float k;varying vec3 p;${Flat.GL.floor}
  float box(vec3 r,vec3 d,vec2 s,float e){vec3 x=normalize(cross(vec3(0.,1.,0.),d)),y=cross(d,x);float f=dot(r,d);if(f<=0.)return 0.;vec2 q=abs(vec2(dot(r,x),dot(r,y))/f)/s;return (1.-smoothstep(1.-e,1.+e,q.x))*(1.-smoothstep(1.-e,1.+e,q.y));}
  void main(){vec2 u=p.xz/3.8+.5;float r=length(p.xz),f=1.-smoothstep(1.05,1.85,r),s=1.-texture2D(sa,u).r*f;vec4 page=vec4(0.,0.,0.,1.-s);if(k<.004){gl_FragColor=page;return;}
