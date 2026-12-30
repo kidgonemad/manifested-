@@ -9,11 +9,12 @@ const per=(lane,kind,cmd,ids,checks)=>ids.flatMap(w=>checks.map(c=>({lane,piece:
 const PLAN={
  v51:()=>[{lane:'v51',piece:'all',key:'v51/all/files',kind:'web',cmd:[...js('v51.js'),'all','files']}],
  page:()=>per('page','web',js('page.js'),l.CLOTH,['open','desk','phone','folds:w','folds:m','speed','load','who']),
- flat:()=>per('flat','web',js('flat.js'),l.ALL,['desk','phone']).concat(per('flat','web',js('flat.js'),l.CLOTH,['rough'])),
+ flat:()=>per('flat','web',js('flat.js'),l.ALL,['desk','phone']).concat(per('flat','web',js('flat.js'),l.CLOTH,['rough','layers'])),
  folds:()=>per('folds','sim',[PY,'-I','-B',path.join(__dirname,'folds.py')],l.CLOTH,['file']),
  body:()=>[{lane:'body',piece:'all',key:'body/all/same',kind:'web',cmd:[...js('body.js'),'all','same']},...per('body','web',js('body.js'),l.CLOTH,['film:w','film:m','film2:w','film2:m','film3:w','film3:m','jitter:w','jitter:m','who']),...per('body','web',js('body.js'),['thorn-cuff'],['cuff'])],
  tell:()=>per('tell','web',js('tell.js'),l.CLOTH,['who']),
  fabric:()=>per('fabric','sim',[PY,'-I','-B',path.join(__dirname,'fabric.py')],l.CLOTH,['sheet']),
+ laces:()=>per('laces','web',js('laces.js'),['camo-shorts'],['v6:w','v6:m','v52:w','v52:m']),
  zip:()=>per('zip','web',js('zip.js'),['strapped-hoodie','strapped-hoodie-short'],['v51','v52:w','v52:m','v6:w','v6:m']),
  break:()=>[...per('break','web',js('break.js'),l.CLOTH,['hands','calm']),...per('break','web',js('break.js'),['black'],['wash','switch','resize','slow']),...per('break','web',js('break.js'),['strapped-hoodie','leather-tee'],['switch','resize','slow']),...per('break','web',js('break.js'),l.ALL,['six']),...per('break','web',js('break.js'),['black','strapped-hoodie','thorn-cuff'],['sixsize','sixcalm'])],
  old:()=>[['v5.2 test','tools/v5.2/test.js'],['v5.1 test','tools/v5.2/test.js','/'],...['cloth:0','cloth:6','cloth:1','cloth:2','cloth:3','cloth:4','cloth:5','cloth:7','cloth:8','product','touch','wall','wheel','home','nofile','sharp'].map(a=>['v6 '+a,'tools/v6/test.js',a])].map(([n,f,...a])=>({lane:'old',piece:n.split(' ')[0],key:'old/'+n,name:n,kind:'web',cmd:[process.execPath,path.join(l.ROOT,f),...a]}))};

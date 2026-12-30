@@ -32,7 +32,7 @@ const mat=(tile,o={})=>new T.ShaderMaterial({side:T.DoubleSide,defines:{...(tile
  #ifdef ROLL
  attribute vec3 pos2,nrm2,bi2;attribute vec2 bw2;uniform vec2 roll;
  #endif
- attribute vec3 cOn;attribute vec3 cOff;attribute vec2 st;attribute vec3 bi;attribute vec2 bw;uniform vec3 lo,hi;uniform float on,loose,lay;uniform highp sampler2D bp,bq,br;varying vec3 vC,vN,vV;varying vec2 vS,vM;varying float vA;
+ attribute vec3 cOn;attribute vec3 cOff;attribute vec2 st;attribute vec3 bi;attribute vec2 bw;uniform vec3 lo,hi;uniform float on,loose,lay,lz,li;uniform vec4 ly;uniform vec2 lc;float rz=0.;uniform highp sampler2D bp,bq,br;varying vec3 vC,vN,vV;varying vec2 vS,vM;varying float vA;
  #ifdef ATLAS
  attribute vec2 aT;varying vec2 vT;varying vec3 vR,vE,vF;uniform highp sampler2D bt;uniform float live;
  #ifdef HOODM
@@ -44,7 +44,7 @@ const mat=(tile,o={})=>new T.ShaderMaterial({side:T.DoubleSide,defines:{...(tile
  #endif
  vec3 rot(vec4 q,vec3 v){vec3 t=2.*cross(q.xyz,v);return v+q.w*t+cross(q.xyz,t);}
  float lit(vec3 n){return .42+.22*n.y+.62*max(0.,dot(n,vec3(-.60,.52,.61)))+.34*max(0.,dot(n,vec3(-.52,.42,-.74)))+.30*max(0.,dot(n,vec3(.64,.50,-.58)))+.14*max(0.,dot(n,vec3(.75,.2,.62)));}
- void hang(vec3 X,vec3 N,vec3 bi,vec2 bw,inout vec3 p,inout vec3 n,float g){vec3 w=vec3(1.-bw.x-bw.y,bw);
+ void hang(vec3 X,vec3 N,vec3 bi,vec2 bw,inout vec3 p,inout vec3 n,float g){vec3 w=vec3(1.-bw.x-bw.y,bw);rz+=X.z*g;
   for(int k=0;k<3;k++){float wk=w[k]*g;if(wk<.002)continue;int i=int(bi[k]+.5);ivec2 c=ivec2(i%64,i/64);vec4 q=texelFetch(bq,c,0);p+=wk*(rot(q,X-texelFetch(br,c,0).xyz)+texelFetch(bp,c,0).xyz);n+=wk*rot(q,N);}}
  void main(){vec3 b=lo+position*(hi-lo);vec3 X=vec3(b.x,b.z,-b.y),N=normalize(vec3(nrm.x,nrm.z,-nrm.y)),p=vec3(0.),n=vec3(0.);float mx=on;
  #if defined(HINGE)&&defined(POUCH)
@@ -82,7 +82,11 @@ const mat=(tile,o={})=>new T.ShaderMaterial({side:T.DoubleSide,defines:{...(tile
  #ifdef POUCH
   vM+=fract(vec2(bi.x*.3819,bi.x*.7243));
  #endif
-  vec4 e=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*e;e.z-=push;e.z-=under*clamp(-4.*dot(normalize(vN),normalize(vV)),0.,1.);vec4 z=projectionMatrix*e;gl_Position.z=z.z/z.w*gl_Position.w;}`,
+  vec4 e=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*e;if(ly.w>0.||ly.x!=0.){if(bi.x>=lc.x)rz+=lc.y;
+ #ifdef FUR
+ rz-=.02*sign(ly.y)*smoothstep(.75,.35,abs(N.z));
+ #endif
+ ${Flat.GL.deep}e.z-=li*ly.w*clamp(-4.*dot(normalize(vN),normalize(vV)),0.,1.);}e.z-=push;e.z-=under*clamp(-4.*dot(normalize(vN),normalize(vV)),0.,1.);vec4 z=projectionMatrix*e;gl_Position.z=z.z/z.w*gl_Position.w;}`,
  fragmentShader:`uniform float ex,rim,relief,fleck,sheen,pk,gloss;uniform vec3 back,tint;
  ${Flat.GL.cloth}
  #ifdef FUR
@@ -268,7 +272,7 @@ const shadow=()=>{R.setClearColor(0,1);{const near=fu.k.value>.5;shU.sd.value=ne
 // the page shows through: the floor only adds its shadow, or a real slab when asked
 const fu={sa:{value:rtA.texture},sc:{value:rtC.texture},conc:{value:conc},cg:{value:concG},cd:{value:concD},k:{value:0},kt:{value:0},FR:{value:4.6},...FU};
 const floor=new T.Mesh(new T.CircleGeometry(4.6,96).rotateX(-Math.PI/2),new T.ShaderMaterial({uniforms:fu,blending:T.NoBlending,
- vertexShader:`varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+ vertexShader:`uniform vec4 ly;varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);${Flat.GL.under}}`,
  fragmentShader:`uniform sampler2D sa,sc,conc,cg,cd;uniform float k;varying vec3 p;${Flat.GL.floor}
  float box(vec3 r,vec3 d,vec2 s,float e){vec3 x=normalize(cross(vec3(0.,1.,0.),d)),y=cross(d,x);float f=dot(r,d);if(f<=0.)return 0.;vec2 q=abs(vec2(dot(r,x),dot(r,y))/f)/s;return (1.-smoothstep(1.-e,1.+e,q.x))*(1.-smoothstep(1.-e,1.+e,q.y));}
  void main(){vec2 u=p.xz/3.8+.5;float r=length(p.xz),f=1.-smoothstep(1.05,1.85,r),s=1.-texture2D(sa,u).r*f;vec4 page=vec4(0.,0.,0.,1.-s);if(k<.004){gl_FragColor=page;return;}
@@ -388,14 +392,14 @@ const state=()=>{dirty=3;tellUI()};
 const fit=s=>s.p.rigid?1.02/(s.span[0]*1.16):s.p.pouch&&s.p.pouch.length?1:Math.min(1.36/(s.top*1.32),1.02/(s.span[0]*1.18));
 const user={y:0,p:0,z:1},eye={y:0,p:0,z:1},C={h:.7,y:0,p:.05,z:1,x:0,k:0,ox:0,oy:0},follow={x:0,k:0,h:0,on:0};let spinV=0;
 /* zip sliders: polished nickel, shaped body with a bridge, an oval link and a tapered pull with a scooped end. One rides the zip, one waits at the hem */
-const pullM=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{ex:uni.ex},vertexShader:`attribute vec3 crown;varying vec3 vN,vV;varying float vK;void main(){vec4 p=modelMatrix*vec4(position,1.);vN=normalize(mat3(modelMatrix)*normalize(normal+crown));vV=cameraPosition-p.xyz;vK=clamp(.35+position.z*260.,.35,1.);gl_Position=projectionMatrix*viewMatrix*p;}`,
+const pullM=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{ex:uni.ex,ly:FU.ly,lz:FU.lz,pz:{value:0}},vertexShader:`uniform vec4 ly;uniform float lz,pz;attribute vec3 crown;varying vec3 vN,vV;varying float vK;void main(){vec4 p=modelMatrix*vec4(position,1.);vN=normalize(mat3(modelMatrix)*normalize(normal+crown));vV=cameraPosition-p.xyz;vK=clamp(.35+position.z*260.,.35,1.);vec4 e=viewMatrix*p;gl_Position=projectionMatrix*e;float rz=pz+position.z;if(ly.w>0.||ly.x!=0.){${Flat.GL.deep}vec4 z=projectionMatrix*e;gl_Position.z=z.z/z.w*gl_Position.w;}}`,
  fragmentShader:`varying vec3 vN,vV;varying float vK;float bx(vec3 r,vec3 d,vec3 u,vec2 h){vec3 x=normalize(cross(u,d)),y=cross(d,x);float z=dot(r,d);vec2 q=vec2(dot(r,x),dot(r,y))/max(z,.001);vec2 e=smoothstep(h+.10,h-.10,abs(q));return z>0.?e.x*e.y:0.;}
  void main(){vec3 n=normalize(vN),v=normalize(vV);if(dot(n,v)<0.)n=-n;vec3 r=reflect(-v,n);
   // polished nickel in a white studio: a dark room, a hard horizon, one big window and a strip light
   float h=r.y+.10*r.x,s=mix(.42,.035,smoothstep(-.16,-.02,h))+.30*smoothstep(-.95,-.35,-h)*step(0.,-h)*.4+.20*smoothstep(.30,1.,h)+2.3*bx(r,normalize(vec3(-.55,.55,.62)),vec3(0,1,0),vec2(.50,.36))+1.25*bx(r,normalize(vec3(.80,.10,.55)),vec3(0,1,0),vec2(.13,1.1))+.75*bx(r,normalize(vec3(.05,.98,.18)),vec3(0,0,1),vec2(.9,.22))+smoothstep(.45,.92,r.z)*(1.05*smoothstep(-.02,.34,h)+.16*smoothstep(-.10,-.45,h));
   float f=pow(1.-max(dot(n,v),0.),5.);vec3 c=mix(vec3(.95,.93,.90),vec3(1.),f)*(s*vK+.30*f);gl_FragColor=vec4(pow(min(c,vec3(1.)),vec3(.4545)),1.);}`});
 const slider=flip=>{const g=new T.Group(),tb=new T.Group(),mm=.001,
-  put=(q,p,k,z=0)=>{q.computeBoundingBox();const b=q.boundingBox,P=q.attributes.position,c=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){c[i*3]=((P.getX(i)-b.min.x)/(b.max.x-b.min.x)*2-1)*k;c[i*3+1]=((P.getY(i)-b.min.y)/(b.max.y-b.min.y)*2-1)*k*.8}q.setAttribute('crown',new T.BufferAttribute(c,3));const m=new T.Mesh(q,pullM);m.position.z=z;p.add(m);return m},
+  put=(q,p,k,z=0)=>{q.computeBoundingBox();const b=q.boundingBox,P=q.attributes.position,c=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){c[i*3]=((P.getX(i)-b.min.x)/(b.max.x-b.min.x)*2-1)*k;c[i*3+1]=((P.getY(i)-b.min.y)/(b.max.y-b.min.y)*2-1)*k*.8}q.setAttribute('crown',new T.BufferAttribute(c,3));const m=new T.Mesh(q,pullM);m.onBeforeRender=()=>{pullM.uniforms.pz.value=FU.lp.value[flip?1:0];pullM.uniformsNeedUpdate=true};m.position.z=z;p.add(m);return m},
   shp=(pts,hole)=>{const s=new T.Shape();const R=(a,s)=>{const n=a.length;for(let i=0;i<n;i++){const[p,q,r]=[a[(i+n-1)%n],a[i],a[(i+1)%n]],d=q[2]||.6,u=(m,w)=>{const L=Math.hypot(m[0]-w[0],m[1]-w[1]),k=Math.min(d/L,.5);return[(w[0]+(m[0]-w[0])*k)*mm,(w[1]+(m[1]-w[1])*k)*mm]},A=u(p,q),B=u(r,q);i?s.lineTo(...A):s.moveTo(...A);s.quadraticCurveTo(q[0]*mm,q[1]*mm,...B)}s.closePath()};R(pts,s);if(hole){const h=new T.Path();R(hole,h);s.holes.push(h)}return s},
   ex=(s,d,b)=>new T.ExtrudeGeometry(s,{depth:d*mm,bevelEnabled:true,bevelThickness:b*mm,bevelSize:b*mm,bevelOffset:-b*mm,bevelSegments:4,curveSegments:8});
  const body=new T.Group();
