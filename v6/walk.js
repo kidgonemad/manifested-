@@ -15,6 +15,7 @@ const GAIT={w:{n:5,step:.43,pace:1.95,dip:.020,thud:0,roll:.062,yaw:.085,sway:.0
 /* half the distance between the feet, walking, standing and turning, [her, him]. Wide legs need more room */
 const APART={'':{go:[.047,.082],stand:[.080,.110],turn:[.120,.125]},'camo-shorts':{go:[.056,.090],stand:[.098,.125],turn:[.110,.130]},black:{go:[.088,.120],stand:[.130,.150],turn:[.130,.145]}};APART.grey=APART.black;
 const EASE=v=>{v=v<0?0:v>1?1:v;return v*v*(3-2*v)},BETW=(a,b,v)=>EASE((v-a)/(b-a)),MIX=(a,b,u)=>a+(b-a)*u,LESS=(a,b)=>(a+b)/2-Math.hypot((a-b)/2,.0015);   // LESS: the smaller one, without a corner where they cross
+const TALL=[.95,.76,.78,.80];   // see shots; the last one in metres: small pieces are not brought closer than that, and sleeves that swing out sideways in the turn need more
 const BONES=12,CHEST=11;   // hips; thigh, shin, foot of side +; the same of side -; upper arm and forearm +; and -; chest. What follows none of them stays where the piece is
 class Walker{
   constructor(s,w,who){this.s=s;this.w=w;this.rigid=false;this.at=[0,0,0];this.feet=[[0,0,9,0],[0,0,9,0]];this.phase='';this.t=this.clk=this.k=this.sky=this.near=0;
@@ -161,7 +162,9 @@ class Walker{
     const hood=s.hw?s.hoodTo:0;s.grab=null;s.body=true;s.held=true;s.c1.set(this.c0);this.D.fill(0);s.place(this.up);if(hood){s.hoodTo=1;s.hood=.02}this.ride(this.pose0=this.pose(this.g),this.pose0.up,true);s.v.fill(0);s.todo=90}
   /* the pictures the camera goes between: the drop, the whole person with their feet, and for a top, once they stand, closer, with the slab still in
      the picture: how far it tips down, and what has to be seen: [side, height, towards you] */
-  shots(half,low){const h=this.s.top+.03,b=this.up+h,k=half+.03;return[{p:.15,see:[[this.x0+k,b+RISE,this.z0-.15],[this.x0+k,0,this.z0+.3],[k,.05,.1]]},{p:.15,see:[[k,b,-.12],[k,b,.12],[k,-.02,.16]]},...(this.top?[{p:.28,see:[[k,b,-.12],[k,b,.12],[k,low,0]]}]:[])]}
+  // on a phone held upright the buttons take the lower third, and with the feet above them a hoodie was half as big as filled out. There the picture goes by the piece: it fills this part of the free height
+  // when it comes down, while it walks and when it stands. The feet are then behind the buttons, long pants reach the slab and are seen down to it as before
+  shots(half,low,tall){const T=this.s.top,h=T+.03,b=this.up+h,k=half+.03,q=this.s.p,L=(f,v,m)=>tall?Math.max(v,b-Math.max(T/f,m||TALL[3])):v;return[{p:.15,see:[[this.x0+k,b+RISE,this.z0-.15],[this.x0+k,L(TALL[0],0),this.z0+.3],[k,L(TALL[0],.05),.1]]},{p:.15,see:[[k,b,-.12],[k,b,.12],[k,L(this.top?TALL[1]:TALL[2],-.02,q.roll?1.42:q.zip?1.05:0),.16]]},...(this.top?[{p:.28,see:[[k,b,-.12],[k,b,.12],[k,L(TALL[2],low,q.roll?1.28:0),0]]}]:[])]}
 }
 const RISE=.36,LIFT=.72,PUSH=1;   // how far they fall; how far the heel tips up behind; how far long sleeves are pushed up
 /* the bracelet: nobody wears it. It drops from its hook onto the slab, bounces a little and lies there, and goes back up in one move. Same words as Walker */
