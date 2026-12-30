@@ -54,7 +54,7 @@ Dropped on the concrete, a piece is seen from straight above, turned the right w
 | File | What it is |
 | --- | --- |
 | `v5.2/folds.js` | Picks and draws the folds of all pieces, and the light on worn leather. v5.1 keeps its own `folds.js`. v6 takes this one as `v6/worn.js`, for the pieces listed under `WORN` in `tools/v6/sync.js` (now: the Leather Pants); after a change here or in `v5.2/m/` run that script |
-| `v5.2/flat.js` | What lies on the concrete: the view from above, Lay flat and the flash. Loaded before `engine.js` |
+| `v5.2/flat.js` | What lies on the concrete: the view from above, Lay flat and the flash, and which layer is on top when a piece is pressed flat. Loaded before `engine.js` |
 | `v5.2/m/` | Per piece the calculated folds (`-folds.bin`, gzip) and its fabric without photographed creases (`-s.webp`, `-sc.webp`) |
 | `body.js` | The invisible woman and man as rounded cones, and how high each piece hangs on them. It also keeps the laces of the shorts on top of the cloth. Written by `tools/v6/fit.js`, used by v5.2 and v6 |
 | `v5.2/shop/` | Photos of the pants, front and back, 1200 x 1500 |
