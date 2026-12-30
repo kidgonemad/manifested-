@@ -39,15 +39,15 @@ want=L[find('const EX=')]+'''
 const idle=()=>new Promise(r=>{const f=()=>resting()?r():setTimeout(f,60);f()});   // unpack a piece while the page is resting, so dragging never catches
 // somebody gets in and the cloth comes to rest before anybody sees it, a few steps at a time
 const settle=async(s,n)=>{if(s.p.rigid)return;s.calm=true;for(let i=0;i<n;i++){s.step(1/60);if(i%6===5)await idle()}s.calm=still};
-const want=w=>{if(sets[w])return Promise.resolve(sets[w]);if(pending[w]||(lost[w]||0)>2)return pending[w];return pending[w]=get(w).then(async b=>{await Folds.load(w);await idle();const G=build(w,b,await Cloth.make());G.visible=false;scene.add(G);belt(G);const s=sims[w];s.loose=0;s.todo=0;await settle(s,160);if(s.me){s.dress('m',true);await settle(s,150);s.dress('w',true);await settle(s,30)}/* both know how it lies on them before anybody looks */if(Folds.has(w))await Folds.dress(w,G,s);prog[w]=1;sets[w]=G;touchSet(w);on.ready(w);return G}).catch(e=>{console.warn(e);pending[w]=null;lost[w]=(lost[w]||0)+1;prog[w]=0})};
+const want=w=>{if(sets[w])return Promise.resolve(sets[w]);if(pending[w]||(lost[w]||0)>2)return pending[w];return pending[w]=get(w).then(async b=>{await Folds.load(w);await idle();const G=build(w,b,await Cloth.make());G.visible=false;scene.add(G);belt(G);const s=sims[w];if(Worn.has(w))Worn.sew(w,G,s);s.loose=0;s.todo=0;await settle(s,160);if(s.me){s.dress('m',true);await settle(s,150);s.dress('w',true);await settle(s,30)}/* both know how it lies on them before anybody looks */if(Folds.has(w))await Folds.dress(w,G,s);if(Worn.has(w)){await idle();await Worn.open(w,s,R)}prog[w]=1;sets[w]=G;touchSet(w);on.ready(w);return G}).catch(e=>{console.warn(e);pending[w]=null;lost[w]=(lost[w]||0)+1;prog[w]=0})};
 // three pieces stay unpacked; the ones before that give their memory back and load again when needed
-const drop3=w=>{const G=sets[w],s=sims[w];scene.remove(G);shScene.remove(s.cage);for(const m of G.children){m.geometry.dispose();for(const u of['bp','bq','br','bt','photo','inner','atl','clr','fd','fn','fw','atp'])if(m.material.uniforms[u]&&m.material.uniforms[u].value)m.material.uniforms[u].value.dispose();m.material.dispose()}delete sets[w];delete sims[w];pending[w]=null;prog[w]=0};
+const drop3=w=>{const G=sets[w],s=sims[w];if(Worn.has(w))Worn.close(w,s);scene.remove(G);shScene.remove(s.cage);for(const m of G.children){m.geometry.dispose();for(const u of['bp','bq','br','bt','photo','inner','atl','clr','fd','fn','fw','atp'])if(m.material.uniforms[u]&&m.material.uniforms[u].value)m.material.uniforms[u].value.dispose();m.material.dispose()}delete sets[w];delete sims[w];pending[w]=null;prog[w]=0};
 const touchSet=w=>{const i=used.indexOf(w);if(i>=0)used.splice(i,1);used.push(w);for(const v of used.slice(0,-3))if(v!==(st&&st.w)&&sets[v]){used.splice(used.indexOf(v),1);drop3(v)}};'''
 e=find('function belt(G)');f=find('/* ---------- camera and hand')
 mid='\n'.join(x for x in L[e:f] if not x.startswith(('const wash=','const ground=')))
 g=find('const fit=');h=find('function pass(w,c)')
 camsec='\n'.join(x for x in L[g:h] if x.strip())
-draw='''function pass(w,to,floorOn){const s=sims[w];for(const k in sets){sets[k].visible=k===w;sims[k].cage.visible=k===w}uni.ex.value=EX[w]||1;uni.loose.value=s.loose||0;ride(s);floor.visible=!!floorOn;if(floorOn)shadow();R.setRenderTarget(to);R.setClearColor(0,0);R.clear();R.render(scene,cam)}
+draw='''function pass(w,to,floorOn){const s=sims[w];for(const k in sets){sets[k].visible=k===w;sims[k].cage.visible=k===w}uni.ex.value=EX[w]||1;uni.loose.value=s.loose||0;ride(s);if(s.folds&&s.folds.draw)s.folds.draw(R);floor.visible=!!floorOn;if(floorOn)shadow();R.setRenderTarget(to);R.setClearColor(0,0);R.clear();R.render(scene,cam)}
 /* one piece into a picture. o.y turn, o.p tilt, o.h how much of the picture's height the piece fills, o.mesh the simulated threads */
 const wire=new T.ShaderMaterial({wireframe:true,vertexShader:`void main(){vec4 e=viewMatrix*modelMatrix*vec4(position,1.);e.z+=.02;gl_Position=projectionMatrix*e;}`,fragmentShader:`void main(){gl_FragColor=vec4(vec3(.92),1.);}`});
 const box=w=>{const s=sims[w];if(!s.box){if(s.p.rigid)s.box=[-s.r,s.r,s.base,s.base+s.top];else{const b=[9,-9,9,-9],X=s.X;for(let i=0;i<s.ns;i++){b[0]=Math.min(b[0],X[i*3]);b[1]=Math.max(b[1],X[i*3]);b[2]=Math.min(b[2],X[i*3+1]);b[3]=Math.max(b[3],X[i*3+1])}for(const k of[2,3])b[k]+=s.lift||0;s.box=b}}return s.box};
@@ -64,6 +64,10 @@ if(v===2){front();const w=s.walker&&(s.p.rigid||s.walker.phase||s.walker.who===S
 '''
 # who is inside: body.js knows the shapes
 assert dec.count("const sim=new Cloth(H,buf,B,wm)")==1;dec=dec.replace("const sim=new Cloth(H,buf,B,wm)","H.phys.form=Body.form(w,'w')||H.phys.form;const sim=new Cloth(H,buf,B,wm)")
+# worn.js (v5.2's folds and leather) asks for the name of every part and for the places where it hangs
+for x,y in(("let k=0;\n   sim.poses.push(","let k=0;g.userData.poses=P;\n   sim.poses.push("),("m.frustumCulled=false;m.userData.g=p.group;","m.frustumCulled=false;m.userData.g=p.group;m.userData.name=p.name;"),("m.userData.g=p.group||'main';","m.userData.g=p.group||'main';m.userData.name=p.name;")):
+    if dec.count(x)!=1:raise SystemExit('engine.js changed, tools/v6/live.py needs a look. Not found once: '+x)
+    dec=dec.replace(x,y)
 i=find('const ray=new T.Raycaster()');j=find('/* ---------- moving the canvas')
 hand=Str('\n'.join(L[i:j])).replace("free=()=>!!(st&&st.play&&st.play())","free=()=>!!st")
 for q in ["cv.style.cursor='ns-resize';","cv.style.cursor='grabbing';","cv.style.cursor='';"]:hand=hand.replace(q,'')
