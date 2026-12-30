@@ -21,21 +21,24 @@ const sheet=s=>{if(s.laid)return s.laid;const X=s.X,n=s.n,ns=s.p.ns+s.p.nt,e=s.e
 P.fill=function(k){old.fill.call(this,k);if(this.flat)this.bl.set(sheet(this).B)};
 
 /* the way down. tip: from upright to lying, over: from its front to its back. K: how firmly it is led, so it goes over from however it lies or hangs */
-const lead=(s,f,dt,hold)=>{const{Y,ym,zm}=sheet(s),X=s.X,x=s.x,v=s.v,o=s.o,n=s.n,u=lim(f.t/f.T),w=soft(mx(f.u0,1,u)),a=w*Math.PI/2,fi=mx(f.over0,f.over,soft(u)),c=Math.cos(a),d=Math.sin(a),C=Math.cos(fi),D=Math.sin(fi),T=f.p||(f.p=new Float32Array(n*3)),had=f.on;let low=1e9;
- const K=hold||(f.t<=dt*1.5&&f.K===1?1:soft(f.t/f.lead));f.prev=f.prev||new Float32Array(n*3);if(had)f.prev.set(T);
+const lead=(s,f,dt,hold)=>{const{Y,ym,zm}=sheet(s),X=s.X,x=s.x,v=s.v,o=s.o,n=s.n,u=lim(f.t/f.T),w=f.up?f.w0*(1-soft(u)):soft(mx(f.u0,1,u)),a=w*Math.PI/2,fi=mx(f.over0,f.over,soft(u)),c=Math.cos(a),d=Math.sin(a),C=Math.cos(fi),D=Math.sin(fi),T=f.p||(f.p=new Float32Array(n*3)),had=f.on;let low=1e9;
+ const K=hold!==undefined?hold:soft(f.t/f.lead);f.prev=f.prev||new Float32Array(n*3);if(had)f.prev.set(T);
  for(let i=0;i<n*3;i+=3){const p=mx(X[i],Y[i],w),b=mx(X[i+2]-zm,Y[i+1],w),h=mx(X[i+1]-ym,Y[i+2],w),p2=p*C+b*D,b2=b*C-p*D,y=h*c+b2*d;T[i]=p2;T[i+1]=y;T[i+2]=b2*c-h*d+zm*c;if(y<low)low=y}
  const H=Math.max(mx(ym+s.base,0,w)+.10*Math.sin(Math.PI*u)*(f.over0===f.over?0:1),.008-low);for(let i=1;i<n*3;i+=3)T[i]+=H;
  for(let i=0;i<n*3;i++){x[i]+=(T[i]-x[i])*K;o[i]=x[i];v[i]=v[i]*(1-K)+(had?lim((T[i]-f.prev[i])/dt,-3,3)*K:0)}f.on=true};
 P.lay=function(back){const s=this;if(s.p.rigid||!s.me)return;const was=s.flat,up=s.held&&!(s.tween>0),turn=was&&was.t>=was.T;if(s.hw)s.hood=s.hoodTo=0;if(s.roll)s.rollTo=[0,0];s.again=false;s.held=false;s.body=false;s.tween=0;s.grab=null;s.rest=s.down=0;
  s.flat={t:0,T:turn?1.2:TIME,u0:turn?1:up?0:.55,over0:turn?was.over:back?Math.PI:0,over:back?Math.PI:0,lead:turn?.12:up?.5:.75,back:!!back};s.onstate&&s.onstate()};
-P.step=function(dt){const s=this,f=s.flat;if(!f)return old.step.call(s,dt);if(s.held||s.grab){end(s);return old.step.call(s,dt)}
+P.step=function(dt){const s=this,f=s.flat,g=s.rise;if(g){if(s.held&&!s.grab){g.t+=dt;old.step.call(s,dt);lead(s,g,dt,soft(g.t/.15)*(1-soft((g.t/g.T-.75)/.25)));if(g.t>=g.T)s.rise=null;return}s.rise=null}
+ if(!f)return old.step.call(s,dt);if(s.held||s.grab){end(s);return old.step.call(s,dt)}
  f.t+=dt;if(f.t<f.T){s.rest=s.down=0;old.step.call(s,dt);lead(s,f,dt);return}
  // it has landed. Left alone now, layers that lie this close would push through each other, so it is still led, more loosely, until it lies dead still
  const e=f.t-f.T;if(!f.done){f.done=true;s.v.fill(0)}s.rest=Math.max(s.rest||0,e);old.step.call(s,dt);if(s.rest>2.3)return;lead(s,f,dt,mx(1,.30,soft(e/.5)))};
 // and layers may lie closer together than they do on somebody: a hoodie has up to six on top of each other
 P.pairs=function(){old.pairs.call(this);if(this.flat){const d=this.pd,n=this.np;for(let k=0;k<n;k++)d[k]*=.3}};
 const end=s=>{if(s.flat){s.flat=null;s.worn=-1}};
-for(const k of['drop','hang','place','take'])P[k]=function(...a){end(this);return old[k].apply(this,a)};
+for(const k of['drop','place','take'])P[k]=function(...a){end(this);this.rise=null;return old[k].apply(this,a)};
+// picked up, it is led back the way it came. Pulled up by its waistband or shoulders alone, layers pressed this close would come out in the wrong order
+P.hang=function(...a){const s=this,f=s.flat,u=f?lim(f.t/f.T):0,g=f?{t:0,T:1.3,up:true,w0:soft(mx(f.u0,1,u)),over0:mx(f.over0,f.over,soft(u)),over:0}:null;end(s);const q=old.hang.apply(s,a);s.rise=g;return q};
 
 /* pressed this flat, the folds of the layer below would come up through the one on top. What faces up is drawn a little higher, and higher still what lies loose on it (cords, straps) */
 P.skin=function(){old.skin.call(this);const s=this,f=s.flat;if(!f)return;const k=.010*soft((f.t-f.T*.5)/(f.T*.5)),N=s.N,T=s.tp,m=s.p.ns+s.p.nt;if(k<=0)return;for(let i=0;i<s.p.bones;i++){const a=i*3,y=i<m?N[a+1]/(Math.hypot(N[a],N[a+1],N[a+2])||1):1;T[i*4+1]+=k*(i<m?soft((y+.15)/.6):1.3)}};
