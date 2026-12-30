@@ -25,7 +25,7 @@ let second=null,one=-1;const tall=matchMedia('(max-aspect-ratio:115/100)'),alone
 if(legs){ // v5.2/folds.js: the shaders learn about folds while the piece is put together, the folds themselves follow in the background
   Folds.sets[PLAIN]={f:FILE,s:Folds.sets[W].s};const sew=Folds.sew,tend=Folds.tend;
   Folds.sew=(w,G,s)=>{if(w!==W)return sew(w,G,s);
-    const first=[...G.children],two=twin(first,1),three=twin(first,2);first.forEach(m=>m.userData.look=0);G.add(...two,...three);   // the first one stays as it was
+    const first=[...G.children],two=twin(first,1),three=twin(first,2);first.forEach(m=>m.userData.look=0);Folds.dim(first);G.add(...two,...three);   // the first one stays as it was, only the light on the floor is the same for all three
     second=Object.assign(Object.create(s),{sheet:null,folds:null,noFolds:null});sew(W,{children:two},second);sew(W,{children:three},s);   // the same cloth, seen by somebody with folds of his own
     const push=s.push;s.push=()=>{push();if(second.folds)second.folds.beat()};Object.defineProperty(s,'both',{get:()=>[second.folds,s.folds]})};
   Folds.tend=(w,...a)=>{tend(w,...a);if(second&&w===W){Folds.open(PLAIN,second);[second,E.sim].forEach((s,i)=>{if(s&&s.noFolds)names.children[i+1].querySelector('span').textContent='This one can’t be shown right now.'})}};
@@ -35,10 +35,10 @@ if(legs){ // v5.2/folds.js: the shaders learn about folds while the piece is put
   Folds.sets[PLAIN]=[FILE,Folds.sets[W][1]];const load=Folds.load,dress=Folds.dress;
   Folds.load=w=>w===W?Promise.all([load(W),load(PLAIN)]):load(w);
   Folds.dress=async(w,G,s)=>{if(w!==W)return dress(w,G,s);
-    const first=[...G.children],two=twin(first,1),three=twin(first,2);first.forEach(m=>m.userData.look=0);
+    const first=[...G.children],two=twin(first,1),three=twin(first,2);first.forEach(m=>m.userData.look=0);Folds.dim(first);
     await dress(PLAIN,{children:two},s);const plain=s.folds;await dress(W,{children:three},s);
     if(!plain||s.folds===plain)throw Error('the calculated folds did not load');s.both=[plain,s.folds];
-    // the first one stays as it was: the sheet with the photographed creases, and nothing calculated
+    // the first one stays as it was, only the light on the floor is the same for all three: the sheet with the photographed creases, and nothing calculated
     G.add(...two,...three)}}
 const across=()=>legs||stage.clientWidth>stage.clientHeight*1.15;
 E.parts={grid:()=>alone()>=0?[1,1]:across()?[3,1]:[1,3],show:(i,G)=>{if(alone()>=0)i=one;if(i===1&&second&&second.folds)second.folds.draw(E.R);for(const m of G.children)m.visible=m.userData.look===i}};

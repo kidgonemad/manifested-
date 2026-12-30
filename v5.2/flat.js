@@ -10,8 +10,8 @@ const UP=1.5,THIN=.13,TIME=1.5;   // how steeply the camera looks down (a quarte
 /* where every point lies when the piece is flat, seen from the front: [side, height above the slab, up]. Pressing a round body flat needs room to the sides: the cloth keeps its lengths, so the points are pushed apart until every edge fits again */
 const sheet=s=>{if(s.laid)return s.laid;const X=s.X,n=s.n,ns=s.p.ns+s.p.nt,e=s.e,L=s.e0||s.el,Y=new Float32Array(n*3);let lo=1e9,hi=-1e9,zm=0;for(let i=0;i<ns;i++){lo=Math.min(lo,X[i*3+1]);hi=Math.max(hi,X[i*3+1]);zm+=X[i*3+2]/ns}const ym=(lo+hi)/2;
  for(let i=0;i<n;i++){Y[i*3]=X[i*3];Y[i*3+1]=X[i*3+2]-zm;Y[i*3+2]=X[i*3+1]-ym}
- // little by little, so a hood opens to the sides instead of crumpling
- const N=45,q0=Math.pow(THIN,1/N);for(let t=0;t<N+15;t++){if(t<N)for(let i=0;i<ns;i++)Y[i*3+1]*=q0;for(let r=0;r<3;r++)for(let k=0;k<e.length;k+=2){const a=e[k]*3,b=e[k+1]*3;if(a>=ns*3||b>=ns*3)continue;const dx=Y[b]-Y[a],dz=Y[b+2]-Y[a+2],dy=Y[b+1]-Y[a+1],l=Math.sqrt(dx*dx+dz*dz),w=Math.sqrt(Math.max(0,L[k>>1]**2-dy*dy));if(l<1e-5)continue;const q=(l-w)/l*.4;Y[a]+=dx*q;Y[a+2]+=dz*q;Y[b]-=dx*q;Y[b+2]-=dz*q}}
+ // little by little, so a hood opens to the sides instead of crumpling. In the end cloth may crease a little where it has too much, but it never gets longer
+ const N=45,q0=Math.pow(THIN,1/N);for(let t=0;t<N+40;t++){if(t<N)for(let i=0;i<ns;i++)Y[i*3+1]*=q0;for(let r=0;r<3;r++)for(let k=0;k<e.length;k+=2){const a=e[k]*3,b=e[k+1]*3;if(a>=ns*3||b>=ns*3)continue;const dx=Y[b]-Y[a],dz=Y[b+2]-Y[a+2],dy=Y[b+1]-Y[a+1],l=Math.sqrt(dx*dx+dz*dz),w=Math.sqrt(Math.max(0,L[k>>1]**2-dy*dy));if(l<1e-5)continue;const q=(l-w)/l*(l>w?.45:t<N?.4:.05);Y[a]+=dx*q;Y[a+2]+=dz*q;Y[b]-=dx*q;Y[b+2]-=dz*q}}
  for(let i=ns;i<n;i++)Y[i*3+1]*=THIN;
  // cords, laces and straps go where the cloth under them goes
  for(let i=ns;i<n;i++){let b=0,bd=9;for(let j=0;j<ns;j++){const d=(X[i*3]-X[j*3])**2+(X[i*3+1]-X[j*3+1])**2+(X[i*3+2]-X[j*3+2])**2;if(d<bd){bd=d;b=j}}Y[i*3]+=Y[b*3]-X[b*3];Y[i*3+2]+=Y[b*3+2]-(X[b*3+1]-ym)}
@@ -44,7 +44,7 @@ P.skin=function(){old.skin.call(this);const s=this,f=s.flat;if(!f)return;const k
 const box=[0,0,0,0];let on=null;
 // q: the picture asked for (height, turn, tilt, how close). f: how far the camera has gone over to the floor. open: the piece to try out has the picture to itself, in the story there is the header and a text next to it or below
 const look=(s,C,q,f,user,eye,cam,open)=>{if(s.held){if(user.p<-.15)user.p=-.15}else if(user.p>0)user.p=0;if(f<=0){on=null;return}
- let a=1e9,b=-1e9,c=1e9,d=-1e9,up=0,lo=1e9,hi=-1e9;const x=s.x,n=(s.p.ns+(s.p.nt||0))*3||0;if(s.p.rigid){const r=s.span[0]*.62;a=s.P[0]-r;b=s.P[0]+r;c=s.P[2]-r;d=s.P[2]+r}else for(let i=0;i<n;i+=6){up+=x[i+1]*6/n;lo=Math.min(lo,x[i+1]);hi=Math.max(hi,x[i+1]);a=Math.min(a,x[i]);b=Math.max(b,x[i]);c=Math.min(c,x[i+2]);d=Math.max(d,x[i+2])}
+ let a=1e9,b=-1e9,c=1e9,d=-1e9,up=0,lo=1e9,hi=-1e9;const x=s.x,n=(s.p.ns+(s.p.nt||0))*3||0;if(s.p.rigid)for(const p of s.pts){const r=s.rot(p);a=Math.min(a,s.P[0]+r[0]);b=Math.max(b,s.P[0]+r[0]);c=Math.min(c,s.P[2]+r[2]);d=Math.max(d,s.P[2]+r[2])}else for(let i=0;i<n;i+=6){up+=x[i+1]*6/n;lo=Math.min(lo,x[i+1]);hi=Math.max(hi,x[i+1]);a=Math.min(a,x[i]);b=Math.max(b,x[i]);c=Math.min(c,x[i+2]);d=Math.max(d,x[i+2])}
  const w=[a,b,c,d],k=on===s?s.grab?.02:.10:1;for(let i=0;i<4;i++)box[i]+=(w[i]-box[i])*k;on=s;
  const free=open?.80:.84-2*Math.abs(C.oy),wide=open?.90:C.ox?.62:.88,full=Math.PI*2,hp=Math.max(1.36*1.08,1.02/cam.aspect),L=box[3]-box[2]+.04,W=box[1]-box[0]+.04,y=Math.round(q.P[1]/full)*full+eye.y,cy=Math.abs(Math.cos(y)),sy=Math.abs(Math.sin(y)),p=mx(C.p,lim(UP+eye.p,.2,UP),f),fit=Math.min(free*hp/((L*cy+W*sy)*Math.sin(p)+Math.max(0,hi-lo)*Math.cos(p)*1.1),wide*hp*cam.aspect/(W*cy+L*sy),s.p.rigid?3.9:2.1);
  const near=lim((q.P[3]-1.05)/.4),P0=s.flat&&!s.held?near:0,ym=(s.top||0)*.5;   // a close view of a piece that lies flat goes to the same place on it
