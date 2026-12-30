@@ -1,5 +1,7 @@
 # manifested 
 
+Where the project stands, what needs fixing and what comes next: [STATUS.md](STATUS.md).
+
 A white shop grid. Each photo opens a product page, and the strap pocket pants open in live 3D: they hang in the air with real-time cloth physics, so you can pull them, tug them off, let them drop and pick them back up.
 
 No build step. Serve the folder with any static host, for example:
@@ -78,6 +80,7 @@ After a new model or a changed body, `tools/v5.2/nedo/bake.sh <piece>` calculate
 | `body` | Sizes and heights of woman and man in v6, feet that don't slide or sink, cloth that comes to rest, the bracelet that only drops |
 | `tell` | Woman and man can be told apart in the clothes: tops from the front, bottoms from the back |
 | `zip` | The zip sliders of both hoodies stay on the teeth |
+| `laces` | The laces of the shorts lie on top of the cloth, in v5.2 and v6 |
 | `break` | Fast clicks in the wrong order |
 | `old` | The older tests of v5.2 and v6 |
 

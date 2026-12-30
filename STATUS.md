@@ -1,0 +1,106 @@
+# Where we are
+
+Last updated: 30 December 2026. Read this first when you come back to the project. It says what is live, what still needs fixing and what would make it better. How everything is built is in [README.md](README.md).
+
+## Live now
+
+| Page | What it is | State |
+| --- | --- | --- |
+| [v5.1](https://kidgonemad.github.io/manifested-/) | The first shop | Finished. Stays exactly as it is |
+| [v5.2](https://kidgonemad.github.io/manifested-/v5.2/) | v5.1 plus everything we try out | Folds that move, woman or man inside, view from above, Lay flat, Flash |
+| [v6](https://kidgonemad.github.io/manifested-/v6/) | The new shop design | Same clothes as v5.2, and the woman or man walks on concrete |
+
+| | v6 | v5.2 |
+| --- | --- | --- |
+| Filled out | Woman or man | Woman or man |
+| On the concrete | Woman or man walks, each with their own walk | Nobody walks. The piece lies there, with Lay flat and Flash |
+| Bracelet | Drops and lies there. No person, no walk, no spin | As in v5.1 |
+
+Done on 30 December: the laces of the shorts always lie on top, fabric layers no longer glitch in Lay flat, all clothes in v6 have the fixed look of v5.2, no speckles on the leather top.
+
+## What needs fixing
+
+Most noticeable first. "Check" is the test that shows it.
+
+| # | Piece | What you see | How much | Where to start | Check |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Long hoodie | The person inside is too slim at the hips, so less curvy than in the other clothes | Hips 88 cm on her (should be 96), 90 cm on him (101). The hoodie has room for 110 | Body sizes in `body.js`, made by `tools/v6/fit.js` | `body` |
+| 2 | Grey sweats | A small dark spot between two pouches comes and goes while the man walks in v6 | Seen by eye, last on 30 December, about 3 to 4 seconds into the walk | How the pouches move along in `v6/walk.js`, and which layer is drawn on top | none yet |
+| 3 | Long hoodie | Stretches too far when you press all the buttons fast one after the other | 2.4 to 2.8 times its length, 1.8 is the limit | What happens when it is picked up again | `break` |
+| 4 | Both sweats, sweater | Sway slightly when they hang empty, although nobody touches them | 8 mm a second, 5 is the limit | How the cloth comes to rest. `cloth.js` belongs to v5.1, so solve it in `body.js` | `body` |
+| 5 | Clothes with several layers | Close up, layers shift against each other when pulled hard. Now and then one shows through | Up to 2 % of the points shift, up to 0.7 % show through | `v5.2/folds.js`, `layers` in `tools/v5.2/nedo/fabrics.json` | `page` |
+| 6 | Leather top, sweats, sweater, hoodies | A few tiny spots stretch into a spike when pulled or dropped | Up to 6.6 times their length, 3 is the limit. The spots are 0.3 to 4 mm small | Same as 5 | `page` |
+| 7 | Long hoodie, Lay flat | Tiny dark dots at the shoulders | Only visible zoomed in | `v5.2/flat.js` | `flat` |
+| 8 | Grey sweats, Lay flat | A few hairline creases on the side pocket | Only visible zoomed in | `v5.2/flat.js` | `flat` |
+| 9 | Leather pants, sweater, both hoodies, shorts | Need more computing time than allowed in v5.2. Whether you notice it, only a real phone can tell | A frame takes longer than in v5.1: leather pants 57 %, sweater 42 %, hoodies 36 to 38 %, shorts 33 %. A quarter is the limit. Both sweats are fine with 7 % | `v5.2/folds.js` | `page` |
+
+**Fails, but is no fault you can see**
+
+- Sweater: the sleeves reach about 15 cm past the wrist. The real sweater has the same extra-long double cuffs, so this is most likely right. Only change it if it should look different.
+- Long hoodie on the woman: different pulls give folds that are a little too similar (just under the limit).
+- Shorts hanging empty keep 70 % of their photo creases, the check wants 90 %.
+- Leather pants without their folds file look different from v5.1. That is on purpose, they have one side seam now.
+- Leather top on the man, lying on the floor: sometimes passes the limit for cloth going through itself, sometimes not. It depends on how it lands, and older versions do the same. Run it several times before you believe it.
+- `page.js thorn-cuff`: the bracelet has no folds, so this check doesn't fit it.
+
+## How we can improve
+
+**What helps visitors most**
+
+1. **Show pieces sooner on a phone.** The sweats are the heaviest: about 10 MB each (7.8 MB model, 2.3 MB folds). v6 waits for the folds before it shows a piece. v5.2 shows it first and lets the folds follow, and v6 could do the same. After that, make `black.bin` and `grey.bin` smaller.
+2. **Test on real phones.** Everything so far was tested in a browser without a graphics card. How smooth the walk, the pulling and Lay flat run on a real phone, only a real phone can tell.
+3. **New still pictures for v5.2.** While a piece loads, v5.2 shows the old still from v5.1 and then jumps to the new look. `tools/v5.2/stills.js` takes new ones, then run `tools/v5.2/build.js`.
+
+**What makes the clothes look better**
+
+4. **More visible folds on the sweats and shorts.** They got the new folds too, but you hardly notice a difference, not even when pulling. Stronger folds would make the extra 2 MB worth it.
+5. **Lay flat and Flash in v6.** So far only v5.2 has them.
+
+**What makes our work safer**
+
+6. **A test for speckles and dark patches.** The speckles on the leather top and the spot on the grey sweats were found by eye, no test noticed them.
+7. **One command for before and after pictures.** So far the script for that is written again every time.
+
+**Before this becomes a real shop**
+
+8. Nobody can pay yet: there is no checkout. Prices, sizes and texts need a last look (`v6/pieces.js`), and the Cropped Strap Hoodie has no price.
+
+## Decided, don't ask again
+
+- v5.1 never changes. Not `engine.js`, `ui.js`, `index.html`, `cloth.js` or `folds.js` in the root folder.
+- Nothing goes live without a "push".
+- The woman is curvy, the man is clearly a different body. Tasteful and clothed, no body details showing through.
+- The Woman | Man switch is small, starts on Woman and keeps the choice.
+- Leather pants: one seam down the side, not three.
+- Hoodies: the side is the same fabric folded over by the strap, not an extra strip.
+- Shorts: the laces always lie on top of the fabric.
+- The page that compared three versions in v5.2 is gone.
+
+## Picking it up again
+
+**Written by a script, never by hand**
+
+| Files | Made by |
+| --- | --- |
+| `v5.2/engine.js`, `v5.2/ui.js`, `v5.2/index.html` | `node tools/v5.2/build.js` |
+| `v6/live.js`, `v6/models.js`, `v6/worn.js`, `v6/body.js`, `v6/cloth.js`, the version numbers in `v6/index.html` | `node tools/v6/sync.js` |
+
+By hand: `body.js`, `v5.2/folds.js`, `v5.2/flat.js`, `v6/walk.js`, `v6/main.js`, `v6/pages.js`, `v6/pieces.js`. After a change to `body.js`, `v5.2/folds.js` or `v5.2/m/` run **both** scripts, build first.
+
+**Testing**
+
+- `node tools/check/run.js <lane> <piece>`, the lanes are in the README. A single part: `node tools/check/page.js leather-tee folds:w`.
+- If the test machine can't reach cdn.jsdelivr.net: get `three@0.160.0` from npm and set `THREE_JS=<path>/build/three.min.js`.
+- Run three browsers at once at most on 4 processor cores (`JOBS=3`). With more, tests stop halfway and look like failures.
+- A new failure? Run the same test on the version before. Most of the ones above are old.
+- Look at pictures close up as well, front, back and pulled.
+
+**Going live**
+
+1. `node tools/v5.2/build.js`, then `node tools/v6/sync.js` until it says "Nothing new on the live page."
+2. Run the tests for the pieces that changed.
+3. Push to `main`. GitHub then runs "v6 models" and "pages build and deployment", and both have to be green.
+
+## Keeping this note right
+
+When something from the list is fixed, take it out. When a new flaw turns up, put it in with a number and the test that shows it. Change the date at the top.
