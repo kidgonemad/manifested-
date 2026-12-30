@@ -21,7 +21,7 @@ class Walker{
   constructor(s,w,who){this.s=s;this.w=w;this.rigid=false;this.at=[0,0,0];this.feet=[[0,0,9,0],[0,0,9,0]];this.phase='';this.t=this.clk=this.k=this.sky=this.near=0;
     this.R=Array.from({length:BONES},()=>[1,0,0,0,1,0,0,0,1]);this.O=Array.from({length:BONES},()=>[0,0,0]);this.C=Array.from({length:BONES},()=>[0,0,0]);this.build(who)}
   /* everything that depends on who it is: joints, which bone every cone and every point of the cloth follows */
-  build(who){const s=this.s,w=this.w,P=Body.PEOPLE[who],F=Body.form(w,who),J=F.joints,N=P.leg,z0=Body.FITS[w].z,G=this.G=GAIT[who],i=who==='m'?1:0,q=P.foot,up=this.up=Body.up(w,who);this.who=who;this.next=null;
+  build(who){this.under=null;const s=this.s,w=this.w,P=Body.PEOPLE[who],F=Body.form(w,who),J=F.joints,N=P.leg,z0=Body.FITS[w].z,G=this.G=GAIT[who],i=who==='m'?1:0,q=P.foot,up=this.up=Body.up(w,who);this.who=who;this.next=null;
     const A=APART[w]||APART[''];this.wide=[A.go[i],A.stand[i],A.turn[i]];this.top=!!J.arms;   // a top is carried by the chest, trousers by the hips
     this.legs=J.legs||[[P.hipx,P.hip-up,z0-.002],[.083,N[2][0]-up,N[2][2]+z0],[.075,N[5][0]-up,N[5][2]+z0]];this.arms=J.arms||null;
     // the foot seen from the ankle: turned outwards by psi, heel and ball are balls it can stand on [forwards, height, radius]
@@ -110,6 +110,10 @@ class Walker{
     if(this.phase!=='stand')return;if(s.grab){this.loose=0;this.pulled=3;return}
     if(!this.pulled){if(!this.far){const q=new Float32Array(n);for(let i=0;i<n;i++)q[i]=d(i);q.sort();this.far=q[Math.floor(n*.98)]}return}
     if((this.loose+=dt)<.7||!this.far)return;let k=0;for(let i=0;i<n;i++)if(d(i)>this.far+.04)k++;if(k>n*.02&&--this.pulled)this.mend=dt;else if(this.loose>3)this.pulled=0}
+  /* cords that hang over pockets which are part of the cloth (the shorts): in a walk they would swing in under the edge of a pocket and disappear. So they go along with the cloth below them and keep only a little swing of their own */
+  laces(){const s=this.s,T=s.tie;if(!T||!T.length||s.pm)return;const Y=this.Y,x=s.x,o=s.o,ns=s.p.ns;
+    if(!this.under)this.under=T.map(([i])=>{let b=0,e=9;for(let j=0;j<ns;j++){const d=(Y[i*3]-Y[j*3])**2+(Y[i*3+1]-Y[j*3+1])**2+(Y[i*3+2]-Y[j*3+2])**2;if(d<e){e=d;b=j}}return b});
+    for(let k=0;k<T.length;k++){const a=T[k][0]*3,b=this.under[k]*3;for(let c=0;c<3;c++){const d=x[b+c]+Y[a+c]-Y[b+c]+(c===2?.012*Math.min(1,T[k][1]/6):0)-x[a+c];x[a+c]+=d*.16;o[a+c]+=d*.15}}}
   /* ---- the scene: ready (still on the rail, the camera steps back, the slab appears far below) > fall > land > walk (and turn) > stand;
      crouch > jump > catch (the rail has it again). lift is how high the piece is, k how far the camera has gone over to the slab, near how far
      from the picture of the drop to the one of standing, sky how much higher it looks for a moment. from: the side the camera looks from */
@@ -163,8 +167,11 @@ class Walker{
   /* the pictures the camera goes between: the drop, the whole person with their feet, and for a top, once they stand, closer, with the slab still in
      the picture: how far it tips down, and what has to be seen: [side, height, towards you] */
   // on a phone held upright the buttons take the lower third, and with the feet above them a hoodie was half as big as filled out. There the picture goes by the piece: it fills this part of the free height
-  // when it comes down, while it walks and when it stands. The feet are then behind the buttons, long pants reach the slab and are seen down to it as before
-  shots(half,low,tall){const T=this.s.top,h=T+.03,b=this.up+h,k=half+.03,q=this.s.p,L=(f,v,m)=>tall?Math.max(v,b-Math.max(T/f,m||TALL[3])):v;return[{p:.15,see:[[this.x0+k,b+RISE,this.z0-.15],[this.x0+k,L(TALL[0],0),this.z0+.3],[k,L(TALL[0],.05),.1]]},{p:.15,see:[[k,b,-.12],[k,b,.12],[k,L(this.top?TALL[1]:TALL[2],-.02,q.roll?1.42:q.zip?1.05:0),.16]]},...(this.top?[{p:.28,see:[[k,b,-.12],[k,b,.12],[k,L(TALL[2],low,q.roll?1.28:0),0]]}]:[])]}
+  // when it comes down, while it walks and when it stands. The feet are then behind the buttons, long pants reach the slab and are seen down to it as before.
+  // And it goes along with whoever walks, instead of waiting for them in front: they are as big from the first step on. m: room for arms that swing, his swing out further
+  shots(half,low,tall){const T=this.s.top,h=T+.03,b=this.up+h,k=half+.03,q=this.s.p;
+    if(tall){const n=Math.min(1,this.near),z=this.at[1],m=k+(this.top?this.who==='m'?q.zip?.08:.05:.02:0),x=this.x0*(1-n)+m,L=(f,v,q)=>Math.max(v,b-Math.max(T/f,q||TALL[3]));const p=this.top?.25:.15;return[{p,see:[[x,b+RISE*(1-EASE(n*5)),z-.12],[x,b,z+.12],[x,L(TALL[0],0),z+.16]]},{p,see:[[m,b,z-.12],[m,b,z+.12],[m,L(this.top?TALL[1]:TALL[2],-.02,q.roll?1.42:q.zip?1.05:0),z+.16]]},...(this.top?[{p:.28,see:[[k,b,-.12],[k,b,.12],[k,L(TALL[2],low,q.roll?1.28:0),0]]}]:[])]}
+    return[{p:.15,see:[[this.x0+k,b+RISE,this.z0-.15],[this.x0+k,0,this.z0+.3],[k,.05,.1]]},{p:.15,see:[[k,b,-.12],[k,b,.12],[k,-.02,.16]]},...(this.top?[{p:.28,see:[[k,b,-.12],[k,b,.12],[k,low,0]]}]:[])]}
 }
 const RISE=.36,LIFT=.72,PUSH=1;   // how far they fall; how far the heel tips up behind; how far long sleeves are pushed up
 /* the bracelet: nobody wears it. It drops from its hook onto the slab, bounces a little and lies there, and goes back up in one move. Same words as Walker */
@@ -185,3 +192,4 @@ class Fall{
     else{const u=EASE(t/.75),h=s.home(),q=this.q0,k=q[3]<0?-1:1,Q=[q[0]*(1-u),q[1]*(1-u),q[2]*(1-u),q[3]*(1-u)+k*u],l=Math.hypot(...Q);for(let i=0;i<3;i++){s.P[i]=MIX(this.p0[i],h[i],u);s.V[i]=s.W[i]=0}s.Q=Q.map(v=>v/l);this.k=this.k0*(1-u);if(t>=.75)this.reset()}}
   shots(half){const s=this.s,b=s.base+s.top+.03,r=half+.02;return[{p:.15,see:[[r,b,0],[r,0,r]]},{p:.30,see:[[r,s.top*1.15,-r],[r,0,r]]}]}
 }
+{const cords=Cloth.prototype.cords;Cloth.prototype.cords=function(){cords.call(this);const w=this.walker;if(w&&w.phase&&w.laces)w.laces()}}
