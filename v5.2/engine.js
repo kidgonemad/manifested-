@@ -5,7 +5,7 @@ const FV={"black.bin":"94c93df","grey.bin":"11a4a30","c_ropewaffle.webp":"55a5ad
    stored per vertex. cloth.js moves a coarse cage; the vertex shader hangs every detailed vertex on three cage points. */
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*t*(t*(t*6-15)+10)};
 const PANTS='strap-pocket-pants',by=id=>PIECES.find(p=>p.id===id);
-const S={wash:'black',strap:true,floor:null,full:true,who:'w'};   // floor: null = the slab comes in when a piece is let go
+const S={wash:'black',strap:true,floor:null,full:true,who:'w',flash:false};   // floor: null = the slab comes in when a piece is let go
 const SIZE_BYTES=/*BYTES*/{black:7775185,grey:7776545}/*END*/;
 const keyOf=id=>id===PANTS?S.wash:id;
 const E=(()=>{
@@ -22,9 +22,9 @@ const TONE=`
 vec3 tone(vec3 c,float ex){ // filmic curve close to the Blender renders, output in sRGB
   c*=ex; c=max(vec3(0.),c-.0016); c=(c*(6.2*c+.5))/(c*(6.2*c+1.7)+.06); c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.86);return mix(c,smoothstep(0.,1.,c),.12);
 }`;
-const uni={on:{value:1},ex:{value:1},loose:{value:0}},meso=tex('t_meso.webp',true);
+const FU=Flat.U;FU.fp.value=new T.Vector3(0,2,0);const uni={on:{value:1},ex:{value:1},loose:{value:0}},meso=tex('t_meso.webp',true);
 const mat=(tile,o={})=>new T.ShaderMaterial({side:T.DoubleSide,defines:{...(tile?{TILE:1}:{}),...(o.soft?{SOFT:1}:{}),...(o.pouch?{POUCH:1}:{}),...(o.metal?{METAL:1}:{}),...(o.silver?{SILVER:1}:{}),...(o.hole?{HOLE:1}:{}),...(o.roll?{ROLL:1}:{}),...(o.copper?{COPPER:1}:{}),...(o.print?{PRINT:1}:{}),...(o.plain?{PLAIN:1}:{}),...(o.skin?{SKIN:1}:{}),...(o.atlas?{ATLAS:1}:{}),...(o.shade?{SHADE:1}:{}),...(o.cshade?{CSHADE:1}:{}),...(o.color?{COLOR:1}:{}),...(o.fur?{FUR:1}:{}),...(o.nickel?{NICKEL:1}:{}),...(o.macro?{MACRO:1}:{}),...(o.hinge?{HINGE:1}:{}),...(o.hoodm?{HOODM:1}:{})},
- uniforms:{...(o.hoodm?{hm:{value:new T.Vector3(...o.hoodm)}}:{}),on:o.on||uni.on,ha:o.hinge?o.hinge.ha:{value:null},fo:o.hinge?o.hinge.fo:{value:0},ex:uni.ex,loose:uni.loose,lo:o.lo,hi:o.hi,bp:o.bp,bq:o.bq,br:o.br,map:{value:tile||null},meso:{value:meso},fab:{value:o.fab||null},relief:{value:o.relief||0},fleck:{value:o.fleck||0},sheen:{value:o.sheen||0},back:{value:o.back||new T.Color(.4,.4,.4)},rim:{value:o.rim||0},under:{value:0},push:{value:o.push||0},thin:{value:o.thin||0},roll:o.roll||{value:null},lsc:{value:o.lsc||1},print:{value:o.print||null},atl:{value:o.atlas||null},shd:{value:o.shade||null},clr:{value:o.color||null},fold:{value:o.fold===undefined?1:o.fold},ts:{value:o.ts||1},bt:o.bt||{value:null},live:o.live||{value:0},fs:{value:4.8/16*(o.fw||1)/(o.ts||1)},crs:{value:o.bt?tex2('t_fold.webp'):null},pk:{value:o.pk||1},gloss:{value:o.gloss||1},tint:{value:o.tint||new T.Color(1,1,1)},fur:{value:new T.Vector2(...(o.fur||[1,0]))}},
+ uniforms:{...(o.hoodm?{hm:{value:new T.Vector3(...o.hoodm)}}:{}),...FU,on:o.on||uni.on,ha:o.hinge?o.hinge.ha:{value:null},fo:o.hinge?o.hinge.fo:{value:0},ex:uni.ex,loose:uni.loose,lo:o.lo,hi:o.hi,bp:o.bp,bq:o.bq,br:o.br,map:{value:tile||null},meso:{value:meso},fab:{value:o.fab||null},relief:{value:o.relief||0},fleck:{value:o.fleck||0},sheen:{value:o.sheen||0},back:{value:o.back||new T.Color(.4,.4,.4)},rim:{value:o.rim||0},under:{value:0},push:{value:o.push||0},thin:{value:o.thin||0},roll:o.roll||{value:null},lsc:{value:o.lsc||1},print:{value:o.print||null},atl:{value:o.atlas||null},shd:{value:o.shade||null},clr:{value:o.color||null},fold:{value:o.fold===undefined?1:o.fold},ts:{value:o.ts||1},bt:o.bt||{value:null},live:o.live||{value:0},fs:{value:4.8/16*(o.fw||1)/(o.ts||1)},crs:{value:o.bt?tex2('t_fold.webp'):null},pk:{value:o.pk||1},gloss:{value:o.gloss||1},tint:{value:o.tint||new T.Color(1,1,1)},fur:{value:new T.Vector2(...(o.fur||[1,0]))}},
  vertexShader:`uniform float push,thin,lsc,ts;uniform float under;attribute vec3 nrm;
  #ifdef FUR
  uniform vec2 fur;varying float vL;
@@ -32,7 +32,7 @@ const mat=(tile,o={})=>new T.ShaderMaterial({side:T.DoubleSide,defines:{...(tile
  #ifdef ROLL
  attribute vec3 pos2,nrm2,bi2;attribute vec2 bw2;uniform vec2 roll;
  #endif
- attribute vec3 cOn;attribute vec3 cOff;attribute vec2 st;attribute vec3 bi;attribute vec2 bw;uniform vec3 lo,hi;uniform float on,loose;uniform highp sampler2D bp,bq,br;varying vec3 vC,vN,vV;varying vec2 vS,vM;varying float vA;
+ attribute vec3 cOn;attribute vec3 cOff;attribute vec2 st;attribute vec3 bi;attribute vec2 bw;uniform vec3 lo,hi;uniform float on,loose,lay;uniform highp sampler2D bp,bq,br;varying vec3 vC,vN,vV;varying vec2 vS,vM;varying float vA;
  #ifdef ATLAS
  attribute vec2 aT;varying vec2 vT;varying vec3 vR,vE,vF;uniform highp sampler2D bt;uniform float live;
  #ifdef HOODM
@@ -71,7 +71,7 @@ const mat=(tile,o={})=>new T.ShaderMaterial({side:T.DoubleSide,defines:{...(tile
  #else
   float r=clamp(lit(n)/lit(N),.32,1.7);
  #endif
-  vC=mix(f,a,mx)*r;vA=mix(1.,.45+.55*smoothstep(0.,.16,p.y),loose);
+  vC=mix(f,a,mx)*r;vA=mix(1.,.45+.55*smoothstep(0.,.16,p.y),loose);vA=mix(vA,.96,lay);
   vN=n;vV=cameraPosition-p;vS=st/384.*ts;vM=vS*.2609;
  #ifdef ATLAS
   vT=aT;vR=X;vE=vF=vec3(0.);if(live>.5){vec3 w=vec3(1.-bw.x-bw.y,bw);int r=textureSize(bt,0).y/2;for(int k=0;k<3;k++){int i=int(bi[k]+.5);ivec2 c=ivec2(i%64,i/64);vE+=w[k]*texelFetch(bt,c,0).xyz;vF+=w[k]*texelFetch(bt,c+ivec2(0,r),0).xyz;}}
@@ -84,6 +84,7 @@ const mat=(tile,o={})=>new T.ShaderMaterial({side:T.DoubleSide,defines:{...(tile
  #endif
   vec4 e=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*e;e.z-=push;e.z-=under*clamp(-4.*dot(normalize(vN),normalize(vV)),0.,1.);vec4 z=projectionMatrix*e;gl_Position.z=z.z/z.w*gl_Position.w;}`,
  fragmentShader:`uniform float ex,rim,relief,fleck,sheen,pk,gloss;uniform vec3 back,tint;
+ ${Flat.GL.cloth}
  #ifdef FUR
  varying float vL;
  #endif
@@ -206,6 +207,19 @@ const mat=(tile,o={})=>new T.ShaderMaterial({side:T.DoubleSide,defines:{...(tile
   #ifndef SKIN
   if(!gl_FrontFacing)c*=back;else c+=vc*rim*pow(1.-abs(dot(n,v)),3.)*fz;
   #endif
+  #ifdef METAL
+  c=flash(c,n,v,vV,.30,50.);
+  #else
+  #ifdef SKIN
+  c=flash(c*mix(1.,.42,fl),normalize(mix(n,nd,.6)),v,vV,gl_FrontFacing?.17:.01,70.);
+  #else
+  #ifdef TILE
+  c=flash(c,nd,v,vV,0.,1.);
+  #else
+  c=flash(c,n,v,vV,0.,1.);
+  #endif
+  #endif
+  #endif
   #ifdef PLAIN
   gl_FragColor=vec4(pow(clamp(c*vA*ex,0.,1.),vec3(.4545)),1.);
   #else
@@ -244,18 +258,18 @@ const tileOf=(n,w)=>{if(n[1]==='_')return tex2(n+'.webp');const k=n==='fleece'?'
 
 /* floor: the shadow is drawn live, looking up from the ground at the moving piece */
 const conc=tex('concrete.webp',true),concG=tex('concrete_g.webp',true),concD=tex('concrete_d.webp',true),FL=1.9;
-const rtO={minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true},rtA=new T.WebGLRenderTarget(256,256,rtO),rtB=new T.WebGLRenderTarget(256,256,rtO),rtC=new T.WebGLRenderTarget(256,256,rtO);
+const rtO={minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true},rtA=new T.WebGLRenderTarget(256,256,rtO),rtB=new T.WebGLRenderTarget(256,256,rtO),rtC=new T.WebGLRenderTarget(1024,1024,rtO),rtD=new T.WebGLRenderTarget(1024,1024,rtO);
 const shCam=new T.OrthographicCamera(-FL,FL,FL,-FL,0,2);shCam.position.set(0,-.01,0);shCam.up.set(0,0,1);shCam.lookAt(0,1,0);
 // two shadows from the same silhouette: what sits right under the cloth, and what the window throws to the side
-const shU={sd:{value:0}},shScene=new T.Scene(),shMat=new T.ShaderMaterial({side:T.DoubleSide,uniforms:shU,vertexShader:`uniform float sd;varying float h;void main(){vec4 w=modelMatrix*vec4(position,1.);h=w.y;w.xz+=(sd==1.?h:0.)*vec2(.62,-.50);gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`uniform float sd;varying float h;void main(){gl_FragColor=vec4(vec3(sd>1.5?.30*exp(-h*3.2)+.68*exp(-h*24.):sd>.5?.86*exp(-h*.95):.26*exp(-h*2.2)+.62*exp(-h*16.)),1.);}`});
+const shU={sd:{value:0},fl:FU.fl,fp:FU.fp},shScene=new T.Scene(),shMat=new T.ShaderMaterial({side:T.DoubleSide,uniforms:shU,vertexShader:`uniform float sd,fl;uniform vec3 fp;varying float h;void main(){vec4 w=modelMatrix*vec4(position,1.);h=w.y;w.xz+=sd!=1.?vec2(0.):fl>.5?(w.xz-fp.xz)*(h*1.6+.012)/max(fp.y-h,.15):h*vec2(.62,-.50);gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`uniform float sd;varying float h;void main(){gl_FragColor=vec4(vec3(sd>1.5?.30*exp(-h*3.2)+.68*exp(-h*24.):sd>.5?.86*exp(-h*.95):.26*exp(-h*2.2)+.62*exp(-h*16.)),1.);}`});
 const blurS=new T.Scene(),blurU={t:{value:null},d:{value:new T.Vector2()}},quad=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:blurU,depthTest:false,vertexShader:`varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`,fragmentShader:`uniform sampler2D t;uniform vec2 d;varying vec2 u;void main(){float s=0.,w=0.;for(int i=-7;i<=7;i++){float k=exp(-float(i*i)/22.);s+=texture2D(t,u+d*float(i)).r*k;w+=k;}gl_FragColor=vec4(vec3(s/w),1.);}`}));quad.frustumCulled=false;blurS.add(quad);
-const soften=(rt,L)=>{for(const q of L){blurU.t.value=rt.texture;blurU.d.value.set(q/256,0);R.setRenderTarget(rtB);R.render(blurS,shCam);blurU.t.value=rtB.texture;blurU.d.value.set(0,q/256);R.setRenderTarget(rt);R.render(blurS,shCam)}};
-const shadow=()=>{R.setClearColor(0,1);{const near=fu.k.value>.5;shU.sd.value=near?2:0;R.setRenderTarget(rtA);R.clear();R.render(shScene,shCam);soften(rtA,near?[.55,.9]:[1,2.6])}if(fu.k.value>.01){shU.sd.value=1;R.setRenderTarget(rtC);R.clear();R.render(shScene,shCam);soften(rtC,[.8,1.5])}R.setRenderTarget(null);R.setClearColor(0,0)};
+const soften=(rt,L,rtB_=rtB)=>{for(const q of L){blurU.t.value=rt.texture;blurU.d.value.set(q/256,0);R.setRenderTarget(rtB_);R.render(blurS,shCam);blurU.t.value=rtB_.texture;blurU.d.value.set(0,q/256);R.setRenderTarget(rt);R.render(blurS,shCam)}};
+const shadow=()=>{R.setClearColor(0,1);{const near=fu.k.value>.5;shU.sd.value=near?2:0;R.setRenderTarget(rtA);R.clear();R.render(shScene,shCam);soften(rtA,near?[.55,.9]:[1,2.6])}if(fu.k.value>.01){shU.sd.value=1;R.setRenderTarget(rtC);R.clear();R.render(shScene,shCam);FU.fl.value>.5?soften(rtC,[.16],rtD):soften(rtC,[.8,1.5])}R.setRenderTarget(null);R.setClearColor(0,0)};
 // the page shows through: the floor only adds its shadow, or a real slab when asked
-const fu={sa:{value:rtA.texture},sc:{value:rtC.texture},conc:{value:conc},cg:{value:concG},cd:{value:concD},k:{value:0},kt:{value:0},FR:{value:4.6}};
+const fu={sa:{value:rtA.texture},sc:{value:rtC.texture},conc:{value:conc},cg:{value:concG},cd:{value:concD},k:{value:0},kt:{value:0},FR:{value:4.6},...FU};
 const floor=new T.Mesh(new T.CircleGeometry(4.6,96).rotateX(-Math.PI/2),new T.ShaderMaterial({uniforms:fu,blending:T.NoBlending,
  vertexShader:`varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
- fragmentShader:`uniform sampler2D sa,sc,conc,cg,cd;uniform float k;varying vec3 p;
+ fragmentShader:`uniform sampler2D sa,sc,conc,cg,cd;uniform float k;varying vec3 p;${Flat.GL.floor}
  float box(vec3 r,vec3 d,vec2 s,float e){vec3 x=normalize(cross(vec3(0.,1.,0.),d)),y=cross(d,x);float f=dot(r,d);if(f<=0.)return 0.;vec2 q=abs(vec2(dot(r,x),dot(r,y))/f)/s;return (1.-smoothstep(1.-e,1.+e,q.x))*(1.-smoothstep(1.-e,1.+e,q.y));}
  void main(){vec2 u=p.xz/3.8+.5;float r=length(p.xz),f=1.-smoothstep(1.05,1.85,r),s=1.-texture2D(sa,u).r*f;vec4 page=vec4(0.,0.,0.,1.-s);if(k<.004){gl_FragColor=page;return;}
   vec2 q=(p.xz+vec2(.95,.55))/2.4;vec3 v=normalize(cameraPosition-p);float dist=length(cameraPosition-p);
@@ -264,11 +278,12 @@ const floor=new T.Mesh(new T.CircleGeometry(4.6,96).rotateX(-Math.PI/2),new T.Sh
   float cl=1.-smoothstep(.7,3.6,dist);c*=mix(1.,d*mix(1.,d2,.6),.35+.65*cl);
   float cs=1.-.92*texture2D(sc,u).r*f,am=s*s;
   // window light from the upper left, falling off across the room
-  vec2 lp=p.xz-vec2(-.55,.35);float fall=.62+.62*exp(-dot(lp,lp)*.30);c*=fall*(.20+.82*cs)*(.10+.92*am);
+  vec2 lp=p.xz-vec2(-.55,.35);float fall=.62+.62*exp(-dot(lp,lp)*.30);vec3 c0=c;c*=fall*(.20+.82*cs)*(.10+.92*am);
   vec3 n=normalize(vec3((d-1.)*.10,1.,(d2-1.)*.07)),R=reflect(-v,n);float nv=max(dot(n,v),.03),F=.035+.55*pow(1.-nv,5.);
   float sp=box(R,normalize(vec3(-.62,.42,-.66)),vec2(.55,.50),.85)+.55*box(R,normalize(vec3(.75,.38,-.55)),vec2(.35,.70),.9)+.35*smoothstep(-.1,.7,R.y);
   c+=vec3(.95,.97,1.)*sp*F*(.25+1.35*g*g)*(.35+.65*cs)*am;
-  c=pow(max(c,0.),vec3(1./2.2));float a=1.-smoothstep(1.7,4.3,r);a*=a*(3.-2.*a);gl_FragColor=mix(page,vec4(c*a,a),k);}`}));
+  ${Flat.GL.slab}
+  c=pow(max(c,0.),vec3(1./2.2));float a=1.-smoothstep(1.7,4.3,r);a*=a*(3.-2.*a);a=mix(a,1.-smoothstep(3.9,4.5,r),fl);gl_FragColor=mix(page,vec4(c*a,a),k);}`}));
 scene.add(floor);R.setClearColor(0,0);
 /* oxidized silver: satin where it is worn, black in the cuts. t = how worn (4K), x y = slope of the surface along and across the vine (4K) */
 const oxide=f=>{const u={rdy:{value:0}};let k=0;for(const[n,c]of[['atl','t'],['photo','x'],['inner','y']]){const t=tl.load(vf(f+'-'+c+'.webp'),()=>{if(++k===3)u.rdy.value=1;dirty=3});t.colorSpace=T.NoColorSpace;t.flipY=false;t.format=T.RedFormat;t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());u[n]={value:t}}
@@ -399,7 +414,7 @@ scene.add(pull,pull2);const PX=new T.Vector3(),PY=new T.Vector3(),PZ=new T.Vecto
 const seat=(g,q,dn)=>{const L=Math.hypot(...q.d)||1;PY.set(-q.d[0],-q.d[1],-q.d[2]).normalize();PZ.set(...q.n).normalize();PX.crossVectors(PY,PZ).normalize();PZ.crossVectors(PX,PY);PM.makeBasis(PX,PY,PZ);g.quaternion.setFromRotationMatrix(PM);g.position.set(...q.at.map((v,c)=>v+q.d[c]/L*dn))};
 const ride=s=>{const a=!!(s&&s.p.zip);pull.visible=pull2.visible=a;if(!a)return;seat(pull2,s.pull(1),.002);pull2.position.addScaledVector(PZ,.0022);tab2.rotation.x=-.30;const q=s.pull();PY.set(-q.d[0],-q.d[1],-q.d[2]).normalize();PZ.set(...q.n).normalize();PX.crossVectors(PY,PZ).normalize();PZ.crossVectors(PX,PY);PM.makeBasis(PX,PY,PZ);pull.quaternion.setFromRotationMatrix(PM);pull.position.set(...q.at).addScaledVector(PZ,-.0004);swing+=((hand&&hand.zip?.55:.10)-swing)*.2;tab.rotation.x=-swing};
 const aimCam=(s,c)=>{const tn=Math.tan(cam.fov*Math.PI/360),d=Math.max(1.36/2/tn*1.08,1.02/2/tn/cam.aspect)/c.z,cp=Math.cos(c.p);cam.position.set(c.x+Math.sin(c.y)*cp*d,c.h+Math.sin(c.p)*d,c.k+Math.cos(c.y)*cp*d);cam.setViewOffset(vw,vh,-c.ox*vw,c.oy*vh,vw,vh);cam.lookAt(c.x,c.h,c.k);cam.updateMatrixWorld()};
-function pass(w,c){const s=sims[w];for(const k in sets){sets[k].visible=k===w;sims[k].cage.visible=k===w}sets[w].cold=false;uni.ex.value=EX[w]||1;uni.loose.value=s.loose||0;ride(s);aimCam(s,c);if(s.folds&&s.folds.draw)s.folds.draw(R);shadow();R.clear();if(!parts){R.render(scene,cam);return}const g=grid();R.setScissorTest(true);for(let i=0;i<g[0]*g[1];i++){const x=i%g[0]*vw,y=(g[1]-1-Math.floor(i/g[0]))*vh;R.setViewport(x,y,vw,vh);R.setScissor(x,y,vw,vh);parts.show(i,sets[w]);R.render(scene,cam)}R.setScissorTest(false);R.setViewport(0,0,vw*g[0],vh*g[1])}
+function pass(w,c){const s=sims[w];for(const k in sets){sets[k].visible=k===w;sims[k].cage.visible=k===w}sets[w].cold=false;uni.ex.value=EX[w]||1;uni.loose.value=s.loose||0;ride(s);aimCam(s,c);if(FU.fl.value>0)Flat.aim(c,cam,T);if(s.folds&&s.folds.draw)s.folds.draw(R);shadow();R.clear();if(!parts){R.render(scene,cam);return}const g=grid();R.setScissorTest(true);for(let i=0;i<g[0]*g[1];i++){const x=i%g[0]*vw,y=(g[1]-1-Math.floor(i/g[0]))*vh;R.setViewport(x,y,vw,vh);R.setScissor(x,y,vw,vh);parts.show(i,sets[w]);R.render(scene,cam)}R.setScissorTest(false);R.setViewport(0,0,vw*g[0],vh*g[1])}
 const ray=new T.Raycaster(),nd=new T.Vector2(),plane=new T.Plane(),free=()=>!!(st&&st.play&&st.play());
 const aim=e=>{const r=rect(e);nd.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(nd,cam)};
 const over=e=>{if(!sim||sim.tween)return -1;aimCam(sim,C);aim(e);return sim.pick(ray.ray.origin,ray.ray.direction)};
@@ -419,10 +434,10 @@ cv.addEventListener('pointerdown',e=>{moved=0;const mouse=e.pointerType==='mouse
       hand={id:e.pointerId,x:e.clientX,y:e.clientY,pk:pocketAt(e)};cv.setPointerCapture(e.pointerId);const h=sim.p.rigid?sim.ray(ray.ray.origin,ray.ray.direction):null,x=sim.x;if(h)hit.set(sim.P[0]+h.c[0],sim.P[1]+h.c[1],sim.P[2]+h.c[2]);else hit.set(x[i*3],x[i*3+1],x[i*3+2]);plane.setFromNormalAndCoplanarPoint(cam.getWorldDirection(PX).negate(),hit);ray.ray.intersectPlane(plane,hit);sim.take(i,[hit.x,hit.y,hit.z],h);cv.style.cursor='grabbing';return}}
   P.set(e.pointerId,[e.clientX,e.clientY]);spinV=0;pd=0});
 cv.addEventListener('pointermove',e=>{
-  if(hand&&e.pointerId===hand.id){moved=hand.x===undefined?9:Math.max(moved,Math.hypot(e.clientX-hand.x,e.clientY-hand.y));if(hand.zip){zipTo(e);return}if(hand.arm!==undefined){aimCam(sim,C);slide(e);return}aimCam(sim,C);aim(e);if(sim.grab&&ray.ray.intersectPlane(plane,hit)){const t=sim.grab.t;t[0]=clamp(hit.x,-1.1,1.1);t[1]=clamp(hit.y,.02,1.7);t[2]=clamp(hit.z,-1.1,1.1)}return}
+  if(hand&&e.pointerId===hand.id){moved=hand.x===undefined?9:Math.max(moved,Math.hypot(e.clientX-hand.x,e.clientY-hand.y));if(hand.zip){zipTo(e);return}if(hand.arm!==undefined){aimCam(sim,C);slide(e);return}aimCam(sim,C);aim(e);if(sim.grab&&ray.ray.intersectPlane(plane,hit)){const t=sim.grab.t;t[0]=clamp(hit.x,-1.1,1.1);t[1]=clamp(hit.y+Flat.lift(sim,cam,moved,PX),.02,1.7);t[2]=clamp(hit.z,-1.1,1.1)}return}
   const o=P.get(e.pointerId);if(!o){if(e.pointerType==='mouse')cv.style.cursor=st&&st.link?'pointer':over(e)>=0?'grab':'ew-resize';return}
   const dx=e.clientX-o[0],dy=e.clientY-o[1];moved+=Math.abs(dx)+Math.abs(dy);P.set(e.pointerId,[e.clientX,e.clientY]);
-  if(P.size===1){const k=5.2/Math.min(vw,900)/Math.sqrt(C.z);user.y-=dx*k;spinV=-dx*k;if(e.pointerType==='mouse'&&free())user.p=clamp(user.p+dy*k*.6,-.15,1)}
+  if(P.size===1){const k=5.2/Math.min(vw,900)/Math.sqrt(C.z);user.y-=dx*k;spinV=-dx*k;if(e.pointerType==='mouse'&&free())user.p=sim&&!sim.held?clamp(user.p+dy*k*.6,-1.25,0):clamp(user.p+dy*k*.6,-.15,1)}
   else if(free()){const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)user.z=clamp(user.z*d/pd,.75,5);pd=d}});
 const up=e=>{const tap=e.type==='pointerup'&&moved<8;if(hand&&e.pointerId===hand.id){if(tap&&hand.pk>=0)act.pocket(hand.pk);hand=null;cv.style.cursor='';if(sim&&sim.grab){const g=sim.grab,s=sim;s.grab=null;if(s.p.rigid){if(!s.held&&s.P[1]>s.base*.95-s.lo)s.hang()}
       else{const i=g.i[0]*3,x=s.x,X=s.X;/* top edge lifted back to where it hung: hook it on */if(!s.held&&X[i+1]>.86*s.top&&x[i+1]>.9*s.top){s.body=S.full;s.hang()}}setTimeout(state,0)}}
@@ -434,7 +449,9 @@ cv.addEventListener('keydown',e=>{const k={ArrowLeft:()=>user.y-=.25,ArrowRight:
 /* ---------- what the buttons do ---------- */
 const act={
   spin(y){spinV=0;const b=C.y-eye.y,t=Math.PI*2;user.y=y-b+Math.round((user.y-y+b)/t)*t},turn(d){spinV=0;user.y+=d},
-  drop(){if(!sim)return;if(sim.held)sim.drop();else{sim.body=S.full;sim.hang()}state()},
+  lay(b){if(!sim||sim.p.rigid)return;if(sim.flat&&b===undefined){this.drop();return}S.flash=true;if(S.floor===false)setFloor(null);sim.lay(!!b);state()},
+  flash(){S.flash=!S.flash;dirty=3;state()},
+  drop(){if(!sim)return;if(sim.held){S.flash=false;sim.drop()}else{sim.body=S.full;sim.hang()}state()},
   fill(){if(!sim||!sim.held)return;S.full=!sim.body;if(S.full){sim.body=true;sim.hang()}else sim.body=false;state()},
   who(v){S.who=v?'m':'w';state()},
   zip(){if(sim&&sim.p.zip){sim.zipTo=sim.zipTo>.5?0:1;state()}},
@@ -444,13 +461,13 @@ const act={
   velcro(){if(!sim||!sim.off)return;if(sim.stuck())sim.velTo=1;else{sim.vel=Math.max(sim.vel,.98);sim.velTo=0}state()},
   sleeve(a){if(sim&&sim.roll){sim.rollTo[a]=sim.rollTo[a]>.72?0:1;state()}},
   strap(){setStrap(!S.strap)},floor(){setFloor(!ground())},
-  view(v){user.y=user.p=0;user.z=1;look=v;spinV=0}};
+  view(v){user.y=user.p=0;user.z=1;look=v;spinV=0;if(sim&&sim.flat){const b=Math.abs(v[1])>2.2;if(b!==sim.flat.back)sim.lay(b)}}};
 let look=null;const seen=[0,0,0,0];
 
 /* ---------- moving the canvas ---------- */
 const snapshot=()=>{if(!st||!sets[st.key()]||!st.drawn)return;const o=st;o.snap=o.snap||Object.assign(document.createElement('canvas'),{className:'snap'});const c=o.snap,k=Math.min(1,1100/cv.width);c.width=cv.width*k;c.height=cv.height*k;pass(o.key(),C);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);if(!c.parentNode)o.el.prepend(c);o.el.classList.add('shot')};
 leave=gone=>{if(!st)return;if(!gone)snapshot();if(grip){if(grip.s.grab===grip.m)grip.s.grab=null;grip=null}if(sim){sim.grab=null}hand=null;P.clear();st.el.classList.remove('on','wait');cv.remove();st=null;sim=null};
-const enter=o=>{leave();st=o;o.drawn=0;o.el.append(cv);size();user.y=user.p=0;user.z=1;Object.assign(eye,{y:0,p:0,z:1});spinV=0;look=null;S.full=true;oldY=undefined;const w=o.key();if(sims[w]&&(!o.keep||!sims[w].held)){const s=sims[w];if(!s.held||s.zipAt||s.vel||s.grab||s.fl&&s.fl.some(v=>v>.01))fresh(s)}if(o.id!==PANTS&&!S.strap)setStrap(true);if(S.floor!==null)setFloor(null);fu.k.value=0;feed();dirty=3;tellUI()};
+const enter=o=>{leave();st=o;o.drawn=0;o.el.append(cv);size();user.y=user.p=0;user.z=1;Object.assign(eye,{y:0,p:0,z:1});spinV=0;look=null;S.full=true;S.flash=false;oldY=undefined;const w=o.key();if(sims[w]&&(!o.keep||!sims[w].held)){const s=sims[w];if(!s.held||s.zipAt||s.vel||s.grab||s.fl&&s.fl.some(v=>v>.01))fresh(s)}if(o.id!==PANTS&&!S.strap)setStrap(true);if(S.floor!==null)setFloor(null);fu.k.value=0;feed();dirty=3;tellUI()};
 const score=o=>{const r=o.el.getBoundingClientRect(),w=Math.min(r.right,innerWidth)-Math.max(r.left,0),h=Math.min(r.bottom,innerHeight)-Math.max(r.top,0);if(w<=8||h<=8)return 0;const dx=(r.left+r.width/2)/innerWidth-.5,dy=(r.top+r.height/2)/innerHeight-.5;return w*h/(r.width*Math.min(r.height,innerHeight))*(o.pri||1)/(1+2.2*Math.hypot(dx,o.pin?0:dy))};
 function pickStage(){let b=null,bs=.12;for(const o of stages){const s=score(o)*(o===st?1.3:1);if(s>bs){bs=s;b=o}}if(b!==st){if(b)enter(b);else leave()}}
 function size(){if(!st)return;const[w,h]=cell(),g=grid();if(!w||!h)return;if(w!==vw||h!==vh||cv.width!==Math.floor(w*g[0]*ratio)){vw=w;vh=h;R.setSize(vw*g[0],vh*g[1],false);cam.aspect=vw/vh;cam.updateProjectionMatrix()}dirty=3}
@@ -459,7 +476,7 @@ addEventListener('resize',()=>size());
 /* ---------- every frame ---------- */
 let ms=6,acc=0,oldY,grip=null,quiet=false,hold=false,last=0,slow=0,lastTop=0;
 function posed(s,q){const z=(by(st.id).z||1);C.h=q.P[0]*s.top+s.base;C.y=q.P[1]+eye.y;C.p=q.P[2]+eye.p;const near=clamp(2.2-q.P[3]),wk=cam.aspect>1.05?LOOK[st.id].wk||1:1;C.z=q.P[3]*fit(s)*(1+(z*wk-1)*near)*eye.z;C.ox=q.ox||0;C.oy=q.oy||0;
-  const f=ease(follow.on);C.x=follow.x*f;C.k=follow.k*f;C.h=mix(C.h,follow.h,f);C.p=mix(C.p,Math.max(C.p,.26),f)}
+  const f=ease(follow.on);C.x=follow.x*f;C.k=follow.k*f;C.h=mix(C.h,follow.h,f);C.p=mix(C.p,Math.max(C.p,.26),f);Flat.look(s,C,q,f,user,eye,cam,free())}
 function watch(s,dt){const off=!s.held;follow.on=clamp(follow.on+(off?dt*1.6:-dt*1.8));if(!off)return;let a=0,b=0,c=0,n=0;for(let i=0;i<s.ns*3;i+=12){a+=s.x[i];b+=s.x[i+1];c+=s.x[i+2];n++}const k=1-Math.exp(-dt*5);if(follow.on<.05){follow.x=a/n;follow.k=c/n;follow.h=b/n}if(!s.grab){follow.x+=(a/n-follow.x)*k;follow.k+=(c/n-follow.k)*k;follow.h+=(clamp(b/n+.10*s.top,.2*s.top,s.base+.6*s.top)-follow.h)*k}}
 const sway=(s,y,dt)=>{const o=oldY;oldY=y;if(o===undefined||still||s.held===false){s.swx=s.swz=0;return}const v=clamp((y-o)/Math.max(dt,.008)*-1.1,-3.2,3.2),g=s.sg=(s.sg||0)*.8+v*.2;s.swx=g*Math.cos(y);s.swz=-g*Math.sin(y)};
 function frame(t){requestAnimationFrame(frame);if(hold)return;const raw=(t-last)/1000;last=t;
@@ -483,7 +500,7 @@ function tick(dt){
     const g=q.tug;if(g&&!hand&&s.held&&!s.tween){if(!grip){const X=s.X,G=g.q;let b=0,bd=9;for(let i=0;i<s.ns;i++){const e=(X[i*3]-G[0])**2+(X[i*3+1]-G[1]*s.top)**2+(X[i*3+2]-G[2])**2;if(e<bd){bd=e;b=i}}const x=s.x;s.take(b,[x[b*3],x[b*3+1],x[b*3+2]]);s.grab.tame=true;grip={s,o:s.grab.t.slice(),m:s.grab}}if(s.grab===grip.m)for(let k=0;k<3;k++)s.grab.t[k]=grip.o[k]+g.q[3+k]*g.f}
     else if(grip){if(grip.s.grab===grip.m)grip.s.grab=null;grip=null}}
   else if(grip){if(grip.s.grab===grip.m)grip.s.grab=null;grip=null}
-  watch(s,dt);posed(s,q);sway(s,C.y,dt);
+  if(Flat.tick(s,S.flash,dt))dirty=2;watch(s,dt);posed(s,q);sway(s,C.y,dt);
   if(n){let k=n;while(k--){const t0=performance.now();s.step(1/60);ms=ms*.95+(performance.now()-t0)*.05}s.push();dirty=2}
   if(ms>11&&s.sub>5){s.sub--;ms=8}
   s.loose=mix(s.loose||0,s.held?0:1,Math.min(1,dt*3));if(quiet||dirty<=0)return;dirty--;pass(w,C);if(!(s.me&&s.todo>0)&&st.drawn++===1)st.el.classList.add('on')}

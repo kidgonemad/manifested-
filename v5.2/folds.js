@@ -45,6 +45,7 @@ const STRIPS=`{float sb=1.-smoothstep(.52,1.55,abs(vS.x));float L=vc.g,gv=max(do
     float sp=s*gloss*occ*(FZ+.10*pow(1.-gv,4.))*mix(.5,1.,smoothstep(.03,.45,max(dot(n,v),0.)));
     c=tint*clamp(L,0.,2.)*.52*(.55+.9*H)+vec3(.955,.972,1.012)*TC*.80*(1.-exp(-sp/.80))*gr;c*=c/(c+.002);
 if(!gl_FrontFacing){float sf=smoothstep(.40,.72,texture2D(meso,vec2(dot(vM,vec2(.84,.54))*.62,dot(vM,vec2(-.54,.84))*.11)).b);c=back*vc*(.20+.40*s+(.30+2.1*sf)*(.18+1.25*w1*w1+.55*w2))*(.8+.4*H);}}`;
+// lying on the floor and seen from above, coated leather mirrors the ceiling, and that is dark: without it black leather was grey there (loose, in sew)
 const cut=(s,a,b)=>{if(!s.includes(a))throw Error('folds.js does not fit this engine.js: '+a);return s.replace(a,()=>b)};
 const blank=(a,t=T.FloatType)=>{const q=new T.DataTexture(a,1,1,T.RGBAFormat,t);q.needsUpdate=true;return q},ZERO=blank(new Float32Array(4)),ONE=blank(new Float32Array([0,0,0,1])),NONE=new T.InstancedBufferAttribute(new Uint32Array(3),3,false,1e6);   // NONE: "not on the sheet" for every point at once
 
@@ -76,7 +77,7 @@ const sew=(w,G,sim)=>{if(!SETS[w]||sim.sheet)return;const U={fS:{value:ZERO},fD:
    // the lean of the pants' worn sheet is stored twice as strong (pants.py)
    if(own){u.atS=U.atS;u.mS=U.mS;U.a0=U.atS.value=a;M.defines.SMOOTH=1;f=cut(f,'vec3 q=texture2D(atl,vT,-.5).rgb;','vec2 gx=dFdx(vT)*.7071068,gy=dFdy(vT)*.7071068;vec3 q=vec3(0.);if(vP>.003)q=textureGrad(atl,vT,gx,gy).rgb;if(vP<.997){vec2 tS=vT;float lS=1.;'+(w==='leather-leggings'?BOW:'')+'vec3 qs=textureGrad(atS,tS,gx,gy).rgb;'+(w==='leather-leggings'?'qs=mix(vec3(dot(qs,vec3(.299,.587,.114))),qs,.5*lS);':'')+'q=mix(qs,q,clamp(vP,0.,1.));}')}
    if(own&&c&&SETS[w].c){u.clS=U.clS;U.c0=U.clS.value=c;f=cut(f,'vec3 a=pow(texture2D(clr,vT,-.6+2.6*nearK).rgb,vec3(2.2))','vec3 a=pow(mix(texture2D(clS,vT,-.6+2.6*nearK).rgb,texture2D(clr,vT,-.6+2.6*nearK).rgb,vP),vec3(2.2))');f=cut(f,'vc*=pow(texture2D(clr,vT,-.6+2.6*nearK).rgb,vec3(2.2));','vc*=pow(mix(texture2D(clS,vT,-.6+2.6*nearK).rgb,texture2D(clr,vT,-.6+2.6*nearK).rgb,vP),vec3(2.2));')}
-   if(M.defines.SKIN){const o=f.indexOf('{ // coated stretch leather'),e=f.indexOf('#else',o);if(o<0||e<0)throw Error('folds.js does not fit this engine.js: leather');f=f.slice(0,o)+'vec3 c0=c,cn;float sh=max(vP,loose);if(sh<.996)'+STRIPS+'\n  cn=c;c=c0;if(sh>.004)'+f.slice(o,e)+'c=sh<.004?cn:sh>.996?c:mix(cn,c,sh);\n  '+f.slice(e);Object.assign(M.defines,SHINE[w])}
+   if(M.defines.SKIN){const o=f.indexOf('{ // coated stretch leather'),e=f.indexOf('#else',o);if(o<0||e<0)throw Error('folds.js does not fit this engine.js: leather');f=f.slice(0,o)+'vec3 c0=c,cn;float sh=max(vP,loose);if(sh<.996)'+STRIPS+'\n  cn=c;c=c0;vc*=mix(1.,min(1.,.80/max(vc.g,1e-3)),loose);if(sh>.004)'+f.slice(o,e)+'c*=1.-.72*loose*smoothstep(.30,.95,reflect(-v,normalize(mix(n,nd,.45))).y);c=sh<.004?cn:sh>.996?c:mix(cn,c,sh);\n  '+f.slice(e);Object.assign(M.defines,SHINE[w])}
    M.fragmentShader=f}
   if(SWING[w])s=cut(s,'X+=S.xyz*on+h*(f-o);','vec3 sg=h*(f-o);X+=S.xyz*on+sg*inversesqrt(1.+dot(sg,sg)/('+SWING[w]+'*'+SWING[w]+'));');
   if(w==='leather-tee'&&m.geometry.attributes.position.count<1000)M.defines.LABEL=1;   // the neck label sits a little deeper than its stitches

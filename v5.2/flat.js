@@ -1,0 +1,64 @@
+/* v5.2/flat.js : what lies on the concrete
+   1. Whatever is let go is seen from straight above, turned the right way up and as large as fits. Drag beside it to tip the view.
+   2. Lay flat: the piece tips back out of the air, is spread out and pressed flat, like a garment laid out for a photo. "Back" turns it over.
+   3. Flash: the room goes dark and one hard light next to the camera hits it, with a hard shadow. It fires by itself when a piece has been laid flat.
+   tools/v5.2/build.js puts the calls into engine.js. Nothing here runs while a piece hangs. */
+const Flat=(()=>{
+const P=Cloth.prototype,old={step:P.step,drop:P.drop,hang:P.hang,place:P.place,take:P.take,skin:P.skin},lim=(v,a=0,b=1)=>v<a?a:v>b?b:v,mx=(a,b,t)=>a+(b-a)*t,soft=t=>{t=lim(t);return t*t*t*(t*(t*6-15)+10)};
+const UP=1.5,THIN=.22,PRESS=.020,TIME=1.5;   // how steeply the camera looks down (a quarter turn is 1.57); how much of its depth a piece keeps when it is laid down; how high the pressed cloth may lie (m); how long laying down takes (s)
+
+/* where every point lies when the piece is flat, seen from the front: [side, height above the slab, up]. Pressing a round body flat needs room to the sides: the cloth keeps its lengths, so the points are pushed apart until every edge fits again */
+const sheet=s=>{if(s.laid)return s.laid;const X=s.X,n=s.n,ns=s.p.ns+s.p.nt,e=s.e,L=s.e0||s.el,Y=new Float32Array(n*3);let lo=1e9,hi=-1e9,zm=0;for(let i=0;i<ns;i++){lo=Math.min(lo,X[i*3+1]);hi=Math.max(hi,X[i*3+1]);zm+=X[i*3+2]/ns}const ym=(lo+hi)/2;
+ for(let i=0;i<n;i++){Y[i*3]=X[i*3];Y[i*3+1]=X[i*3+2]-zm;Y[i*3+2]=X[i*3+1]-ym}
+ // little by little, so a hood opens to the sides instead of crumpling
+ const N=45,q0=Math.pow(THIN,1/N);for(let t=0;t<N+15;t++){if(t<N)for(let i=0;i<ns;i++)Y[i*3+1]*=q0;for(let r=0;r<3;r++)for(let k=0;k<e.length;k+=2){const a=e[k]*3,b=e[k+1]*3;if(a>=ns*3||b>=ns*3)continue;const dx=Y[b]-Y[a],dz=Y[b+2]-Y[a+2],dy=Y[b+1]-Y[a+1],l=Math.sqrt(dx*dx+dz*dz),w=Math.sqrt(Math.max(0,L[k>>1]**2-dy*dy));if(l<1e-5)continue;const q=(l-w)/l*.4;Y[a]+=dx*q;Y[a+2]+=dz*q;Y[b]-=dx*q;Y[b+2]-=dz*q}}
+ for(let i=ns;i<n;i++)Y[i*3+1]*=THIN;
+ // cords, laces and straps go where the cloth under them goes
+ for(let i=ns;i<n;i++){let b=0,bd=9;for(let j=0;j<ns;j++){const d=(X[i*3]-X[j*3])**2+(X[i*3+1]-X[j*3+1])**2+(X[i*3+2]-X[j*3+2])**2;if(d<bd){bd=d;b=j}}Y[i*3]+=Y[b*3]-X[b*3];Y[i*3+2]+=Y[b*3+2]-(X[b*3+1]-ym)}
+ return s.laid={Y,ym,zm}};
+
+/* the way down. tip: from upright to lying, over: from its front to its back. K: how firmly it is led, so it goes over from however it lies or hangs */
+const lead=(s,f,dt)=>{const{Y,ym,zm}=sheet(s),X=s.X,x=s.x,v=s.v,o=s.o,n=s.n,u=lim(f.t/f.T),w=soft(mx(f.u0,1,u)),a=w*Math.PI/2,fi=mx(f.over0,f.over,soft(u)),c=Math.cos(a),d=Math.sin(a),C=Math.cos(fi),D=Math.sin(fi),T=f.p||(f.p=new Float32Array(n*3)),had=f.on;let low=1e9;
+ const K=f.t<=dt*1.5&&f.K===1?1:soft(f.t/f.lead);f.prev=f.prev||new Float32Array(n*3);if(had)f.prev.set(T);
+ for(let i=0;i<n*3;i+=3){const p=mx(X[i],Y[i],w),b=mx(X[i+2]-zm,Y[i+1],w),h=mx(X[i+1]-ym,Y[i+2],w),p2=p*C+b*D,b2=b*C-p*D,y=h*c+b2*d;T[i]=p2;T[i+1]=y;T[i+2]=b2*c-h*d+zm*c;if(y<low)low=y}
+ const H=Math.max(mx(ym+s.base,0,w)+.10*Math.sin(Math.PI*u)*(f.over0===f.over?0:1),.008-low);for(let i=1;i<n*3;i+=3)T[i]+=H;
+ for(let i=0;i<n*3;i++){x[i]+=(T[i]-x[i])*K;o[i]=x[i];v[i]=v[i]*(1-K)+(had?lim((T[i]-f.prev[i])/dt,-3,3)*K:0)}f.on=true};
+P.lay=function(back){const s=this;if(s.p.rigid)return;const was=s.flat,up=s.held&&!(s.tween>0),turn=was&&was.t>=was.T;if(s.hw)s.hood=s.hoodTo=0;if(s.roll)s.rollTo=[0,0];s.again=false;s.held=false;s.body=false;s.tween=0;s.grab=null;s.rest=s.down=0;
+ s.flat={t:0,T:turn?1.2:TIME,u0:turn?1:up?0:.55,over0:turn?was.over:back?Math.PI:0,over:back?Math.PI:0,lead:turn?.12:up?.5:.75,back:!!back};s.onstate&&s.onstate()};
+P.step=function(dt){const s=this,f=s.flat;if(!f)return old.step.call(s,dt);if(s.held||s.grab){s.flat=null;return old.step.call(s,dt)}
+ f.t+=dt;if(f.t<f.T){s.rest=s.down=0;old.step.call(s,dt);lead(s,f,dt);return}
+ if(!f.done){f.done=true;s.v.fill(0)}
+ old.step.call(s,dt);if(s.rest>2.3)return;const h=mx(.10,PRESS,soft((f.t-f.T)/.5)),x=s.x,v=s.v;for(let i=1;i<s.n*3;i+=3)if(x[i]>h){x[i]+=(h-x[i])*.5;s.o[i]=x[i];if(v[i]>0)v[i]=0}};
+for(const k of['drop','hang','place','take'])P[k]=function(...a){this.flat=null;return old[k].apply(this,a)};
+
+/* pressed this flat, the folds of the layer below would come up through the one on top. What faces up is drawn a little higher, and higher still what lies loose on it (cords, straps) */
+P.skin=function(){old.skin.call(this);const s=this,f=s.flat;if(!f)return;const k=.010*soft((f.t-f.T*.5)/(f.T*.5)),N=s.N,T=s.tp,m=s.p.ns+s.p.nt;if(k<=0)return;for(let i=0;i<s.p.bones;i++){const a=i*3,y=i<m?N[a+1]/(Math.hypot(N[a],N[a+1],N[a+2])||1):1;T[i*4+1]+=k*(i<m?soft((y+.15)/.6):1.3)}};
+
+/* ---------- the view from above ---------- */
+const box=[0,0,0,0];let on=null;
+// q: the picture asked for (height, turn, tilt, how close). f: how far the camera has gone over to the floor. open: the piece to try out has the picture to itself, in the story there is the header and a text next to it or below
+const look=(s,C,q,f,user,eye,cam,open)=>{if(s.held){if(user.p<-.15)user.p=-.15}else if(user.p>0)user.p=0;if(f<=0){on=null;return}
+ let a=1e9,b=-1e9,c=1e9,d=-1e9,up=0,lo=1e9,hi=-1e9;const x=s.x,n=(s.p.ns+(s.p.nt||0))*3||0;if(s.p.rigid){const r=s.span[0]*.62;a=s.P[0]-r;b=s.P[0]+r;c=s.P[2]-r;d=s.P[2]+r}else for(let i=0;i<n;i+=6){up+=x[i+1]*6/n;lo=Math.min(lo,x[i+1]);hi=Math.max(hi,x[i+1]);a=Math.min(a,x[i]);b=Math.max(b,x[i]);c=Math.min(c,x[i+2]);d=Math.max(d,x[i+2])}
+ const w=[a,b,c,d],k=on===s?s.grab?.02:.10:1;for(let i=0;i<4;i++)box[i]+=(w[i]-box[i])*k;on=s;
+ const free=open?.80:.84-2*Math.abs(C.oy),wide=open?.90:C.ox?.62:.88,full=Math.PI*2,hp=Math.max(1.36*1.08,1.02/cam.aspect),L=box[3]-box[2]+.04,W=box[1]-box[0]+.04,y=Math.round(q.P[1]/full)*full+eye.y,cy=Math.abs(Math.cos(y)),sy=Math.abs(Math.sin(y)),p=mx(C.p,lim(UP+eye.p,.2,UP),f),fit=Math.min(free*hp/((L*cy+W*sy)*Math.sin(p)+Math.max(0,hi-lo)*Math.cos(p)*1.1),wide*hp*cam.aspect/(W*cy+L*sy),s.p.rigid?3.2:2.1);
+ const near=lim((q.P[3]-1.05)/.4),P0=s.flat&&!s.held?near:0,ym=(s.top||0)*.5;   // a close view of a piece that lies flat goes to the same place on it
+ C.x=mx(C.x,(box[0]+box[1])/2,f);C.k=mx(C.k,(box[2]+box[3])/2-P0*(q.P[0]*(s.top||0)-ym),f);C.h=mx(C.h,s.p.rigid?s.P[1]:up,f);C.y=mx(C.y,y,f);C.p=p;C.z=mx(C.z,fit*mx(1,q.P[3],near)*eye.z,f)};
+// a finger that pulls from above also lifts, or the cloth would only be pushed along the floor
+const lift=(s,cam,moved,V)=>s.held||s.p.rigid?0:Math.min(.22,moved*.0016)*lim((-cam.getWorldDirection(V).y-.6)/.3);
+
+/* ---------- light ---------- */
+const U={fl:{value:0},fg:{value:1},lay:{value:0},fp:{value:null},fr:{value:1.5}};let shot=0,wait=0;
+// fl: how far the room has gone over to the flash, fg: its burst, lay: a piece lies flat, so nothing keeps the light from it
+const tick=(s,on_,dt)=>{const f=s&&s.flat,want=on_&&!s.held&&(!f||f.t>f.T+.45)?1:0,a=U.fl.value,b=U.lay.value,g=U.fg.value;if(want&&!shot){shot=1;U.fg.value=typeof still!=='undefined'&&still?1:1.9}if(!want)shot=0;
+ U.fl.value=want?Math.min(1,a+dt*9):Math.max(0,a-dt*3);U.fg.value=mx(U.fg.value,1,1-Math.exp(-dt*7));const l=f&&!s.held?1:0;U.lay.value=lim(b+(l>b?dt*1.2:-dt*2),Math.min(b,l),Math.max(b,l));return U.fl.value!==a||Math.abs(U.fg.value-g)>.002||U.lay.value!==b};
+// next to the camera, up and to the left of it, but much nearer to the cloth
+const aim=(C,cam,T)=>{const p=U.fp.value||(U.fp.value=new T.Vector3()),R=new T.Vector3(1,0,0).applyQuaternion(cam.quaternion),V=new T.Vector3(0,1,0).applyQuaternion(cam.quaternion),D=new T.Vector3().copy(cam.position).sub(p.set(C.x,C.h,C.k)).normalize(),r=1.3/Math.max(.55,Math.min(1.6,C.z));p.addScaledVector(D,r).addScaledVector(R,-.48*r).addScaledVector(V,.40*r);U.fr.value=r*1.16};
+// how much of the flash arrives: the same all over the piece, almost nothing at the edges of the picture
+const FALL='1.38/(1.+1.2*w+2.2*w*w)',DARK='1.02/(1.+1.8*w+9.*w*w)';
+const GL={
+ // c: the colour in the light of the room, s: how much it shines, e: how small the shine is
+ cloth:`uniform float fl,fg,fr;uniform vec3 fp;vec3 flash(vec3 c,vec3 n,vec3 v,vec3 V,float s,float e){if(fl<.002)return c;vec3 L=fp-(cameraPosition-V);float q=dot(L,L),w=max(q/(fr*fr)-1.,0.);L/=sqrt(q);float a=max(dot(n,L),0.);
+  return mix(c,(c*(.08+1.05*a*a)+vec3(1.,.985,.96)*s*pow(max(dot(n,normalize(L+v)),0.),e))*fg*${FALL},fl);}`,
+ floor:`uniform float fl,fg,fr;uniform vec3 fp;`,
+ slab:`if(fl>.002){vec3 L=fp-p;float q=dot(L,L),w=max(q/(fr*fr)-1.,0.),sh=1.-.96*texture2D(sc,u).r*f;L/=sqrt(q);vec3 e=c0*(.05+.95*sh)*(.30+.70*am)*max(L.y,0.)+vec3(1.,.985,.95)*pow(max(dot(n,normalize(L+v)),0.),42.)*.05*(.3+1.2*g)*sh;c=mix(c,e*fg*${DARK},fl);}`};
+return{look,lift,tick,aim,U,GL}})();

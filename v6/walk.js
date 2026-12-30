@@ -163,8 +163,11 @@ class Walker{
   /* the pictures the camera goes between: the drop, the whole person with their feet, and for a top, once they stand, closer, with the slab still in
      the picture: how far it tips down, and what has to be seen: [side, height, towards you] */
   // on a phone held upright the buttons take the lower third, and with the feet above them a hoodie was half as big as filled out. There the picture goes by the piece: it fills this part of the free height
-  // when it comes down, while it walks and when it stands. The feet are then behind the buttons, long pants reach the slab and are seen down to it as before
-  shots(half,low,tall){const T=this.s.top,h=T+.03,b=this.up+h,k=half+.03,q=this.s.p,L=(f,v,m)=>tall?Math.max(v,b-Math.max(T/f,m||TALL[3])):v;return[{p:.15,see:[[this.x0+k,b+RISE,this.z0-.15],[this.x0+k,L(TALL[0],0),this.z0+.3],[k,L(TALL[0],.05),.1]]},{p:.15,see:[[k,b,-.12],[k,b,.12],[k,L(this.top?TALL[1]:TALL[2],-.02,q.roll?1.42:q.zip?1.05:0),.16]]},...(this.top?[{p:.28,see:[[k,b,-.12],[k,b,.12],[k,L(TALL[2],low,q.roll?1.28:0),0]]}]:[])]}
+  // when it comes down, while it walks and when it stands. The feet are then behind the buttons, long pants reach the slab and are seen down to it as before.
+  // And it goes along with whoever walks, instead of waiting for them in front: they are as big from the first step on. m: room for arms that swing, his swing out further
+  shots(half,low,tall){const T=this.s.top,h=T+.03,b=this.up+h,k=half+.03,q=this.s.p;
+    if(tall){const n=Math.min(1,this.near),z=this.at[1],m=k+(this.top?this.who==='m'?q.zip?.08:.05:.02:0),x=this.x0*(1-n)+m,L=(f,v,q)=>Math.max(v,b-Math.max(T/f,q||TALL[3]));const p=this.top?.25:.15;return[{p,see:[[x,b+RISE*(1-EASE(n*5)),z-.12],[x,b,z+.12],[x,L(TALL[0],0),z+.16]]},{p,see:[[m,b,z-.12],[m,b,z+.12],[m,L(this.top?TALL[1]:TALL[2],-.02,q.roll?1.42:q.zip?1.05:0),z+.16]]},...(this.top?[{p:.28,see:[[k,b,-.12],[k,b,.12],[k,L(TALL[2],low,q.roll?1.28:0),0]]}]:[])]}
+    return[{p:.15,see:[[this.x0+k,b+RISE,this.z0-.15],[this.x0+k,0,this.z0+.3],[k,.05,.1]]},{p:.15,see:[[k,b,-.12],[k,b,.12],[k,-.02,.16]]},...(this.top?[{p:.28,see:[[k,b,-.12],[k,b,.12],[k,low,0]]}]:[])]}
 }
 const RISE=.36,LIFT=.72,PUSH=1;   // how far they fall; how far the heel tips up behind; how far long sleeves are pushed up
 /* the bracelet: nobody wears it. It drops from its hook onto the slab, bounces a little and lies there, and goes back up in one move. Same words as Walker */

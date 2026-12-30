@@ -6,7 +6,7 @@
    If v5.1 changes so much that a line can't be found any more, this stops and says which one. */
 const fs=require('fs'),path=require('path'),crypto=require('crypto');const ROOT=path.resolve(__dirname,'../..'),V=ROOT+'/v5.2/',read=f=>fs.readFileSync(f,'utf8'),sha=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0,7);
 const swap=(s,f,L)=>{for(const[a,b,all]of L){if(!s.includes(a)){console.error(`STOPPED: ${f} has no "${a.slice(0,80)}" any more`);process.exit(1)}s=all?s.replaceAll(a,b):s.replace(a,b)}return s};
-for(const f of['v5.2/folds.js','body.js','cloth.js'])try{new(require('vm').Script)(read(ROOT+'/'+f),{filename:f})}catch(e){console.error('STOPPED: '+e.message+' in '+f);process.exit(1)}
+for(const f of['v5.2/folds.js','v5.2/flat.js','body.js','cloth.js'])try{new(require('vm').Script)(read(ROOT+'/'+f),{filename:f})}catch(e){console.error('STOPPED: '+e.message+' in '+f);process.exit(1)}
 // ONLY=leather-tee,leather-leggings node tools/v5.2/build.js   to publish some pieces before the others: the rest keep their own shape and get no Woman | Man switch
 const ONLY=process.env.ONLY?process.env.ONLY.split(','):null;
 const own=[];const walk=d=>{for(const e of fs.readdirSync(V+d,{withFileTypes:true})){const f=d+e.name;if(e.isDirectory())walk(f+'/');else if(/\.(webp|bin)$/.test(f))own.push(f)}};walk('');own.sort();
@@ -40,6 +40,31 @@ fs.writeFileSync(V+'engine.js','/* built from ../engine.js by tools/v5.2/build.j
  ['const b=cv.getBoundingClientRect();return[','const b=rect();return['],
  ['const w=Math.round(st.el.clientWidth),h=Math.round(st.el.clientHeight);if(!w||!h)return;if(w!==vw||h!==vh||cv.width!==Math.floor(w*ratio)){vw=w;vh=h;R.setSize(vw,vh,false);','const[w,h]=cell(),g=grid();if(!w||!h)return;if(w!==vw||h!==vh||cv.width!==Math.floor(w*g[0]*ratio)){vw=w;vh=h;R.setSize(vw*g[0],vh*g[1],false);'],
  ['if(st.el.clientWidth!==vw||st.el.clientHeight!==vh)size();','{const c=cell();if(c[0]!==vw||c[1]!==vh)size()}'],
+ // what lies on the concrete (flat.js): seen from straight above, laid flat, under a flash
+ ['const uni={on:{value:1},ex:{value:1},loose:{value:0}},','const FU=Flat.U;FU.fp.value=new T.Vector3(0,2,0);const uni={on:{value:1},ex:{value:1},loose:{value:0}},'],
+ ['on:o.on||uni.on,ha:','...FU,on:o.on||uni.on,ha:'],
+ ['uniform float on,loose;uniform highp sampler2D bp','uniform float on,loose,lay;uniform highp sampler2D bp'],
+ ['vA=mix(1.,.45+.55*smoothstep(0.,.16,p.y),loose);','vA=mix(1.,.45+.55*smoothstep(0.,.16,p.y),loose);vA=mix(vA,.96,lay);'],
+ ['uniform float ex,rim,relief,fleck,sheen,pk,gloss;uniform vec3 back,tint;','uniform float ex,rim,relief,fleck,sheen,pk,gloss;uniform vec3 back,tint;\n ${Flat.GL.cloth}'],
+ ["  #ifdef PLAIN\n  gl_FragColor=vec4(pow(clamp(c*vA*ex","  #ifdef METAL\n  c=flash(c,n,v,vV,.30,50.);\n  #else\n  #ifdef SKIN\n  c=flash(c*mix(1.,.42,fl),normalize(mix(n,nd,.6)),v,vV,gl_FrontFacing?.17:.01,70.);\n  #else\n  #ifdef TILE\n  c=flash(c,nd,v,vV,0.,1.);\n  #else\n  c=flash(c,n,v,vV,0.,1.);\n  #endif\n  #endif\n  #endif\n  #ifdef PLAIN\n  gl_FragColor=vec4(pow(clamp(c*vA*ex"],
+ ['rtC=new T.WebGLRenderTarget(256,256,rtO);','rtC=new T.WebGLRenderTarget(1024,1024,rtO),rtD=new T.WebGLRenderTarget(1024,1024,rtO);'],
+ ['shU={sd:{value:0}}','shU={sd:{value:0},fl:FU.fl,fp:FU.fp}'],
+ ['uniform float sd;varying float h;void main(){vec4 w=modelMatrix*vec4(position,1.);h=w.y;w.xz+=(sd==1.?h:0.)*vec2(.62,-.50);','uniform float sd,fl;uniform vec3 fp;varying float h;void main(){vec4 w=modelMatrix*vec4(position,1.);h=w.y;w.xz+=sd!=1.?vec2(0.):fl>.5?(w.xz-fp.xz)*(h*1.6+.012)/max(fp.y-h,.15):h*vec2(.62,-.50);'],
+ ['const soften=(rt,L)=>{for(const q of L){','const soften=(rt,L,rtB_=rtB)=>{for(const q of L){'],['R.setRenderTarget(rtB);R.render(blurS,shCam);blurU.t.value=rtB.texture;','R.setRenderTarget(rtB_);R.render(blurS,shCam);blurU.t.value=rtB_.texture;'],
+ ['soften(rtC,[.8,1.5])','FU.fl.value>.5?soften(rtC,[.16],rtD):soften(rtC,[.8,1.5])'],
+ ['k:{value:0},kt:{value:0},FR:{value:4.6}}','k:{value:0},kt:{value:0},FR:{value:4.6},...FU}'],
+ ['uniform sampler2D sa,sc,conc,cg,cd;uniform float k;varying vec3 p;','uniform sampler2D sa,sc,conc,cg,cd;uniform float k;varying vec3 p;${Flat.GL.floor}'],
+ ['c*=fall*(.20+.82*cs)*(.10+.92*am);','vec3 c0=c;c*=fall*(.20+.82*cs)*(.10+.92*am);'],
+ ['c=pow(max(c,0.),vec3(1./2.2));float a=1.-smoothstep(1.7,4.3,r);a*=a*(3.-2.*a);','${Flat.GL.slab}\n  c=pow(max(c,0.),vec3(1./2.2));float a=1.-smoothstep(1.7,4.3,r);a*=a*(3.-2.*a);a=mix(a,1.-smoothstep(3.9,4.5,r),fl);'],
+ ['aimCam(s,c);if(s.folds','aimCam(s,c);if(FU.fl.value>0)Flat.aim(c,cam,T);if(s.folds'],
+ ['C.p=mix(C.p,Math.max(C.p,.26),f)}','C.p=mix(C.p,Math.max(C.p,.26),f);Flat.look(s,C,q,f,user,eye,cam,free())}'],
+ ['user.p=clamp(user.p+dy*k*.6,-.15,1)','user.p=sim&&!sim.held?clamp(user.p+dy*k*.6,-1.25,0):clamp(user.p+dy*k*.6,-.15,1)'],
+ ['t[1]=clamp(hit.y,.02,1.7);','t[1]=clamp(hit.y+Flat.lift(sim,cam,moved,PX),.02,1.7);'],
+ ['  drop(){if(!sim)return;if(sim.held)sim.drop();','  lay(b){if(!sim||sim.p.rigid)return;if(sim.flat&&b===undefined){this.drop();return}S.flash=true;if(S.floor===false)setFloor(null);sim.lay(!!b);state()},\n  flash(){S.flash=!S.flash;dirty=3;state()},\n  drop(){if(!sim)return;if(sim.held){S.flash=false;sim.drop()}'],
+ ['  view(v){user.y=user.p=0;user.z=1;look=v;spinV=0}};','  view(v){user.y=user.p=0;user.z=1;look=v;spinV=0;if(sim&&sim.flat){const b=Math.abs(v[1])>2.2;if(b!==sim.flat.back)sim.lay(b)}}};'],
+ ["full:true,who:'w'};","full:true,who:'w',flash:false};"],
+ ['  watch(s,dt);posed(s,q);','  if(Flat.tick(s,S.flash,dt))dirty=2;watch(s,dt);posed(s,q);'],
+ ['spinV=0;look=null;S.full=true;oldY=undefined;','spinV=0;look=null;S.full=true;S.flash=false;oldY=undefined;'],
  ['get dirty(){return dirty}};','get dirty(){return dirty},set parts(v){parts=v}};']]));
 fs.writeFileSync(V+'ui.js','/* built from ../ui.js by tools/v5.2/build.js. Do not edit it by hand */\n'+swap(read(ROOT+'/ui.js'),'ui.js',[['src="shop/${p.id}-${i+1}.jpg"','src="${p.id===PANTS?"":"../"}shop/${p.id}-${i+1}.jpg"'],
  // the pants: the real flat photos (v5.2/shop/), front and back, in place of the two drawn from the 3D model
@@ -50,10 +75,13 @@ fs.writeFileSync(V+'ui.js','/* built from ../ui.js by tools/v5.2/build.js. Do no
  // who fills it out: only shown while somebody does. A pressed button keeps the keyboard's place when the row is written again
  ["if(!s.p.rigid)o+=B('Filled out','fill',!!s.body||!h&&S.full,!h);","if(!s.p.rigid)o+=B('Filled out','fill',!!s.body||!h&&S.full,!h);if(s.me&&h&&s.body)o+=`<span class=\"who\" role=\"group\" aria-label=\"Body shape\">${B('Woman','who:0',S.who==='w')+B('Man','who:1',S.who==='m')}</span>`;"],
  ["if(box._h!==o){box._h=o;box.innerHTML=o}\n","if(box._h!==o){const a=document.activeElement,k=box.contains(a)&&a.dataset.act;box._h=o;box.innerHTML=o;const n=k&&el(`[data-act=\"${k}\"]`,box);if(n)n.focus({preventScroll:true})}\n"],
+ // on the concrete: laid flat, and a flash
+ ["+B(h?'Drop '+it:'Pick '+it+' up','drop');","+B(h?'Drop '+it:'Pick '+it+' up','drop');if(!s.p.rigid)o+=B('Lay flat','lay',!!s.flat);if(!h)o+=B('Flash','flash',S.flash);"],
+ ["`Lift ${it} high to hang ${it} back.`","s.flat?'Front and Back turn '+it+' over. Drag to turn the picture.':s.p.rigid?'Drag it around on the concrete.':'Drag the cloth, or lay '+it+' flat for a photo.'"],
  // choosing a wash also shows its photos
  ["function shelf(){const p=by(cur),ash=cur===PANTS&&S.wash==='grey';if(!p||!$('buy'))return;","function shelf(){const p=by(cur),ash=cur===PANTS&&S.wash==='grey';if(!p||!$('buy'))return;if(cur===PANTS){const c=document.querySelector('.pics');c.scrollTo({left:c.clientWidth*(ash?2:0),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}"]]));
 let h=read(ROOT+'/index.html');h=swap(h,'index.html',[['Manifested Studios v5.1','Manifested Studios v5.2',1],['content="https://kidgonemad.github.io/manifested-/"','content="https://kidgonemad.github.io/manifested-/v5.2/"'],['href="brand/','href="../brand/',1],['href="style.css','href="../style.css']]);
-h=h.replace(/<script src="(cloth|ring|story|themes|folds)\.js/g,'<script src="../$1.js').replace(/<script src="(engine|ui)\.js(\?\w+)?"/g,(m,f)=>`<script src="${f}.js?${sha(V+f+'.js')}"`);
+h=h.replace(/<script src="(cloth|ring|story|themes|folds)\.js/g,'<script src="../$1.js').replace(/<script src="(engine|ui)\.js(\?\w+)?"/g,(m,f)=>`<script src="${f}.js?${sha(V+f+'.js')}"`);h=swap(h,'index.html',[['<script src="engine.js',`<script src="flat.js?${sha(V+'flat.js')}"></script><script src="engine.js`]]);
 const body=fs.existsSync(ROOT+'/body.js')?`<script src="../body.js?${sha(ROOT+'/body.js')}"></script>`:'';if(!body)console.warn('there is no body.js yet: every piece keeps its own shape');
 const WHO='<style>.acts .who{flex:none;display:inline-flex;border-radius:980px;box-shadow:inset 0 0 0 1px rgb(128 128 132/.55)}.acts .who button,.acts .who button[aria-pressed=true]{box-shadow:none;background:none;color:var(--soft,var(--mut))}.acts .who button[aria-pressed=true]{background:rgb(128 128 132/.22);color:var(--ink,var(--txt))}</style>';
 const own52=swap(h.replace(/<script src="\.\.\/folds\.js[^>]*><\/script>/,()=>`<script src="folds.js?${sha(V+'folds.js')}"></script>`).replace(/(<script src="\.\.\/cloth\.js[^>]*><\/script>)/,(m,a)=>a+body),'index.html',[['</head>',WHO+'\n</head>'],['<script src="folds.js?','<script src="folds.js?']]);fs.writeFileSync(V+'index.html',own52);
