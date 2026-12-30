@@ -43,8 +43,8 @@ for(const k of['drop','place','take'])P[k]=function(...a){end(this);this.rise=nu
 // picked up, it is led back the way it came. Pulled up by its waistband or shoulders alone, layers pressed this close would come out in the wrong order
 P.hang=function(...a){const s=this,f=s.flat,u=f?lim(f.t/f.T):0,g=f?{t:0,T:1.3,up:true,w0:soft(mx(f.u0,1,u)),over0:mx(f.over0,f.over,soft(u)),over:0}:null;end(s);const q=old.hang.apply(s,a);s.rise=g;return q};
 
-/* pressed this flat, the folds of the layer below would come up through the one on top. What faces up is drawn a little higher, and higher still what lies loose on it (cords, straps). The sweater's sleeves, rolled down, are drawn up to 2 cm inside the cloth that carries them: they need more */
-P.skin=function(){old.skin.call(this);const s=this,f=s.flat;if(!f)return;const k=.010*soft((f.t-f.T*.5)/(f.T*.5)),N=s.N,T=s.tp,m=s.p.ns+s.p.nt;if(k<=0)return;for(let i=0;i<s.p.bones;i++){const a=i*3,y=i<m?N[a+1]/(Math.hypot(N[a],N[a+1],N[a+2])||1):1;T[i*4+1]+=k*(i<m?soft((y+.15)/.6)*s.laid.U[i]:1.3)}};
+/* pressed this flat, the folds of the layer below would come up through the one on top. What faces up is drawn a little higher (the wide sweats, s.pm: much more, there is mesh behind their rips), and higher still what lies loose on it (cords, straps). The sweater's sleeves, rolled down, are drawn up to 2 cm inside the cloth that carries them: they need more */
+P.skin=function(){old.skin.call(this);const s=this,f=s.flat;if(!f)return;const k=(s.pm?.040:.010)*soft((f.t-f.T*.5)/(f.T*.5)),N=s.N,T=s.tp,m=s.p.ns+s.p.nt;if(k<=0)return;for(let i=0;i<s.p.bones;i++){const a=i*3,y=i<m?N[a+1]/(Math.hypot(N[a],N[a+1],N[a+2])||1):1;T[i*4+1]+=k*(i<m?soft((y+(s.pm?.45:.15))/.6)*s.laid.U[i]:1.3)}};
 
 /* ---------- the view from above ---------- */
 const box=[0,0,0,0];let on=null;
