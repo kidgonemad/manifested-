@@ -49,9 +49,10 @@ P.skin=function(){old.skin.call(this);const s=this,f=s.flat;if(!f)return;const k
 /* ---------- the view from above ---------- */
 const box=[0,0,0,0];let on=null;
 // q: the picture asked for (height, turn, tilt, how close). f: how far the camera has gone over to the floor. open: the piece to try out has the picture to itself, in the story there is the header and a text next to it or below
+let pace=1/60;   // how long the last frame took: the camera follows as fast on a slow phone as on a quick one
 const look=(s,C,q,f,user,eye,cam,open)=>{if(s.held){if(user.p<-.15)user.p=-.15}else if(user.p>0)user.p=0;if(f<=0){on=null;return}
  let a=1e9,b=-1e9,c=1e9,d=-1e9,up=0,lo=1e9,hi=-1e9;const x=s.x,n=(s.p.ns+(s.p.nt||0))*3||0;if(s.p.rigid)for(const p of s.pts){const r=s.rot(p);a=Math.min(a,s.P[0]+r[0]);b=Math.max(b,s.P[0]+r[0]);c=Math.min(c,s.P[2]+r[2]);d=Math.max(d,s.P[2]+r[2])}else for(let i=0;i<n;i+=6){up+=x[i+1]*6/n;lo=Math.min(lo,x[i+1]);hi=Math.max(hi,x[i+1]);a=Math.min(a,x[i]);b=Math.max(b,x[i]);c=Math.min(c,x[i+2]);d=Math.max(d,x[i+2])}
- const w=[a,b,c,d],k=on===s?s.grab?.02:.10:1;for(let i=0;i<4;i++)box[i]+=(w[i]-box[i])*k;on=s;
+ const w=[a,b,c,d],k=on===s?1-Math.exp(-pace*(s.grab?1.3:9)):1;for(let i=0;i<4;i++)box[i]+=(w[i]-box[i])*k;on=s;
  const free=open?.80:.84-2*Math.abs(C.oy),wide=open?.90:C.ox?.62:.88,full=Math.PI*2,hp=Math.max(1.36*1.08,1.02/cam.aspect),L=box[3]-box[2]+.04,W=box[1]-box[0]+.04,y=Math.round(q.P[1]/full)*full+eye.y,cy=Math.abs(Math.cos(y)),sy=Math.abs(Math.sin(y)),p=mx(C.p,lim(UP+eye.p,.2,UP),f),fit=Math.min(free*hp/((L*cy+W*sy)*Math.sin(p)+Math.max(0,hi-lo)*Math.cos(p)*1.1),wide*hp*cam.aspect/(W*cy+L*sy),s.p.rigid?3.9:2.1);
  const near=lim((q.P[3]-1.05)/.4),P0=s.flat&&!s.held?near:0,ym=(s.top||0)*.5;   // a close view of a piece that lies flat goes to the same place on it
  C.x=mx(C.x,(box[0]+box[1])/2,f);C.k=mx(C.k,(box[2]+box[3])/2-P0*(q.P[0]*(s.top||0)-ym),f);C.h=mx(C.h,s.p.rigid?s.P[1]:up,f);C.y=mx(C.y,y,f);C.p=p;C.z=mx(C.z,fit*mx(1,q.P[3],near)*eye.z,f)};
@@ -59,9 +60,9 @@ const look=(s,C,q,f,user,eye,cam,open)=>{if(s.held){if(user.p<-.15)user.p=-.15}e
 const lift=(s,cam,moved,V)=>s.held||s.p.rigid?0:Math.min(.22,moved*.0016)*lim((-cam.getWorldDirection(V).y-.6)/.3);
 
 /* ---------- light ---------- */
-const U={fl:{value:0},fg:{value:1},lay:{value:0},fp:{value:null},fr:{value:1.5}};let shot=0,wait=0;
+const U={fl:{value:0},fg:{value:1},lay:{value:0},fp:{value:null},fr:{value:1.5}};let shot=0;
 // fl: how far the room has gone over to the flash, fg: its burst, lay: a piece lies flat, so nothing keeps the light from it
-const tick=(s,on_,dt)=>{const f=s&&s.flat,want=on_&&!s.held&&(!f||f.t>f.T+.45)?1:0,a=U.fl.value,b=U.lay.value,g=U.fg.value;if(want&&!shot){shot=1;U.fg.value=typeof still!=='undefined'&&still?1:1.9}if(!want)shot=0;
+const tick=(s,on_,dt)=>{pace=dt;const f=s&&s.flat,want=on_&&!s.held&&(!f||f.t>f.T+.45)?1:0,a=U.fl.value,b=U.lay.value,g=U.fg.value;if(want&&!shot){shot=1;U.fg.value=typeof still!=='undefined'&&still?1:1.9}if(!want)shot=0;
  U.fl.value=want?Math.min(1,a+dt*9):Math.max(0,a-dt*3);U.fg.value=mx(U.fg.value,1,1-Math.exp(-dt*7));const l=f&&!s.held?1:0;U.lay.value=lim(b+(l>b?dt*1.2:-dt*2),Math.min(b,l),Math.max(b,l));return U.fl.value!==a||Math.abs(U.fg.value-g)>.002||U.lay.value!==b};
 // next to the camera, up and to the left of it, but much nearer to the cloth
 const aim=(C,cam,T)=>{const p=U.fp.value||(U.fp.value=new T.Vector3()),R=new T.Vector3(1,0,0).applyQuaternion(cam.quaternion),V=new T.Vector3(0,1,0).applyQuaternion(cam.quaternion),D=new T.Vector3().copy(cam.position).sub(p.set(C.x,C.h,C.k)).normalize(),r=1.3/Math.max(.55,Math.min(1.6,C.z));p.addScaledVector(D,r).addScaledVector(R,-.48*r).addScaledVector(V,.40*r);U.fr.value=r*1.16};
