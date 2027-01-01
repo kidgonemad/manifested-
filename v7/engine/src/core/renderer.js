@@ -1,4 +1,5 @@
 // The engine: owns the human, environment, lights, camera and every pass. Materials plug in through addMaterial().
+const NO_ARMS = new Array(20).fill(0);
 import { Program, Block, target, freeTarget, texture, freeTex, fullscreen, FULL_VS, solid, F } from './gl.js';
 import * as M from './math.js';
 import { Human } from './human.js';
@@ -144,7 +145,7 @@ export class Engine {
     const lo = M.sub(Z, M.scale(Y, tan)), up1 = eye[1] - G.y; G.seen = up1 > 0 && lo[1] < 0 && Math.hypot(lo[0], lo[2]) * up1 / -lo[1] < Math.hypot(eye[0], eye[2]) + 5; const at = p => M.xform(W, p), f = E.cur.floor; if (G.stand) this._soles(); if (G.seen && !f && this.params.backdrop === 'room') E.floor(); G.in = f ? M.clamp((G.in || 0) + (this.reset || this.photo ? 1 : (this.dt || .016) * 3)) : 0; if (G.env !== E.cur) { G.env = E.cur; G.in = f ? 1 : 0; }
     G.view = { proj, view, eye, turn: [Math.cos(E.yaw), Math.sin(E.yaw)], floor: G.y, ray: [...M.scale(X, tan * asp), 0, ...M.scale(Y, tan), 0, ...Z, 0, ...eye, 0] };
     const s = 1 / (5.2 * m.height), P = this.params, I = P.envIntensity * (m.level || 1), L = m.lights, up = (n, k) => Math.max(1e-4, (n[0][k] * .282095 + n[1][k] * .488603 - n[6][k] * .315392 - n[8][k] * .546274) * I), key = L.map(l => E.toWorld(l.dir)), kc = L.map((l, i) => l.irr.map(x => x * I * Math.max(0, key[i][1]) / Math.PI)), amb = [0, 1, 2].map(k => up(m.sh, k)), z4 = [0, 0, 0, 0];
-    G.c = { uRay: G.view.ray, uGnd: G.y, tFloor: f || this.black, uFloor: [Math.cos(E.yaw) * s, Math.sin(E.yaw) * s, m.height, G.in], tSole: this.soleTex || this.white, uSole: [...(G.sole?.[0] || [9, 9, 1, 1]), ...(G.sole?.[1] || [9, 9, 1, 1])], uBody: G.body.flatMap(([a, r, b], i) => [...(i < 2 ? a : at(a)), r, ...at(b), 0]),
+    G.c = { uRay: G.view.ray, uGnd: G.y, tFloor: f || this.black, uFloor: [Math.cos(E.yaw) * s, Math.sin(E.yaw) * s, m.height, G.in], tSole: this.soleTex || this.white, uSole: [...(G.sole?.[0] || [9, 9, 1, 1]), ...(G.sole?.[1] || [9, 9, 1, 1])], uArm: this.floorArms || NO_ARMS, uBody: G.body.flatMap(([a, r, b], i) => [...(i < 2 ? a : at(a)), r, ...at(b), 0]),
       uKeyD: [0, 1, 2].flatMap(i => key[i] ? [...key[i], Math.tan(Math.max(L[i].rad, SOFT) * 1.5)] : z4), uKeyC: [0, 1, 2].flatMap(i => kc[i] ? [...kc[i], 0] : z4), uAmb: amb, uGndE: amb.map((a, k) => a + kc.reduce((n, c) => n + c[k], 0) + this.lamps.reduce((n, l) => n + l.irr[k] * Math.max(0, l.dir[1]) / Math.PI, 0)) };
   }
   /** The dark line where the shoes touch the floor (see sole.js). Made again when the feet have changed and nobody is dragging a slider any more. */

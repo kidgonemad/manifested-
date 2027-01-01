@@ -91,7 +91,7 @@ export async function life(engine, { src = '/src/', data = './', calm = false, a
   /** An arm that lifts something: e from 0 (hangs) to 1 (hand at the shoulder). */
   const lift = (v, s, e, a) => { const o = v[s]; to(o, { ...HANDS.fist, out: 6, roll: 0 }, 1); o.bend += (132 * a - o.bend) * e; plus(o, { fwd: 9, up: .8 }, e); o.pr += (-62 - o.pr) * E5(0, .5, e); o.wf += 12 * e; };
   /** Push-up: where his fists stand (beside, in front, the wrist above the floor), how far the feet go back, how steep they stand on the toes, how high the shoulders are with long arms, seconds until he is down. */
-  const PUSH = { hx: .232, hz: .53, w: .112, back: 1.0, toes: 70, top: .675, D: 2.06 }; T.rope = { th: 0, len: 0, w: 11 }; T.push = T.after = null;
+  const PUSH = { hx: .235, hz: .53, w: .052, back: 1.075, toes: 70, top: .608, D: 2.06 }; T.rope = { th: 0, len: 0, w: 11 }; T.push = T.after = null;
   T.v = blank(); T.now = blank(); T.vel = new Float64Array(NV);
   // ---- the moves. make(i, k): numbers of one round, a little different every time, with its length `d`; pose(v, t, p, k): what the channels are t seconds into the round. k: how strong (Less / More), 1 is normal. legs: starts when the feet are where they belong
   const MOVES = {
@@ -131,12 +131,12 @@ export async function life(engine, { src = '/src/', data = './', calm = false, a
       pose(v, t, p) { const go = d => E5(d, p.up + d, t) - E5(p.up + p.hold + d, p.up * 2.35 + p.hold + d, t), e = go(.06); lift(v, 'L', go(.06 + p.late), p.a); lift(v, 'R', go(.06 - p.late), p.a); plus(v, { cp: -2.6, pz: -.012, hp: 1 }, e); },
     },
     rope: {
-      // one round is one hop: on the ground first (he gives with ankles and knees), then in the air while the rope goes through under him. Round 0 lets the rope out of his hands and swings it over
+      // one round is one hop: on the ground first (he gives with ankles and knees), then in the air while the rope goes through under him. Round 0 lets the rope out in front of him, he swings it ahead a little and hops over it as it comes back
       feet: feet(.092, 0, 4), legs: true, make: (i, k) => { const h = (.045 + .025 * k) * clamp(around(1, .03), .9, 1.1), f = 2 * sqrt(2 * h / 9.81); return { i, h, f, g: i ? .30 : 1.3, d: (i ? .30 : 1.3) + f }; },
       pose(v, t, p) {
         const v0 = sqrt(2 * 9.81 * p.h), A = v0 * .30 / PI, y0 = tall(26) - .012, x = p.i ? t / p.g : clamp((t - p.g + .34) / .34), a = clamp((t - p.g) / p.f), air = t > p.g, on = p.i ? 1 : E5(0, .8, x), heel = air ? 26 + 16 * p.f / .30 * sin(PI * a) : (26 - 16 * sin(PI * x)) * on, yo = air ? y0 + p.h * 4 * a * (1 - a) : (y0 - A * sin(PI * x)) * on;
         v.fly = air ? p.h * 4 * a * (1 - a) : 0; v.L.heel = v.R.heel = heel; v.drop = tall(heel) + v.fly - yo; v.pz += .036 * heel / 26; plus(v, { cp: 2.5, hp: 2, px: .006 * drift(T.t, .4, 5) }, on);
-        const per = .30 + p.f, mid = p.g + p.f / 2, w = 2 * PI / per, th = p.i ? PI + w * (t - mid) : hermite(t, .5, 205 * DEG, 0, mid, 3 * PI, w), e = p.i ? 1 : E5(0, .75, t), c = p.i ? 1 : E5(.5, 1, t); T.rope.th = th; T.rope.len = p.i ? 1 : E5(.12, .8, t); T.rope.w = w;
+        const per = .30 + p.f, mid = p.g + p.f / 2, w = 2 * PI / per, th = p.i ? PI + w * (t - mid) : hermite(t, .72, 163 * DEG, 0, mid, PI, w), e = p.i ? 1 : E5(0, .75, t), c = p.i ? 1 : E5(.5, 1, t); T.rope.th = th; T.rope.len = p.i ? 1 : E5(.28, .86, t); T.rope.w = w;
         for (const s of 'LR') { to(v[s], { out: 21, fwd: -7, roll: -40, bend: 60, pr: -48, wf: 2, wd: 4, up: .4, ...HANDS.hold }, e); v[s].wf += 8 * sin(th) * c; v[s].wd += 8 * cos(th) * c; v[s].fwd += 3 * sin(th + .6) * c; }
       },
     },
@@ -146,10 +146,10 @@ export async function life(engine, { src = '/src/', data = './', calm = false, a
       tick(dt) { const p = T.push ||= { s: 0, r: 0, rate: 0, a: amt(), d: 1.75 }, leave = T.after != null, busy = p.r > 0, want = leave && !busy ? -1.12 : 1; p.rate += (want - p.rate) * (1 - exp(-dt / .11)); p.s = clamp(p.s + dt * (busy ? 0 : p.rate), 0, PUSH.D); if (p.s >= PUSH.D && (busy || !leave)) { if (!busy) { p.a = clamp(around(.5 + .5 * amt(), .04), .35, 1.12); p.d = around(1.8, .05); } p.r += dt * (leave ? 1.25 : 1); if (p.r >= p.d) p.r = 0; } if (leave && p.s <= .001) { const n = T.after; T.after = T.push = null; api.move(n); } },
       pose(v) {
         const { s, r, a, d } = T.push || { s: 0, r: 0, a: 1, d: 1.8 }, dn = r > 0 ? a * (E5(.02 * d, .47 * d, r) - E5(.51 * d, .93 * d, r)) : 0, c = E5(0, .95, s), pl = E5(.86, 2.05, s), st = { R: E5(.88, 1.46, s), L: E5(1.34, 1.92, s) }, up = { R: sin(PI * clamp((s - .88) / .58)), L: sin(PI * clamp((s - 1.34) / .58)) };
-        for (const q of 'LR') { const o = v[q]; o.heel = mix(38 * c, PUSH.toes, st[q]); o.lz = -PUSH.back * st[q]; o.ly = .06 * up[q] ** 1.3; o.grip = E5(.12, .92, s); to(o, { out: 10, fwd: 48, bend: 22, roll: 0, pr: 0, wf: 0, wd: 0, up: 0, ...HANDS.tight }, c); }
+        for (const q of 'LR') { const o = v[q]; o.heel = mix(38 * c, PUSH.toes, st[q]); o.lz = -PUSH.back * st[q]; o.ly = .06 * up[q] ** 1.3; o.grip = E5(.12, .92, s); to(o, { out: 10, fwd: 48, bend: 22, roll: 0, pr: 0, wf: 0, wd: 0, up: 0, ...HANDS.flat }, c); }
         // from the ankles to the shoulders he is one line that turns about his toes
-        const A = stand(L.L, { x: 0, z: 0, out: 0 }, PUSH.toes * DEG).a, yA = A[1] - FLOOR, zA = A[2] - PUSH.back, l = P[B.armL][1] - P[B.footL][1], hs = PUSH.top - .27 * dn, tilt = asin(clamp((hs - yA) / l, 0, .9)), k = .957, deg = 90 - tilt / DEG;
-        v.lie = E5(0, .4, s); v.ph = mix(mix(P[0][1] - FLOOR - .01, .655, c), yA + k * sin(tilt), pl); v.pz = mix(mix(v.pz, -.05, c), zA + k * cos(tilt), pl); v.pitch = mix(72 * c, deg, pl); v.cp = mix(108 * c, deg + 2, pl); v.hp = mix(38 * c, deg - 24, pl); v.px += .022 * (up.R - up.L);
+        const A = stand(L.L, { x: 0, z: 0, out: 0 }, PUSH.toes * DEG).a, yA = A[1] - FLOOR, zA = A[2] - PUSH.back, l = P[B.armL][1] - P[B.footL][1], hs = PUSH.top - .27 * dn, tilt = asin(clamp((hs - yA) / l, 0, .9)), k = .985, deg = 90 - tilt / DEG;
+        v.lie = E5(0, .4, s); v.ph = mix(mix(P[0][1] - FLOOR - .01, .612, c), yA + k * sin(tilt), pl); v.pz = mix(mix(v.pz, -.05, c), zA + k * cos(tilt), pl); v.pitch = mix(72 * c, deg, pl); v.cp = mix(110 * c, deg + 1, pl); v.hp = mix(38 * c, deg - 24, pl); v.px += .022 * (up.R - up.L);
       },
     },
   };
@@ -217,7 +217,7 @@ export async function life(engine, { src = '/src/', data = './', calm = false, a
   const grab_ = (s, l, w, hf) => {
     const a = B['arm' + s], f = B['fore' + s], h = B['hand' + s], a1 = sub(P[f], P[a]), a2 = sub(P[h], P[f]), l1 = len(a1), l2 = len(a2), S0 = C[a], tip = add(C[f], rot(Q[f], a2)), to3 = [l * PUSH.hx, FLOOR + PUSH.w, PUSH.hz], g = lerp(tip, to3, E5(0, 1, w)), d = sub(g, S0), r = min(len(d), l1 + l2 - 1e-4), u = unit(d), ca = clamp((l1 * l1 + r * r - l2 * l2) / (2 * l1 * r), -1, 1); if (w > .999) T.short = max(T.short || 0, len(d) - r);
     const e0 = [l * .42, .1, -1], e = unit(sub(e0, mul(u, dot(e0, u)))), kn = add(add(S0, mul(u, l1 * ca)), mul(e, l1 * sqrt(1 - ca * ca))), wq = S(0, .4, w), qA = blend(Q[a], turnTo(a1, front[s], sub(kn, S0), e), wq); put(a, qA); const qF = blend(Q[f], turnTo(a2, front[s], sub(add(S0, mul(u, r)), kn), e), wq); put(f, qF);
-    const down = unit(sub(P[B['middle1' + s]], P[h])), hq = blend(hf, turnTo(down, Z, [0, -1, 0], [l * -.10, 0, 1]), S(.15, .95, w)), rel = qm(qi(qF), hq), ax = fore[s]; let tw = 2 * atan2(dot(rel, ax), rel[3]); if (tw > PI) tw -= 2 * PI; if (tw < -PI) tw += 2 * PI; put(B['twist1' + s], qm(qF, qa(ax, tw * .5))); put(B['twist2' + s], qm(qF, qa(ax, tw * .92))); put(h, hq);
+    const down = unit(sub(P[B['middle1' + s]], P[h])), hq = blend(hf, turnTo(down, Z, [l * -.08, -.03, 1], [-l, 0, 0]), S(.15, .95, w)), rel = qm(qi(qF), hq), ax = fore[s]; let tw = 2 * atan2(dot(rel, ax), rel[3]); if (tw > PI) tw -= 2 * PI; if (tw < -PI) tw += 2 * PI; put(B['twist1' + s], qm(qF, qa(ax, tw * .5))); put(B['twist2' + s], qm(qF, qa(ax, tw * .92))); put(h, hq);
   };
 
   /** Before the skin is bent: Photohuman's acting has set its 16 joints; they are the wishes for trunk, head, arms and eyes. */
@@ -269,13 +269,13 @@ export async function life(engine, { src = '/src/', data = './', calm = false, a
   H.bones = () => ({ tBones, uBreath: [T.breath, 0] });
   // ---- the floor: contact and shade follow the feet and legs
   const spot = target(gl, 208, 160, ['R8'], { filter: 'linear' }), pSpot = new Program(gl, 'under the feet', FULL_VS, FLOORS), SX = .333, SZ = .512; e._soles = () => {}; e.soleTex = spot.tex[0];
-  const floors = () => { const G = e.ground ||= {}, box = [], a = [], b = [], c = []; [...'LR'].forEach((s, i) => { const l = L[s], F = B['foot' + s], t = B['toe' + s], go = (k, v) => { const p = add(C[k], rot(Q[k], sub(add(l.a, v), P[k]))); return [p[0], p[2], p[1] - FLOOR]; }, h = go(F, mul(l.heel, .72)), m = go(F, l.under), z = go(t, [mix(l.ball[0], l.tip[0], .72), l.tip[1], mix(l.ball[2], l.tip[2], .72)]); h[2] = max(0, h[2] - .28 * (l.a[1] - FLOOR)); a.push(...h); b.push(...m); c.push(...z); box.push((h[0] + z[0]) / 2 - SX / 2, (h[1] + z[1]) / 2 - SZ / 2, 1 / SX, 1 / SZ); if (G.body) G.body[i] = [add(C[F], [0, .05, 0]), .075, G.body[i][2]]; }); G.sole = [box.slice(0, 4), box.slice(4)]; fullscreen(gl, pSpot, spot, { uBox: box, uA: a, uB: b, uC: c }); };
+  const floors = () => { const G = e.ground ||= {}, box = [], a = [], b = [], c = []; [...'LR'].forEach((s, i) => { const l = L[s], F = B['foot' + s], t = B['toe' + s], go = (k, v) => { const p = add(C[k], rot(Q[k], sub(add(l.a, v), P[k]))); return [p[0], p[2], p[1] - FLOOR]; }, h = go(F, mul(l.heel, .72)), m = go(F, l.under), z = go(t, [mix(l.ball[0], l.tip[0], .72), l.tip[1], mix(l.ball[2], l.tip[2], .72)]); h[2] = max(0, h[2] - .28 * (l.a[1] - FLOOR)); a.push(...h); b.push(...m); c.push(...z); box.push((h[0] + z[0]) / 2 - SX / 2, (h[1] + z[1]) / 2 - SZ / 2, 1 / SX, 1 / SZ); if (G.body) G.body[i] = [add(C[F], [0, .05, 0]), .075, G.body[i][2]]; }); G.sole = [box.slice(0, 4), box.slice(4)]; const lie = T.now.lie; e.floorArms = lie > 1e-3 ? [...[...'LR'].flatMap(s => { const h = C[B['hand' + s]], a = C[B['arm' + s]], f = add(h, mul(sub(h, C[B['fore' + s]]), .22)); return [...a, .055, f[0], max(FLOOR, f[1]), f[2], exp(-max(0, f[1] - FLOOR - .03) / .03) * lie]; }), lie, 0, 0, 0] : null; fullscreen(gl, pSpot, spot, { uBox: box, uA: a, uB: b, uC: c }); };
   // ---- lids close in a tenth of a second or a little more, and open about twice as slowly
   const acting = e.acting; if (acting) { const b = acting.blinker, a = .108, h = .035, o = .25; Object.defineProperty(b, 'dur', { get() { return .42 * this.slow; }, configurable: true }); b.shape = function (t) { const s = this.slow; if (t <= 0) return 0; if (t < a * s) { const x = t / a / s; return x * x * (3 - 2 * x); } t -= a * s; if (t < h * s) return 1; t -= h * s; const x = t / o / s; return x > 1.6 ? 0 : exp(-3.2 * x * x) * (1 - S(1.1, 1.6, x)); };
     b.go = function (amp = 1, slow = 1) { if (this.t < this.dur * .5) return; const v = clamp(this.v[0] / amp); this.t = a * slow * (.5 - sin(asin(1 - 2 * v) / 3)); this.since = 0; this.next = max(this.next, rand(1.6, 4.5)); this.amp = amp; this.slow = slow; this.skew = gauss() * .004; this.bias = rand(-.05, .05); }; }
   const own = new I.Breath();
   const api = {
-    T, B, P, Q, C, M, tBones, tBonesQ, meta, BONES, POSES, GAIT, MOVES, FLOOR, get moving() { return T.move !== 'stand' || !!T.walk || !!T.step || since < 1; },
+    T, B, P, Q, C, M, tBones, tBonesQ, meta, skin: { idx, wgt }, BONES, POSES, GAIT, MOVES, FLOOR, get moving() { return T.move !== 'stand' || !!T.walk || !!T.step || since < 1; },
     /** Runs once per picture after Photohuman's acting (engine.render does it). */
     step(dt) {
       T.dt = dt; T.t += dt; T.breath = (acting && !calm ? acting.breath.s.x : own.update(dt, 1 + T.effort)) - .3; if (calm) H.root[1] = .0006 * T.breath;

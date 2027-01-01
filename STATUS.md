@@ -25,11 +25,13 @@ The long hoodie in grey is v7's own version. The hoodie in v5.1, v5.2 and v6 sta
 
 | # | What you see | How much | Where to start |
 | --- | --- | --- | --- |
-| 1 | Sleeves don't reach the hand when he waves, and the elbow goes flat when the arm is bent | Seen by eye, about 1.5 cm between cuff and hand | `v7/wear/wear.js` |
-| 2 | Push-up: hoodie and sweats come apart at the waist, hands miss the floor | Seen by eye | `v7/move/move.js` |
+| 1 | A strip of bare skin between hoodie and sweats at his sides, a patch of about 3 cm in the armpit when the arm goes straight up | Seen from the side and from behind. The hoodie gets a longer hem | files in `v7/wear/pack/`, `shoulders` in `v7/wear/wear.js` |
+| 2 | Push-up seen from the side: the curls on top of his head stop at a straight line | Seen by eye, complete from the front | not found yet |
 | 3 | Soft picture on slow phones while he moves | Smearing and torn edges are fixed (1 Jan 2027): clothes and boots now tell the blending of pictures where they were, and old outlines are dropped. Phones no longer go below 0.9 points of the screen. Not tried on a real phone yet | `LADDER` in `v7/app.js`, `TAA` in `v7/engine/src/core/post.glsl.js` |
 | 4 | His hair is darker and duller than in the approved picture | Light on the page | `v7/light.js` |
-| 5 | Torn black edge at the heel, two points on the hood | Seen from the back and close up | files in `v7/wear/pack/` |
+| 5 | Two points on the hood | Seen close up | files in `v7/wear/pack/` |
+
+How it works since 1 January: his whole body stays under the clothes, nothing is cut away, and the cloth rests on his skin and his boots in every move (`v7/wear/touch.js`). Over all 13 moves fewer than 3 of 6,300 cloth points are more than 2 mm inside him.
 
 Still to come: a second version of him to switch to, then the other clothes.
 

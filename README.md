@@ -124,6 +124,7 @@ By hand: `node tools/v6/sync.js`, then `node tools/v6/test.js` (needs Node, Pyth
 | `v7/camera.js`, `v7/light.js` | The views and the studio light |
 | `v7/move/` | The moves |
 | `v7/wear/` | His clothes. `pack/full` for computers, `pack/light` for phones |
+| `v7/wear/touch.js` | Lets the cloth rest on his real skin and his boots. Nothing of him is cut away under the clothes |
 | `v7/head/him/` | His head and skin |
 | `v7/engine/` | The renderer, from Photohuman |
 | `v7/licenses/` | Photohuman (MIT), Google's GNM head model (Apache 2.0) |

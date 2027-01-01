@@ -9,12 +9,17 @@ export async function wear(M, file) { // file: pack/<level>/wear (shop/small.py)
   const lin = c => c.map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
   // dye, sheen | rough, tile per metre, relief, kind (0 tee, 1 trousers, 2 boots, 3 skin)
   const LOOK = { tee: [[.56, .56, .565, .09], [.78, 1.35 / .0128, .6, 0], jersey], seat: [[.104, .095, .081, .05], [.74, 1 / .0096, .65, 1], twill], upper: [[.026, .0262, .027, .05], [.86, 60, 0, 2], twill], sole: [[.017, .0172, .018, 0], [.72, 62, 0, 2], twill], lace: [[.014, .014, .015, .05], [.8, 59, 0, 2], twill], arms: [[0, 0, 0, 0], [.48, 60, 0, 3], twill] }; LOOK.legL = LOOK.legR = LOOK.seat;
+  const solid = [[], []];
   const parts = ['upper', 'sole', 'lace'].map(n => {
-    const vao = gl.createVertexArray(); gl.bindVertexArray(vao); [['pos', 3], ['nor', 3], ['uv', 2], ['aux', 4], ['ao', 2]].forEach(([k, s], i) => { const a = arr(`${n}_${k}`).slice(); if (!i) for (let j = 1; j < a.length; j += 3) a[j] -= LIFT; const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, s, gl.FLOAT, false, 0, 0); });
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao); [['pos', 3], ['nor', 3], ['uv', 2], ['aux', 4], ['ao', 2]].forEach(([k, s], i) => { const a = arr(`${n}_${k}`).slice(); if (!i) for (let j = 1; j < a.length; j += 3) a[j] -= LIFT; if (i < 2 && n !== 'lace') solid[i].push(a); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, s, gl.FLOAT, false, 0, 0); });
     const I = arr(n + '_idx'), eb = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, eb); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW); gl.bindVertexArray(null); return { n, vao, count: I.length, look: LOOK[n] };
   });
   const vertex = BONES + BONES.replace(/tBones/g, 'tBonesQ').replace(/\bbone\(/g, 'boneQ(').replace(/\bbootgo\(/g, 'bootgoQ(') + `layout(location=0) in vec3 aPos;layout(location=1) in vec3 aNor;layout(location=2) in vec2 aUv;layout(location=3) in vec4 aAux;layout(location=4) in vec2 aAo;out vec4 vAux;out vec2 vAo;
-void geometry(out vec3 P,out vec3 N,out vec3 Q,out vec2 uv){P=bootgo(aPos,vec4(aPos,1));Q=bootgoQ(aPos,vec4(aPos,1));N=bootgo(aPos,vec4(aNor,0));uv=aUv;vAux=aAux;vAo=aAo;}`;
+void geometry(out vec3 P,out vec3 N,out vec3 Q,out vec2 uv){P=bootgo(aPos,vec4(aPos,1));Q=bootgoQ(aPos,vec4(aPos,1));N=bootgo(aPos,vec4(aNor,0));uv=aUv;vAux=aAux;vAo=aAo;
+#ifndef SHADOW
+ {float k=.06*smoothstep(.055,.1,aPos.y+${LIFT.toFixed(4)});vec3 r=(P-uCam.xyz)*(k/max(length(P-uCam.xyz),.1));P+=r;Q+=r;} /* the shaft is under the trousers: up to 6 cm further away when it is asked what hides what, so it never comes through them */
+#endif
+}`;
   const fragment = `in vec4 vAux;in vec2 vAo;uniform sampler2D tTile;uniform vec4 uDye,uKind;uniform vec3 uTone;
 float D_ch(float NoH,float a){float i=1./a,s2=max(1.-NoH*NoH,.0078);return (2.+i)*pow(s2,i*.5)/(2.*PI);}
 vec3 bend(vec3 n,vec2 g){vec3 q0=dFdx(vP),q1=dFdy(vP);vec2 s0=dFdx(vUV),s1=dFdy(vUV);vec3 c1=cross(q1,n),c0=cross(n,q0),T=c1*s0.x+c0*s1.x,B=c1*s0.y+c0*s1.y;float m=max(dot(T,T),dot(B,B));m=m<=0.?0.:inversesqrt(m);return normalize(n-(T*g.x+B*g.y)*m);}
@@ -52,5 +57,6 @@ void surface(inout Out o){
   const mat = new MeshMaterial(e, { name: 'own', vertex, fragment, cull: false, id: 5, visible: () => own.on, draw(e, p, pass) { p.set({ tBones: M.him.tBones, tBonesQ: M.him.tBonesQ }); for (const m of parts) { if (own.hide.includes(m.n)) continue; if (pass === 'SHADE') p.set({ uDye: m.look[0], uKind: m.look[1], uTone: own.tone, tTile: m.look[2] }); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, 0); } gl.bindVertexArray(null); } });
   const own = { on: true, hide: [], tone: lin((J.neck||[180,140,120])).map((v, i) => v * [.9, .885, .86][i]), lift: LIFT, mat,
     /** Our clothes on, theirs off: their skin below the collar goes, the neck stays. */ dress() { const m = new Uint8Array(h.nBody), T = h.template; for (let i = h.nHead; i < h.nBody; i++) m[i] = T[i * 3 + 1] < 1.415 || Math.abs(T[i * 3]) > .115 ? 1 : 0; h.setHidden(m); h.drop = LIFT; e.reset = true; } };
+  { const all = L => { const o = new Float32Array(L.reduce((n, a) => n + a.length, 0)); let i = 0; for (const a of L) { o.set(a, i); i += a.length; } return o; }, pos = all(solid[0]); let top = -9; for (let i = 1; i < pos.length; i += 3) top = Math.max(top, pos[i]); own.solid = { pos, nor: all(solid[1]), top }; } // what the trousers lie on (touch.js)
   e.addMaterial(mat); return own;
 }
