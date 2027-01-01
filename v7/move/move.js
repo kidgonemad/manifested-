@@ -55,7 +55,7 @@ export async function life(engine, { src = '/src/', data = './', calm = false, a
   /** Clothes of Photohuman itself: each point follows what the skin under it follows, evened out over its neighbours. */
   const dress = g => { const M = g.n, F = new Float32Array(M * N); let A = F; for (let i = 0; i < M; i++) for (let c = 0; c < 4; c++) { const w = g.bindWgt[i * 4 + c], b = g.bindIdx[i * 4 + c]; if (w) for (let k = 0; k < 4; k++) A[i * N + idx[b * 4 + k]] += w * wgt[b * 4 + k] / 255; } for (let r = 0; r < 10; r++) { const O = new Float32Array(M * N); for (let i = 0; i < M; i++) for (let j = 0; j < 8; j++) { const q = g.ring[i * 8 + j] * N; for (let k = 0; k < N; k++) O[i * N + k] += A[q + k] / 16; } for (let i = 0; i < M * N; i++) O[i] += A[i] / 2; A = O; } const a = new Uint8Array(M * 4), b = new Uint8Array(M * 4); for (let i = 0; i < M; i++) { const w = new Map(); for (let k = 0; k < N; k++) if (A[i * N + k] > .004) w.set(k, A[i * N + k]); pose4(w, a, i, b); } g.skinIdx = a; g.skinWgt = b; g.life = true; };
   H._static(0, n, idx, wgt); const wasAdd = H.addGeometry; H.addGeometry = function (g) { if (!g.life) dress(g); return wasAdd.call(this, g); }; for (const g of H.extras) { dress(g); H._static(g.off, g.n, g.skinIdx, g.skinWgt); } H.cloth = null;
-  const M = new Float32Array(N * 12), tBones = texture(gl, N, 3, 'RGBA32F', M); H.pSkin = new Program(gl, 'skinning', FULL_VS, SKIN); if (H.curlScale) H.curlScale = 0;
+  const M = new Float32Array(N * 12), tBones = texture(gl, N, 3, 'RGBA32F', M), tBonesQ = texture(gl, N, 3, 'RGBA32F', M); H.pSkin = new Program(gl, 'skinning', FULL_VS, SKIN); if (H.curlScale) H.curlScale = 0;
   // ---- the skeleton at rest
   if (H.dirtyShape) H.shape(); const P = at.map(p => p.slice()), L = {}; [B.eyeL, B.eyeR].forEach((b, k) => { P[b] = Array.from(H.eyes[k]).slice(0, 3); });
   { const far = [[1, 'spine1'], [3, 'chest'], [4, 'neck'], [5, 'head'], [9, 'armL'], [11, 'handL']].map(([j, k]) => [k, hypot(...at[B[k]].map((v, c) => v - H.joints[j * 3 + c])) * 1e3]).sort((a, b) => b[1] - a[1])[0]; if (far[1] > 3) console.warn(`life.js: his body has changed since bones.bin was made (${far[0]} ${far[1].toFixed(0)} mm away). Run body/bones.py again.`); }
@@ -253,16 +253,18 @@ export async function life(engine, { src = '/src/', data = './', calm = false, a
   };
   const mirq = (q, l) => l > 0 ? q : [q[0], -q[1], -q[2], q[3]];
   // ---- what the renderer reads
+  const sent = t => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, N, 3, gl.RGBA, gl.FLOAT, M); }; // tBonesQ: the bones of the picture before
+  H.onstay = () => { sent(tBonesQ); if (e.sway) for (let i = 0; i < 3; i++) e.sway[4 + i] = e.sway[i]; };
   H._rig = function () {
-    this.prevHead.set(this.head); place(); for (let k = 0; k < N; k++) { const [x, y, z, w] = Q[k], p = P[k], c = C[k], o = k * 4, r = [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y), 2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x), 2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]; for (let i = 0; i < 3; i++) { const q = i * N * 4 + o; M[q] = r[i * 3]; M[q + 1] = r[i * 3 + 1]; M[q + 2] = r[i * 3 + 2]; M[q + 3] = c[i] - r[i * 3] * p[0] - r[i * 3 + 1] * p[1] - r[i * 3 + 2] * p[2]; } }
+    if (!this.again) { this.prevHead.set(this.head); sent(tBonesQ); } place(); for (let k = 0; k < N; k++) { const [x, y, z, w] = Q[k], p = P[k], c = C[k], o = k * 4, r = [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y), 2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x), 2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]; for (let i = 0; i < 3; i++) { const q = i * N * 4 + o; M[q] = r[i * 3]; M[q + 1] = r[i * 3 + 1]; M[q + 2] = r[i * 3 + 2]; M[q + 3] = c[i] - r[i * 3] * p[0] - r[i * 3 + 1] * p[1] - r[i * 3 + 2] * p[2]; } }
     W16.forEach((k, j) => { const m = this.J[j]; for (let i = 0; i < 3; i++) for (let q = 0; q < 4; q++) m[q * 4 + i] = M[(i * N + k) * 4 + q]; this.Jflat.set(m, j * 16); }); this.head.set(this.J[5]);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tBones.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, N, 3, gl.RGBA, gl.FLOAT, M); floors(); sway(); api.onrig?.();
+    sent(tBones); floors(); sway(); api.onrig?.();
   };
   // ---- the hair comes a little late: a weight on a spring that hangs on his head; the picture moves the strands by their distance from the root
   const sway = () => {
     const h = B.head, c = add(C[h], rot(Q[h], [0, .11, -.02])), dt = T.dt, s = T.hair ||= { c, q: Q[h], x: [0, 0, 0], v: [0, 0, 0], a: [0, 0, 0], w: [0, 0, 0], was: [0, 0, 0] }; if (dt < 1e-4) return; const vc = mul(sub(c, s.c), 1 / dt), wc = mul(vq(qm(Q[h], qi(s.q))), 1 / dt), W = 2 * PI * 3.1, z = .34, n = ceil(dt / .012), d = dt / n; s.c = c; s.q = Q[h];
     if (!s.vc) { s.vc = vc; s.wc = wc; } const jump = len(sub(vc, s.vc)) > 6; for (let i = 0; i < n; i++) { const t = (i + 1) / n, V = lerp(s.vc, vc, t), U = lerp(s.wc, wc, t), P_ = i ? lerp(s.vc, vc, i / n) : s.vc, R_ = i ? lerp(s.wc, wc, i / n) : s.wc; for (let k = 0; k < 3; k++) { s.v[k] += -(V[k] - P_[k]) - (W * W * s.x[k] + 2 * z * W * s.v[k]) * d; s.x[k] += s.v[k] * d; s.w[k] += -(U[k] - R_[k]) - (W * W * s.a[k] + 2 * z * W * s.w[k]) * d; s.a[k] += s.w[k] * d; } } s.vc = vc; s.wc = wc; if (jump) for (const k of ['x', 'v', 'a', 'w']) s[k] = [0, 0, 0];
-    const soft = (v, g, m) => { const l = len(v) * g; return mul(v, l < 1e-9 ? 0 : g * m / (m + l)); }, o = calm ? [0, 0, 0] : soft(s.x, .45, .011), a = calm ? [0, 0, 0] : soft(s.a, .5, .09); e.sway = [...o, 1, ...s.was, 0, ...a, 0, ...c, 0]; s.was = o;
+    const soft = (v, g, m) => { const l = len(v) * g; return mul(v, l < 1e-9 ? 0 : g * m / (m + l)); }, o = calm ? [0, 0, 0] : soft(s.x, .45, .011), a = calm ? [0, 0, 0] : soft(s.a, .5, .09); if (!H.again) s.was = s.o || o; e.sway = [...o, 1, ...s.was, 0, ...a, 0, ...c, 0]; s.o = o;
   };
   H.bones = () => ({ tBones, uBreath: [T.breath, 0] });
   // ---- the floor: contact and shade follow the feet and legs
@@ -273,7 +275,7 @@ export async function life(engine, { src = '/src/', data = './', calm = false, a
     b.go = function (amp = 1, slow = 1) { if (this.t < this.dur * .5) return; const v = clamp(this.v[0] / amp); this.t = a * slow * (.5 - sin(asin(1 - 2 * v) / 3)); this.since = 0; this.next = max(this.next, rand(1.6, 4.5)); this.amp = amp; this.slow = slow; this.skew = gauss() * .004; this.bias = rand(-.05, .05); }; }
   const own = new I.Breath();
   const api = {
-    T, B, P, Q, C, M, tBones, meta, BONES, POSES, GAIT, MOVES, FLOOR, get moving() { return T.move !== 'stand' || !!T.walk || !!T.step || since < 1; },
+    T, B, P, Q, C, M, tBones, tBonesQ, meta, BONES, POSES, GAIT, MOVES, FLOOR, get moving() { return T.move !== 'stand' || !!T.walk || !!T.step || since < 1; },
     /** Runs once per picture after Photohuman's acting (engine.render does it). */
     step(dt) {
       T.dt = dt; T.t += dt; T.breath = (acting && !calm ? acting.breath.s.x : own.update(dt, 1 + T.effort)) - .3; if (calm) H.root[1] = .0006 * T.breath;

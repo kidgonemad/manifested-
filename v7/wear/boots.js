@@ -13,8 +13,8 @@ export async function wear(M, file) { // file: pack/<level>/wear (shop/small.py)
     const vao = gl.createVertexArray(); gl.bindVertexArray(vao); [['pos', 3], ['nor', 3], ['uv', 2], ['aux', 4], ['ao', 2]].forEach(([k, s], i) => { const a = arr(`${n}_${k}`).slice(); if (!i) for (let j = 1; j < a.length; j += 3) a[j] -= LIFT; const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, s, gl.FLOAT, false, 0, 0); });
     const I = arr(n + '_idx'), eb = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, eb); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW); gl.bindVertexArray(null); return { n, vao, count: I.length, look: LOOK[n] };
   });
-  const vertex = BONES + `layout(location=0) in vec3 aPos;layout(location=1) in vec3 aNor;layout(location=2) in vec2 aUv;layout(location=3) in vec4 aAux;layout(location=4) in vec2 aAo;out vec4 vAux;out vec2 vAo;
-void geometry(out vec3 P,out vec3 N,out vec3 Q,out vec2 uv){P=Q=bootgo(aPos,vec4(aPos,1));N=bootgo(aPos,vec4(aNor,0));uv=aUv;vAux=aAux;vAo=aAo;}`;
+  const vertex = BONES + BONES.replace(/tBones/g, 'tBonesQ').replace(/\bbone\(/g, 'boneQ(').replace(/\bbootgo\(/g, 'bootgoQ(') + `layout(location=0) in vec3 aPos;layout(location=1) in vec3 aNor;layout(location=2) in vec2 aUv;layout(location=3) in vec4 aAux;layout(location=4) in vec2 aAo;out vec4 vAux;out vec2 vAo;
+void geometry(out vec3 P,out vec3 N,out vec3 Q,out vec2 uv){P=bootgo(aPos,vec4(aPos,1));Q=bootgoQ(aPos,vec4(aPos,1));N=bootgo(aPos,vec4(aNor,0));uv=aUv;vAux=aAux;vAo=aAo;}`;
   const fragment = `in vec4 vAux;in vec2 vAo;uniform sampler2D tTile;uniform vec4 uDye,uKind;uniform vec3 uTone;
 float D_ch(float NoH,float a){float i=1./a,s2=max(1.-NoH*NoH,.0078);return (2.+i)*pow(s2,i*.5)/(2.*PI);}
 vec3 bend(vec3 n,vec2 g){vec3 q0=dFdx(vP),q1=dFdy(vP);vec2 s0=dFdx(vUV),s1=dFdy(vUV);vec3 c1=cross(q1,n),c0=cross(n,q0),T=c1*s0.x+c0*s1.x,B=c1*s0.y+c0*s1.y;float m=max(dot(T,T),dot(B,B));m=m<=0.?0.:inversesqrt(m);return normalize(n-(T*g.x+B*g.y)*m);}
@@ -49,7 +49,7 @@ void surface(inout Out o){
  vec3 R=reflect(-V,N);vec2 q=envBRDF(rough,NoV);float so=specOcc(NoV,ao*dao,rough);vec3 er=envSpecular(R,rough);if(kind>1.5&&kind<2.5)er=vec3(luma(er));vec3 env=er*(.04*q.x+q.y*.8)*so*specShadow(R,rough,sh);
  o.albedo=alb;o.N=N;o.rough=rough;if(skin){o.diffuse=dif;o.sss=1.;o.specular=spc+env*.8;}else{o.diffuse=vec3(0);o.sss=0.;o.specular=dif*alb+spc+env;}
 }`;
-  const mat = new MeshMaterial(e, { name: 'own', vertex, fragment, cull: false, id: 5, visible: () => own.on, draw(e, p, pass) { p.set({ tBones: M.him.tBones }); for (const m of parts) { if (own.hide.includes(m.n)) continue; if (pass === 'SHADE') p.set({ uDye: m.look[0], uKind: m.look[1], uTone: own.tone, tTile: m.look[2] }); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, 0); } gl.bindVertexArray(null); } });
+  const mat = new MeshMaterial(e, { name: 'own', vertex, fragment, cull: false, id: 5, visible: () => own.on, draw(e, p, pass) { p.set({ tBones: M.him.tBones, tBonesQ: M.him.tBonesQ }); for (const m of parts) { if (own.hide.includes(m.n)) continue; if (pass === 'SHADE') p.set({ uDye: m.look[0], uKind: m.look[1], uTone: own.tone, tTile: m.look[2] }); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, 0); } gl.bindVertexArray(null); } });
   const own = { on: true, hide: [], tone: lin((J.neck||[180,140,120])).map((v, i) => v * [.9, .885, .86][i]), lift: LIFT, mat,
     /** Our clothes on, theirs off: their skin below the collar goes, the neck stays. */ dress() { const m = new Uint8Array(h.nBody), T = h.template; for (let i = h.nHead; i < h.nBody; i++) m[i] = T[i * 3 + 1] < 1.415 || Math.abs(T[i * 3]) > .115 ? 1 : 0; h.setHidden(m); h.drop = LIFT; e.reset = true; } };
   e.addMaterial(mat); return own;

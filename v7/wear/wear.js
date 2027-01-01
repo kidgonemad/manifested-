@@ -1,6 +1,6 @@
 // His clothes in motion. shopph.js (from the clothes lane) draws the shop's own pieces in Photohuman's renderer; here they hang on his bones: the shop's cage of each piece is
 // carried along by a Walker whose bones are his (move.js), falls and swings by itself (cloth.js), and its folds follow (worn.js).
-import { dress } from './shopph.js'; import { wear as boots } from './boots.js';
+import { dress } from './shopph.js'; import { wear as boots } from './boots.js'; import { texture } from '../engine/src/core/gl.js';
 const K = 1.90 / 1.80, script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(Error(src)); document.head.append(s); });
 /** In a quick bend an arm slips out of its sleeve or a leg out of its trousers, and nothing would bring it back. So no point may be further from where his bones want it than r (metres): the cuff 2 cm, the forearm 4, the upper arm 5, the trunk 9, trousers 6 at the hips to 11 at the hem, straps and cords 20. The hood is free. */
 const leash = (W, s) => {
@@ -21,7 +21,10 @@ export async function put(M, { outfit = 'grey', level = 'full', base }) {
       if (draw) out.show(); out.ms = performance.now() - t;
     },
     show() {
-      mine(); for (const p of list) { const s = p.s, lift = (p.up - s.lift) * K; s.push(); p.P = own.pieces.find(q => q.s === s); p.P.off[1] = lift - own.lift; for (const m of p.G.children) if (m.material.uniforms?.ground) { m.material.uniforms.ground.value = s.lift - p.up; } for (const t of p.tex) R.initTexture(t); if (s.folds?.draw) s.folds.draw(R); } theirs();
+      before(); mine(); for (const p of list) { const s = p.s, lift = (p.up - s.lift) * K; s.push(); p.P = own.pieces.find(q => q.s === s); p.P.off[1] = lift - own.lift; for (const m of p.G.children) if (m.material.uniforms?.ground) { m.material.uniforms.ground.value = s.lift - p.up; } for (const t of p.tex) R.initTexture(t); if (s.folds?.draw) s.folds.draw(R); } theirs(); for (const p of list) p.now = [...places(p).map(t => t.data.slice()), p.P.off.slice()];
     } };
-  const was = e.step; e.step = function (dt) { if (M.hold) { this.dt = dt; return; } was.call(this, dt); if (dt > 1e-4) out.step(min(dt, .05), !out.dry); }; const min = Math.min; return out;
+  const places = p => p.at ||= ['bp', 'bq'].map(k => p.G.children.find(m => m.material.uniforms?.[k]).material.uniforms[k].value.image);
+  /** what was on the picture becomes what was: where every point of the cloth came from */
+  const before = () => { for (const p of list) { if (!p.now) continue; const { width: W, height: H } = places(p)[0]; p.P.offQ = p.now[2]; p.P.was ||= [0, 1].map(() => texture(gl, W, H, 'RGBA32F')); p.P.was.forEach((t, i) => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, W, H, gl.RGBA, gl.FLOAT, p.now[i]); }); } };
+  const was = e.step; e.step = function (dt) { if (M.hold) { this.dt = dt; if (!this.human.rests) { before(); this.human.stay(); } return; } was.call(this, dt); if (dt > 1e-4) out.step(min(dt, .05), !out.dry); }; const min = Math.min; return out;
 }

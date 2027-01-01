@@ -3,6 +3,14 @@
  *  (baked light over the light it was baked in) and Photohuman's light goes in: surroundings, lamps with shadows, contact shade.
  *  own = await dress(M,{base:'/__c/site/',outfit:'grey'}) */
 const K = 1.90 / 1.80, Z0 = .012;
+/** How far a point has moved since the last picture: the cloth points it hangs on, now and then. Without it the blending of pictures smears him as soon as he moves. */
+const WAS = `uniform highp sampler2D uWasP,uWasQ;
+vec3 went(vec3 p,vec3 I,vec2 W){vec3 b=v6_lo+p*(v6_hi-v6_lo),X=vec3(b.x,b.z,-b.y),w=vec3(1.-W.x-W.y,W),d=vec3(0.);for(int k=0;k<3;k++){if(w[k]<.002)continue;int i=int(I[k]+.5);ivec2 c=ivec2(i%64,i/64);vec3 r=X-texelFetch(v6_br,c,0).xyz;d+=w[k]*(v6_rot(texelFetch(v6_bq,c,0),r)+texelFetch(v6_bp,c,0).xyz-v6_rot(texelFetch(uWasQ,c,0),r)-texelFetch(uWasP,c,0).xyz);}return d;}
+#ifdef v6_ROLL
+vec3 moved(){float m=1.-(v6_position.x*(v6_hi.x-v6_lo.x)+v6_lo.x>0.?v6_roll.x:v6_roll.y);return went(v6_pos2,v6_bi2,v6_bw2)*(1.-m)+went(v6_position,v6_bi,v6_bw)*m;}
+#else
+vec3 moved(){return went(v6_position,v6_bi,v6_bw);}
+#endif`;
 const KEEP = new Set(`void main return if else for while do break continue discard const in out inout uniform varying attribute layout location flat invariant highp mediump lowp precision struct true false
 float int uint bool vec2 vec3 vec4 ivec2 ivec3 ivec4 uvec2 uvec3 uvec4 bvec2 bvec3 bvec4 mat2 mat3 mat4 sampler2D sampler3D samplerCube
 radians degrees sin cos tan asin acos atan pow exp log exp2 log2 sqrt inversesqrt abs sign floor ceil fract mod min max clamp mix step smoothstep length distance dot cross normalize reflect refract inverse transpose determinant
@@ -41,15 +49,19 @@ export async function dress(M, { base = new URL('./', import.meta.url).href, out
     const [v, f] = texts(u, names), key = defs.join() + '|' + names.join() + '|' + v.length + '|' + f.length, part = { P, m, vao, consts, n: I.length, type: GLT[I.constructor.name], name: m.name, id: (() => { const s = u.uniforms.map?.value?.image?.src || '', f = /t_fleece_grey/.test(s), r = /t_rib/.test(s), k = +/^strapped/.test(m.name); return f ? [k, 1 - k, 0] : r ? [k, 1 - k, 1] : [0, 0, 0]; })() };
     if (!groups.has(key)) groups.set(key, { defs, v, f, parts: [], src: u }); groups.get(key).parts.push(part); all.push(part); } }
   const lights = { main: [0, .5, .8], ref: 1 };
-  const uni = (e, part) => { const c = e.eyePos || [0, 1, 5], U = {}; for (const [k, x] of Object.entries(part.m.material.uniforms)) { const v = val(x.value); if (v !== null) U['v6_' + k] = v; } U.uOff = part.P.off; U.v6_uTop = out.top[part.name.split('/')[0]] ?? 9; U.v6_uEyeP = c.map((x, i) => (x - part.P.off[i]) / K); return U; };
+  const uni = (e, part) => { const c = e.eyePos || [0, 1, 5], U = {}; for (const [k, x] of Object.entries(part.m.material.uniforms)) { const v = val(x.value); if (v !== null) U['v6_' + k] = v; } U.uOff = part.P.off; U.uOffQ = part.P.offQ || part.P.off; if (part.P.was) { U.uWasP = part.P.was[0]; U.uWasQ = part.P.was[1]; } U.v6_uTop = out.top[part.name.split('/')[0]] ?? 9; U.v6_uEyeP = c.map((x, i) => (x - part.P.off[i]) / K); return U; };
   const out = { on: true, hide: [], parts: all, pieces, D, R, T, lift, lights, gain: { grey: 1, 'strapped-hoodie': 1 }, ao: .5, top: { 'strapped-hoodie': 1.6 } };
   for (const [, g] of groups) {
-    const vertex = `uniform float v6_uTop;uniform vec3 v6_uEyeP,uOff;float v6_far=0.;vec3 v6_oP,v6_oN;out vec3 v6_P0;\n${g.v}
+    const vertex = `uniform float v6_uTop;uniform vec3 v6_uEyeP,uOff,uOffQ;float v6_far=0.;vec3 v6_oP,v6_oN;out vec3 v6_P0;\n${g.v}
+${/sampler2D v6_bp\b/.test(g.v) ? WAS : 'vec3 moved(){return vec3(0);}'}
 void geometry(out vec3 P,out vec3 N,out vec3 Q,out vec2 uv){v6_main();P=v6_oP*${K.toFixed(8)}+uOff;N=v6_oN;uv=vec2(0);v6_P0=P;
 #ifndef SHADOW
  if(v6_far!=0.){vec3 r=P-uCam.xyz;P=uCam.xyz+r*(1.+v6_far/max(length(r),.1));}
+ Q=P-moved()*${K.toFixed(8)}-(uOff-uOffQ);
+#else
+ Q=P;
 #endif
- Q=P;}`;
+}`;
     const fragment = `uniform vec4 uRef;uniform vec3 uKey;uniform float uGain;uniform vec3 uId,uTag;uniform float uDeep;\n#define v6_KEY uKey\nin vec3 v6_P0;\nvec3 v6_oC,v6_oN;\n${g.f}
 vec3 unfilm(vec3 y){y=clamp(y,0.,.96);vec3 a=1.2236-1.1879*y,b=.0298-.0492*y,x=(-b+sqrt(b*b+.3996*a*y))/(2.*a)-.0045;float l=luma(x);return max(mix(vec3(l),x,1.18),0.);}
 void surface(inout Out o){v6_main();vec3 N=normalize(v6_oN),Ng=normalize(gl_FrontFacing?vN:-vN),P=mix(v6_P0,vP,uDeep);float nz=ign(gl_FragCoord.xy,uTime.z);

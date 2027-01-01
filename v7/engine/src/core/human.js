@@ -145,13 +145,13 @@ export class Human {
   /** What a shader needs to put a point at rest where the skeleton takes it, now or one frame ago. */
   bones(last) { return { uJ: last ? this.Jlast : this.Jflat, uLegs: [.08, 1 / (this.joints[1] - .08)] }; }
   _rig() {
-    const P = this.meta.parents, p = this.joints; const L = new Float32Array(16); this.prevHead.set(this.head);
+    const P = this.meta.parents, p = this.joints; const L = new Float32Array(16); if (!this.again) this.prevHead.set(this.head);
     for (let j = 0; j < 16; j++) { rotAbout(this.pose.subarray(j * 3, j * 3 + 3), p.subarray(j * 3, j * 3 + 3), L); if (P[j] < 0) { this.J[j].set(L); this.J[j][12] += this.root[0]; this.J[j][13] += this.root[1]; this.J[j][14] += this.root[2]; } else mul(this.J[P[j]], L, this.J[j]); this.Jflat.set(this.J[j], j * 16); }
     this.head.set(this.J[5]);
   }
   /** Call once per frame after changing expr / pose / sliders. dt: seconds since the last call. */
   update(dt = 0) {
-    if (this.dirtyShape) this.shape(); this._express(); this.Jlast.set(this.Jflat); this._rig(); const gl = this.gl; this.flip ^= 1; const h = Math.ceil(this.nGeo / W), vp = [0, 0, W, h], U = { tRest: this.tRest, tIdx: this.tIdx, tWgt: this.tWgt, ...this.bones(), uHand: [this.fingers[0], this.fingers[1], this.curlScale || 0] };
+    if (this.dirtyShape) this.shape(); this._express(); this.rests = false; if (!this.again) { this.Jlast.set(this.Jflat); this.flip ^= 1; } this._rig(); const gl = this.gl; const h = Math.ceil(this.nGeo / W), vp = [0, 0, W, h], U = { tRest: this.tRest, tIdx: this.tIdx, tWgt: this.tWgt, ...this.bones(), uHand: [this.fingers[0], this.fingers[1], this.curlScale || 0] };
     fullscreen(gl, this.pSkin, this.rtPos[this.flip], U, vp);
     if (this.first) { fullscreen(gl, this.pSkin, this.rtPos[this.flip ^ 1], U, vp); this.prevHead.set(this.head); this.Jlast.set(this.Jflat); this.first = false; }
     const c = this.cloth; if (c) { c.update(dt); c.carry(u => fullscreen(gl, this.pCloth, this.rtPos[this.flip], { ...U, ...u }, [0, c.tCarry.y0, W, c.tCarry.rows])); }
@@ -159,7 +159,9 @@ export class Human {
   }
   /** Normals of the posed vertices in these rows of the textures. */
   normals(y, rows) { fullscreen(this.gl, this.pNrm, this.rtNrm, { tPos: this.posTex, tRing: this.tRing }, [0, y, W, rows]); }
-  get posTex() { return this.rtPos[this.flip].tex[0]; } get prevPosTex() { return this.rtPos[this.flip ^ 1].tex[0]; } get nrmTex() { return this.rtNrm.tex[0]; }
+  get posTex() { return this.rtPos[this.flip].tex[0]; } get prevPosTex() { return this.rtPos[this.rests ? this.flip : this.flip ^ 1].tex[0]; }
+  /** He stands still from now on: where he was is where he is. (again: this step belongs to the same picture as the one before; what moved is then measured from the last picture that was drawn.) */
+  stay() { if (this.rests) return; this.rests = true; this.prevHead.set(this.head); this.Jlast.set(this.Jflat); this.onstay?.(); } get nrmTex() { return this.rtNrm.tex[0]; }
   /** CPU position of a geometry vertex in the rest pose (person + sliders, no expression). */
 }
 /** onProgress(bytes so far) starts again from 0 if a try fails. */

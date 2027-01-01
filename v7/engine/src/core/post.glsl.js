@@ -46,17 +46,19 @@ void main(){float z=textureLod(tDepth,vUV,0.).r;vec4 alb=textureLod(tAlb,vUV,0.)
  else{c=textureLod(tDiff,vUV,0.).rgb*alb.rgb+textureLod(tSpec,vUV,0.).rgb;vd=alb.a;vel=textureLod(tVel,vUV,0.).xy;
   float y=max(e.y+d.y*vd/dot(d,normalize(uRay[2].xyz))-uGnd,0.);c*=1.-.42*exp(-y/.016)-.16*exp(-y/.09)-.3*exp(-y/.003);if(y<.06)c*=1.-.75*saturate(-octDec(textureLod(tVel,vUV,0.).zw).y*1.5)*exp(-y/.02);} /* little light gets in between sole and floor, least of all to what faces down */
  vec4 hr=textureLod(tHair,vUV,0.),hv=textureLod(tHairV,vUV,0.);c=c*(1.-hv.a)+hr.rgb;if(hv.a>.3){vd=hv.z/hv.a;vel=hv.xy/hv.a;}
- if(any(isnan(c))||any(isinf(c)))c=vec3(0);o=vec4(clamp(c,vec3(0),vec3(200)),0);oV=vec4(vel,vd,0);}`;
+ if(any(isnan(c))||any(isinf(c)))c=vec3(0);o=vec4(clamp(c,vec3(0),vec3(200)),0);oV=vec4(vel,vd,hv.a);}`;
 export const TAA = `in vec2 vUV; out vec4 o; uniform sampler2D tCur,tHist,tVel; uniform float uReset,uAge; /* frames in the history */
 vec3 T(vec3 c){return c/(1.+luma(c));}vec3 iT(vec3 c){return c/max(1.-luma(c),1e-3);}
 vec3 yc(vec3 c){return vec3(dot(c,vec3(.25,.5,.25)),dot(c,vec3(.5,0,-.5)),dot(c,vec3(-.25,.5,-.25)));}vec3 iy(vec3 c){return vec3(c.x+c.y-c.z,c.x+c.z,c.x-c.y-c.z);}
-void main(){vec3 m=vec3(0),m2=vec3(0),cur=vec3(0);float ws=0.,bd=1e9;vec2 vel=vec2(0);
- for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 u=vUV+vec2(x,y)*uRes.zw;vec4 q=textureLod(tCur,u,0.);vec3 c=yc(T(q.rgb));m+=c;m2+=c*c;vec2 d=vec2(x,y)-uJit.zw;float w=mix(exp(-2.2*dot(d,d)),1.,q.a);cur+=c*w;ws+=w;vec4 v=textureLod(tVel,u,0.);if(v.z<bd){bd=v.z;vel=v.xy;}}
- cur/=ws;m/=9.;vec3 sd=sqrt(max(m2/9.-m*m,0.));vec2 pu=vUV-vel;if(uReset>.5||any(lessThan(pu,vec2(0)))||any(greaterThan(pu,vec2(1)))){o=vec4(iT(iy(cur)),1);return;}
+void main(){vec3 m=vec3(0),m2=vec3(0),cur=vec3(0);float ws=0.,bd=1e9,hair=0.;vec2 vel=vec2(0);
+ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 u=vUV+vec2(x,y)*uRes.zw;vec4 q=textureLod(tCur,u,0.);vec3 c=yc(T(q.rgb));m+=c;m2+=c*c;vec2 d=vec2(x,y)-uJit.zw;float w=mix(exp(-2.2*dot(d,d)),1.,q.a);cur+=c*w;ws+=w;vec4 v=textureLod(tVel,u,0.);hair=max(hair,v.w);if(v.z<bd){bd=v.z;vel=v.xy;}}
+ float far=length(vel*uRes.xy)>.3?-bd:bd;cur/=ws;m/=9.;vec3 sd=sqrt(max(m2/9.-m*m,0.));vec2 pu=vUV-vel;if(uReset>.5||any(lessThan(pu,vec2(0)))||any(greaterThan(pu,vec2(1)))){o=vec4(iT(iy(cur)),far);return;}
  vec2 sz=uRes.xy,sp=pu*sz,t1=floor(sp-.5)+.5,f=sp-t1,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2,t0=(t1-1.)/sz,t3=(t1+2.)/sz,t12=(t1+w2/w12)/sz;
  vec3 h=textureLod(tHist,vec2(t12.x,t0.y),0.).rgb*w12.x*w0.y+textureLod(tHist,vec2(t0.x,t12.y),0.).rgb*w0.x*w12.y+textureLod(tHist,t12,0.).rgb*w12.x*w12.y+textureLod(tHist,vec2(t3.x,t12.y),0.).rgb*w3.x*w12.y+textureLod(tHist,vec2(t12.x,t3.y),0.).rgb*w12.x*w3.y;
  float wt=w12.x*w0.y+w0.x*w12.y+w12.x*w12.y+w3.x*w12.y+w12.x*w3.y;ivec2 i0=max(ivec2(t1),ivec2(0)),i1=min(i0+1,ivec2(sz)-1);vec3 A=texelFetch(tHist,i0,0).rgb,B=texelFetch(tHist,ivec2(i1.x,i0.y),0).rgb,C=texelFetch(tHist,ivec2(i0.x,i1.y),0).rgb,D=texelFetch(tHist,i1,0).rgb;h=yc(T(clamp(h/wt,min(min(A,B),min(C,D)),max(max(A,B),max(C,D))))); /* the sharp filter must not swing past its neighbours: beside a bright window that drew a dark line round a turning head */ float mv=length(vel*uRes.xy);vec3 e=sd*mix(1.6,1.05,saturate(mv*.25))+1e-4,q=(h-m)/e;float k=max(abs(q.x),max(abs(q.y),abs(q.z)));if(k>1.)h=m+(h-m)/k;
- o=vec4(iT(iy(mix(h,cur,max(1./(uAge+1.),mix(.07,.14,saturate(mv*.2)))))),1);}`;
+ /* alpha: how far away it was, below 0 if it was moving. Something stood in front of this spot a moment ago: its picture does not belong here (hair is too thin to tell) */
+ float was=texelFetch(tHist,clamp(ivec2(sp),ivec2(0),ivec2(sz)-1),0).a,gone=was<0.||far<0.?smoothstep(.015,.05,bd-abs(was))*(1.-saturate(hair*8.)):0.;
+ o=vec4(iT(iy(mix(h,cur,max(max(1./(uAge+1.),.7*gone),mix(.07,.14,saturate(mv*.2)))))),far);}`;
 const COC = `uniform vec4 uLens; /* aperture radius m, focus m, px per rad, max px */
 float coc(float d){return d>500.?0.:min(abs(1./uLens.y-1./d)*uLens.x*uLens.z,uLens.w);}
 vec2 snap(vec2 u){return (floor(u*uRes.xy)+.5)*uRes.zw;} /* a depth mixed from person and room would look far out of focus and put a halo round every edge */
