@@ -1,0 +1,4 @@
+// positions with every outline control at 0 and each at 50 (both sides) -> ns_<id>_pos.bin
+import {connect,done,M} from './c.mjs';import {writeFileSync} from 'node:fs'
+const {b,p}=await connect();p.setDefaultTimeout(0);const ids=['himNeck','himNeckLow','himNeckBase','himJaw'];const set=o=>p.evaluate(async o=>{humanoit.edit(st=>{for(const k of ['left','right'])Object.assign(st.head.anatomy[k],o)});await new Promise(f=>setTimeout(f,900));const u=new Uint8Array(Float32Array.from(humanoit.stage.model.positions).buffer);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)},o)
+const zero=Object.fromEntries(ids.map(i=>[i,0]));writeFileSync(M+'ns_base_pos.bin',Buffer.from(await set(zero),'base64'));for(const i of ids)writeFileSync(M+'ns_'+i+'_pos.bin',Buffer.from(await set({...zero,[i]:50}),'base64'));done(b)

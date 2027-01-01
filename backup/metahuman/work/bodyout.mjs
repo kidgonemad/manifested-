@@ -1,0 +1,5 @@
+// bodyout.mjs <name> : current body (standing and rest), joints, triangles -> <name>.json + .bin
+import {connect,done,M} from './c.mjs';import {writeFileSync} from 'node:fs'
+const {b,p}=await connect();const r=await p.evaluate(()=>{const m=humanoit.stage.model,b=humanoit.runtime.root,e=a=>{const u=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)},f=x=>e(Float32Array.from(x));const n=b.jointNames??b.joints
+  return {pos:f(m.positions),rest:f(m.restPositions),joints:f(m.joints),restJoints:f(m.restJoints),tri:e(Uint32Array.from(b.indices??b.triangles)),parents:Array.from(b.parents),names:n.map(x=>typeof x==='string'?x:x.name),stature:m.stature,n:m.positions.length/3,top:humanoit.s.outfit?.length??null}})
+for(const k of['pos','rest','joints','restJoints','tri'])writeFileSync(M+process.argv[2]+'_'+k+'.bin',Buffer.from(r[k],'base64'));delete r.pos;delete r.rest;delete r.joints;delete r.restJoints;delete r.tri;writeFileSync(M+process.argv[2]+'.json',JSON.stringify(r));console.log(r.stature,r.n,r.names.length,'outfit',r.top);done(b)

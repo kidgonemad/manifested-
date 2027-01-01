@@ -1,0 +1,2 @@
+import {connect,done,M} from './c.mjs';import {writeFileSync} from 'node:fs'
+const {b,p}=await connect();const r=await p.evaluate(()=>({pose:HIM_FIT.pose,trans:[...HIM_FIT.translationCm],scale:HIM_FIT.scale}));writeFileSync(M+'fitpose.json',JSON.stringify(r));console.log(Object.keys(r.pose).filter(k=>/thigh|calf|foot|ball|pelvis|root/.test(k)).map(k=>k.replace(/pose_|driver_|rigid_/g,'')+' '+(r.pose[k]*57.2958).toFixed(1)).join(', '));done(b)

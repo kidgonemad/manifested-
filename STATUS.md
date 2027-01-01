@@ -33,6 +33,8 @@ The long hoodie in grey is v7's own version. The hoodie in v5.1, v5.2 and v6 sta
 
 Still to come: a second version of him to switch to, then the other clothes.
 
+The second version (MetaHuman) is saved in `backup/metahuman/`: settings, scripts and his own hair, with how to build him again. Every better state is a commit there, so older ones can be brought back.
+
 ## What needs fixing in v5.2 and v6
 
 Most noticeable first. "Check" is the test that shows it.

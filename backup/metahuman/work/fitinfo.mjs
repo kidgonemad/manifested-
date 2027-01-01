@@ -1,0 +1,2 @@
+import {connect,done} from './c.mjs'
+const {b,p}=await connect();console.log(await p.evaluate(()=>{const f=globalThis.HIM_FIT;if(!f)return 'no fit in the page';const d=(o,n)=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[k,v&&v.length!==undefined&&typeof v!=='string'?(v.constructor.name+' '+v.length):v&&typeof v==='object'?(n?d(v,n-1):Object.keys(v).slice(0,8).join(' ')):v]));return JSON.stringify(d(f,1))}));done(b)

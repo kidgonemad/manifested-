@@ -1,0 +1,3 @@
+// pose.mjs ['<json joint:[x,y,z]>'] : sets joint angles (degrees, local), prints pose settings
+import {connect,s,done} from './c.mjs'
+const {b,p}=await connect();console.log(s(),await p.evaluate(async a=>{if(a){humanoit.edit(st=>{if(a.POSE){st.pose=a.POSE;st.angles={};delete a.POSE}for(const[k,v]of Object.entries(a)){if(v)st.angles[k]=v;else delete st.angles[k]}},'commit',{panel:true});await new Promise(f=>setTimeout(f,1200))}const q=humanoit.s;return JSON.stringify({pose:q.pose,amount:q.amount,angles:q.angles,off:q.poseOffsets&&Object.keys(q.poseOffsets).length,ref:!!q.reference})},JSON.parse(process.argv[2]||'null')));done(b)

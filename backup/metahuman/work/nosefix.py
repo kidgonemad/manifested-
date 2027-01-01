@@ -1,0 +1,5 @@
+# nosefix.py <map in> <map out> : thin light arcs between inner eye corner and nose out of the map (left over edge of an older correction): only structure of 1 to 8 units goes, broad color and pores stay
+import sys,numpy as np;from PIL import Image;from scipy import ndimage as nd
+M='/tmp/claude-0/s/561182722596/scratchpad/v7/lane/meta/';a=np.asarray(Image.open(M+sys.argv[1]).convert('RGB')).astype(np.float32)/255;l=np.log(np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4)+.002);n=a.shape[0];s=n/640;yy,xx=np.mgrid[:n,:n].astype(np.float32)/s
+w=np.maximum(*[np.clip((1.3-((xx-x0)/11)**2-((yy-240)/21)**2)*2,0,1) for x0 in(300,340)])*np.clip((yy-222)/5,0,1);w=nd.gaussian_filter(w,3*s)[...,None];g=lambda q:np.stack([nd.gaussian_filter(l[...,k],q*s) for k in range(3)],-1);b=g(.7)-g(6);print('structure before log rms',np.sqrt((b[w[...,0]>.6]**2).mean()).round(3));o=l-w*b
+o=np.clip(np.exp(o)-.002,0,1);o=np.where(o<=.0031308,o*12.92,1.055*o**(1/2.4)-.055);Image.fromarray((o*255+.5).astype('u1')).save(M+sys.argv[2])

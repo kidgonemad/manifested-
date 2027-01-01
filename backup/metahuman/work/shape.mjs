@@ -1,0 +1,4 @@
+// shape.mjs '<json {scale,left,right,both,body}>' : head scale, head controls, body parameters
+import {connect,s,done} from './c.mjs'
+import {readFileSync,existsSync} from 'node:fs';const N='/tmp/claude-0/s/561182722596/scratchpad/v7/lane/meta/app/public/him_neck.bin'
+const {b,p}=await connect();if(existsSync(N))await p.evaluate(d=>{const u=Uint8Array.from(atob(d),c=>c.charCodeAt(0));globalThis.HIM_NECK=new Float32Array(u.buffer)},readFileSync(N).toString('base64'));console.log(s(),await p.evaluate(async o=>{humanoit.edit(st=>{if(o.scale)st.head.scale=o.scale;for(const k of ['left','right'])st.head.anatomy[k]={...st.head.anatomy[k],...(o.both||{}),...(o[k]||{})};if(o.body)Object.assign(st.values,o.body)},'commit',{panel:true});await new Promise(f=>setTimeout(f,1500));return JSON.stringify({scale:humanoit.s.head.scale,stature:humanoit.stage.model.stature,keys:Object.keys(humanoit.s).slice(0,40).join(' ')})},JSON.parse(process.argv[2])));done(b)

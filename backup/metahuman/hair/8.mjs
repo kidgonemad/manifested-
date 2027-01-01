@@ -1,0 +1,15 @@
+import {readFileSync} from 'node:fs'
+import {connect,s,done,M} from './c.mjs'
+const {b,p}=await connect();const views=(process.argv[2]||'').split(',').filter(Boolean),look=process.argv[3]||'{}',map=process.argv[4],tag=process.argv[5]||'r',scale=+(process.argv[6]||.7)
+if(map){const d=readFileSync(M+map).toString('base64');const folds=process.env.FOLDS?readFileSync(M+process.env.FOLDS).toString('base64'):'';await p.evaluate(async({d,folds})=>{const {saveAsset}=await import('/src/app/storage.js');const raw=Uint8Array.from(atob(d),c=>c.charCodeAt(0));const st=humanoit.snapshot();st.attachments.mapFaceBaseColor=await saveAsset(raw,'face.png',{width:2048,height:2048,chart:'petite-v1'});if(folds){st.attachments.mapFaceNormal=await saveAsset(Uint8Array.from(atob(folds),c=>c.charCodeAt(0)),'folds.png',{width:2048,height:2048,chart:'petite-v1'})}st.look.textureOverrides=true;await humanoit.replace(st,{id:humanoit.saveId,keep:true,fit:false})},{d,folds});console.log(s(),'map')}
+if(look!=='{}'){await p.evaluate(l=>humanoit.edit(s=>Object.assign(s.look,l),'commit',{panel:true}),JSON.parse(look));console.log(s(),'look')}
+const cams=JSON.parse(readFileSync(M+'cams.json'))
+const YAW={front:0,v0:73.1,v1:29.4,v2:0,v3:-30.2,v4:-69.9};await p.evaluate(()=>{humanoit.ruler=false});
+for(const v of views){await p.evaluate(y=>{(globalThis.HIM??={}).turn=y;humanoit.stage.light.setMood(humanoit.s.look.light,humanoit.s.look)},YAW[v]||0);const box=v==='close'?(process.env.BOX||'300,440,280,230').split(',').map(Number):null,c=cams[box?'front':v],k=scale*(box?3.4:v==='front'?1:.6),w=box?Math.round(box[2]*k):Math.round(c.full[0]*k),h=box?Math.round(box[3]*k):Math.round(c.full[1]*k)
+  await p.setViewportSize({width:w,height:h})
+  const size=await p.evaluate(async({c,w,h,box,k})=>{const st=humanoit.stage,el=st.renderer.domElement;let host=el.parentElement;host.style.cssText+=`;position:fixed!important;left:0;top:0;width:${w}px;height:${h}px;z-index:99999;max-width:none;max-height:none`
+    for(let e=host.parentElement;e&&e!==document.body;e=e.parentElement){e.style.transform='none';e.style.contain='none';e.style.overflow='visible';e.style.zIndex='99998'}
+    await new Promise(r=>setTimeout(r,700));const cam=st.camera;cam.position.set(...c.pos);cam.up.set(...c.up);st.orbit.target.set(...c.pos.map((x,i)=>x+c.fwd[i]*1.1));cam.fov=c.fov;cam.aspect=w/h;cam.near=.05;if(box){cam.aspect=c.full[0]/c.full[1];cam.setViewOffset(c.full[0]*k,c.full[1]*k,(c.crop[0]+box[0])*k,(c.crop[1]+box[1])*k,w,h)}else cam.clearViewOffset();cam.updateProjectionMatrix();st.orbit.update();cam.updateProjectionMatrix();st.render()
+    const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height,cam.fov,cam.aspect]},{c,w,h,box,k})
+  await p.waitForTimeout(+(process.argv[7]||16000));await p.screenshot({path:M+tag+'_'+v+'.png',clip:box?{x:0,y:0,width:w,height:h}:{x:c.crop[0]*k,y:c.crop[1]*k,width:Math.floor(c.crop[2]*k),height:Math.floor(c.crop[3]*k)}});console.log(s(),v,size.map(x=>+x.toFixed(2)).join(' '))}
+done(b)
