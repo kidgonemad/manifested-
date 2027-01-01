@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#c1bdb6">
+<title>Manifested Studios</title>
+<link rel="preload" as="image" href="poster.webp" fetchpriority="high">
+<link rel="preload" as="font" type="font/woff2" href="dotgothic16-latin.woff2" crossorigin>
+<style>
+@font-face{font-family:DotGothic16;src:url(dotgothic16-latin.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light;--bg:#c1bdb6;--ink:#272727;--calm:rgb(39 39 39/.78);--line:rgb(39 39 39/.3);--glass:rgb(255 255 255/.36);--ease:cubic-bezier(.32,.72,0,1);--spring:var(--ease);--side:max(12px,env(safe-area-inset-left))}
+@supports(transition-timing-function:linear(0,1)){:root{--spring:linear(0,0.042,0.143,0.271,0.407,0.536,0.651,0.749,0.828,0.89,0.936,0.97,0.992,1.007,1.015,1.019,1.02,1.019,1.017,1.014,1.012,1.009,1.007,1.005,1.003,1.002,1.001,1.001,1)}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+body{margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.5 DotGothic16,ui-monospace,Menlo,monospace}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;letter-spacing:.04em;text-transform:uppercase;min-height:44px;border-radius:99px;touch-action:manipulation;transition:color .3s,background-color .3s,scale .6s var(--spring)}
+button:active{scale:.94;transition-duration:.3s,.3s,.12s}
+button:focus{outline:none}button:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
+[hidden]{display:none!important}
+#stage{position:fixed;inset:0;overflow:hidden}
+#poster,#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#poster{object-fit:cover;transition:opacity .9s linear}.live #poster{opacity:0}
+#cv{touch-action:none;cursor:grab;outline:none}#cv.hold{cursor:grabbing}#cv:focus-visible{outline:1px dashed var(--ink);outline-offset:-6px}
+#dock{position:fixed;left:0;right:0;bottom:0;padding:0 0 max(14px,env(safe-area-inset-bottom));display:grid;justify-items:center;gap:8px;pointer-events:none}
+#dock>*{pointer-events:auto}
+.seg{position:relative;display:flex;padding:3px;border-radius:99px;background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5)}
+.seg button{position:relative;flex:0 0 auto;padding:0 16px;white-space:nowrap;color:var(--calm)}.seg button[aria-pressed=true],.seg button[aria-selected=true]{color:#1b1b1b}
+.seg::before{content:"";position:absolute;left:0;top:3px;bottom:3px;width:var(--w,0px);translate:var(--x,0px);border-radius:99px;background:#f7f7f8;box-shadow:0 3px 10px rgb(0 0 0/.1),0 1px 2px rgb(0 0 0/.08);transition:translate .6s var(--spring),width .6s var(--spring)}.seg.jump::before{transition:none}
+.rail{max-width:calc(100vw - 2*var(--side));border-radius:99px;overflow:auto hidden;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-x}.rail::-webkit-scrollbar{display:none}.rail .seg{width:max-content}
+.panel{display:grid;justify-items:center;gap:4px;max-width:100vw;animation:in .5s var(--ease)}@keyframes in{from{opacity:0;translate:0 8px}}
+#more{display:flex;align-items:center;gap:12px;height:50px;padding:0 18px;border-radius:99px;background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);letter-spacing:.04em;text-transform:uppercase;color:var(--calm)}
+#more input{appearance:none;-webkit-appearance:none;width:min(42vw,200px);height:44px;margin:0;background:linear-gradient(var(--ink) 0 0) 50%/100% 1px no-repeat;cursor:pointer;outline-offset:-6px;touch-action:none}
+#more input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#f7f7f8;border:0;box-shadow:0 3px 10px rgb(0 0 0/.16),0 1px 2px rgb(0 0 0/.14)}
+#more input::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#f7f7f8;border:0;box-shadow:0 3px 10px rgb(0 0 0/.16),0 1px 2px rgb(0 0 0/.14)}
+#more input:focus-visible{outline:1px dashed var(--ink)}
+.row{display:grid;grid-template-columns:1fr auto auto 1fr;gap:8px;align-items:center}.row #tabs{grid-column:2}.row #more{justify-self:start}#more.off{visibility:hidden}
+.round{position:relative;width:50px;height:50px;border-radius:50%;background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);display:grid;place-items:center;flex:none}
+.round svg{width:14px;height:14px;fill:var(--ink)}.round .go{display:none}.round[aria-pressed=true] .go{display:block}.round[aria-pressed=true] .stop{display:none}
+#note{min-height:21px;color:var(--calm);letter-spacing:.04em;text-transform:uppercase;font-variant-numeric:tabular-nums;transition:opacity .4s}#note:empty{display:none}
+@media(hover:hover){.round:hover{background-color:rgb(255 255 255/.7)}.seg button:hover{color:#1b1b1b}}
+@media(max-width:860px){.row{grid-template-columns:auto auto}.row #tabs{grid-column:auto}.row #more{grid-column:1/-1;grid-row:1;justify-self:center;margin:0}#more.off{display:none}}@media(max-width:480px){.seg button{padding:0 14px}}
+@media(max-height:520px){#dock{gap:4px;padding-bottom:max(6px,env(safe-area-inset-bottom))}#more{display:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<main id="stage">
+  <canvas id="cv" tabindex="0" role="img" aria-label="A man in a long grey hoodie and grey sweats in a studio. Drag or use the arrow keys to look at him from all sides, plus and minus to come closer, Home to go back."></canvas>
+  <img id="poster" src="poster.webp" alt="">
+</main>
+<div id="dock">
+  <p id="note" role="status" style="margin:0"></p>
+  <section class="panel" id="p-moves" role="tabpanel" aria-labelledby="t-moves"><div class="rail"><div class="seg" role="group" aria-label="Moves"></div></div></section>
+  <section class="panel" id="p-camera" role="tabpanel" aria-labelledby="t-camera" hidden><div class="rail"><div class="seg" role="group" aria-label="Camera"></div></div></section>
+  <section class="panel" id="p-outfit" role="tabpanel" aria-labelledby="t-outfit" hidden><div class="rail"><div class="seg" role="group" aria-label="Outfit"></div></div></section>
+  <div class="row"><div class="seg" id="tabs" role="tablist" aria-label="Controls"><button role="tab" id="t-moves" aria-controls="p-moves" aria-selected="true">Moves</button><button role="tab" id="t-camera" aria-controls="p-camera" aria-selected="false" tabindex="-1">Camera</button><button role="tab" id="t-outfit" aria-controls="p-outfit" aria-selected="false" tabindex="-1">Outfit</button></div>
+  <button class="round" id="pause" aria-label="Pause" aria-pressed="false"><svg viewBox="0 0 14 14" aria-hidden="true"><path class="stop" d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z"/><path class="go" d="M2.5 1 13 7 2.5 13z"/></svg></button>
+  <div id="more"><span aria-hidden="true">Less</span><input type="range" min="0" max="2" step=".05" value="1" aria-label="How strong he moves" aria-valuetext="normal"><span aria-hidden="true">More</span></div></div>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

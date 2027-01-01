@@ -112,3 +112,20 @@ Names, prices, texts and photos in `v6/pieces.js` are not touched. A completely 
 Files listed in `tools/v6/keep.json` stay as they are in v6. The list is empty now: v6 follows the live page with every piece.
 
 By hand: `node tools/v6/sync.js`, then `node tools/v6/test.js` (needs Node, Python 3 and Playwright).
+
+## v7
+
+`v7/` is its own page (`/v7/`): a real man as a 3D character in the long hoodie in grey, the grey Slayr Sweats and black boots. Thirteen moves, twelve cameras, drag to turn, pinch or wheel to come closer. Cloth, walk and fabrics come from `../v6/`, so `v6/` has to stay beside it.
+
+| File | What it does |
+| --- | --- |
+| `v7/index.html`, `v7/app.js` | The page: buttons, touch, clock, how sharp he is drawn |
+| `v7/him.js` | Puts him together: head, hair, clothes, movement |
+| `v7/camera.js`, `v7/light.js` | The views and the studio light |
+| `v7/move/` | The moves |
+| `v7/wear/` | His clothes. `pack/full` for computers, `pack/light` for phones |
+| `v7/head/him/` | His head and skin |
+| `v7/engine/` | The renderer, from Photohuman |
+| `v7/licenses/` | Photohuman (MIT), Google's GNM head model (Apache 2.0) |
+
+Test: `node tools/v7/test.js`. A phone loads about 19 MB, a computer about 37 MB.

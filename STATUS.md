@@ -1,6 +1,6 @@
 # Where we are
 
-Last updated: 30 December 2026. Read this first when you come back to the project. It says what is live, what still needs fixing and what would make it better. How everything is built is in [README.md](README.md).
+Last updated: 1 January 2027. Read this first when you come back to the project. It says what is live, what still needs fixing and what would make it better. How everything is built is in [README.md](README.md).
 
 ## Live now
 
@@ -9,6 +9,7 @@ Last updated: 30 December 2026. Read this first when you come back to the projec
 | [v5.1](https://kidgonemad.github.io/manifested-/) | The first shop | Finished. Stays exactly as it is |
 | [v5.2](https://kidgonemad.github.io/manifested-/v5.2/) | v5.1 plus everything we try out | Folds that move, woman or man inside, view from above, Lay flat, Flash |
 | [v6](https://kidgonemad.github.io/manifested-/v6/) | The new shop design | Same clothes as v5.2, and the woman or man walks on concrete |
+| [v7](https://kidgonemad.github.io/manifested-/v7/) | A real man in our clothes, as a full 3D character | First version, still being worked on. Nothing links to it yet |
 
 | | v6 | v5.2 |
 | --- | --- | --- |
@@ -18,7 +19,21 @@ Last updated: 30 December 2026. Read this first when you come back to the projec
 
 Done on 30 December: the laces of the shorts always lie on top, fabric layers no longer glitch in Lay flat, all clothes in v6 have the fixed look of v5.2, no speckles on the leather top.
 
-## What needs fixing
+## v7: what needs fixing
+
+The long hoodie in grey is v7's own version. The hoodie in v5.1, v5.2 and v6 stays as it is.
+
+| # | What you see | How much | Where to start |
+| --- | --- | --- | --- |
+| 1 | Sleeves don't reach the hand when he waves, runs or curls his arm | Seen by eye, a gap between cuff and hand | `v7/wear/wear.js` |
+| 2 | Push-up: hoodie and sweats come apart at the waist, hands miss the floor | Seen by eye | `v7/move/move.js` |
+| 3 | Blurry while he moves on slow machines | Drops to half the points of the screen. Not tried on a real phone yet | `LADDER` in `v7/app.js` |
+| 4 | His hair is darker and duller than in the approved picture | Light on the page | `v7/light.js` |
+| 5 | Torn black edge at the heel, two points on the hood | Seen from the back and close up | files in `v7/wear/pack/` |
+
+Still to come: a second version of him to switch to, then the other clothes.
+
+## What needs fixing in v5.2 and v6
 
 Most noticeable first. "Check" is the test that shows it.
 
@@ -69,6 +84,8 @@ Most noticeable first. "Check" is the test that shows it.
 
 - v5.1 never changes. Not `engine.js`, `ui.js`, `index.html`, `cloth.js` or `folds.js` in the root folder.
 - Nothing goes live without a "push".
+- v7 lives in this repo, in `v7/`. No second repo.
+- His photos never go into the repo.
 - The woman is curvy, the man is clearly a different body. Tasteful and clothed, no body details showing through.
 - The Woman | Man switch is small, starts on Woman and keeps the choice.
 - Leather pants: one seam down the side, not three.
@@ -94,6 +111,7 @@ By hand: `body.js`, `v5.2/folds.js`, `v5.2/flat.js`, `v6/walk.js`, `v6/main.js`,
 - Run three browsers at once at most on 4 processor cores (`JOBS=3`). With more, tests stop halfway and look like failures.
 - A new failure? Run the same test on the version before. Most of the ones above are old.
 - Look at pictures close up as well, front, back and pulled.
+- v7: `node tools/v7/test.js`, or one part of it: `files phone desk calm slow nogl broken`.
 
 **Going live**
 
