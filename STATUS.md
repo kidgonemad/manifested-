@@ -32,6 +32,7 @@ The long hoodie in grey is v7's own version. The hoodie in v5.1, v5.2 and v6 sta
 | 5 | Dark patches at the hip and on a pouch when an arm or a leg moves away | Best seen in the push-up and the lunge | The shade of the hanging arm is calculated into the fabric, files in `v7/wear/pack/` |
 | 6 | A strip of calf shows beside the sole when one looks up his trouser leg from behind | Lunge, low from behind | `v7/wear/boots.js` |
 | 7 | His raised palm is as dark as the back of his hand. A real palm is lighter | Wave and hand signs, close up. Was like this before the new nails too | `palm` in `v7/engine/src/materials/skin.js`, and how much light reaches the hand |
+| 8 | The metal clips of the pouch belt float at the waist and are not hooked into anything | Front and sides. They should hang on loops at the inner waistband of the sweats, under the hoodie. The model has only a scrap of a loop at the right clip, hidden since 2 January | `clip_loops` in `v7/wear/shop.js` |
 
 How it works since 1 January: his whole body stays under the clothes, nothing is cut away, and the cloth rests on his skin and his boots in every move (`v7/wear/touch.js`). Over all 13 moves fewer than 3 of 6,300 cloth points are more than 2 mm inside him.
 
@@ -55,7 +56,8 @@ Done on 2 January, not live yet:
 - Hair: only its movement is new, two springs so that locks do not all swing together (`sway` in `v7/move/move.js`, `swing` in `hair.glsl.js`). Hair and hairline are unchanged.
 - Goatee: about 1,700 real short hairs (`CHIN` in `v7/engine/src/hair/groom.js`, `beard` in `v7/head/him/head.json`) over a cleaned-up shade in `skin.webp`. Before it was only painted.
 - Waist (the owner's "check waist"): the tear below the zip, the brown patches at the sides of the gathered waistband, the brown inside-out loop of the pouch belt at its clip, the cord that lay outside on the hem when he walks, and a torn scrap behind the right clip are gone. (`v7/wear/edges.js`, `v7/wear/shop.js`, `tuck` in `v7/wear/shopph.js`.) In the run a cord can still show its upper end at the hem for a moment.
-- The full tests for these are running (`phone`, `desk`, `calm`, `slow`, `nogl`, `broken`), `files` has passed.
+- Eyes (the owner's picture with six expressions): a closed lid is his own warm skin, without the pale smear (repainted in `v7/head/him/skin.webp`) and without the blue-grey at the lashes (`root` in `v7/engine/src/materials/skin.js`). The wink is squeezed shut, with the brow down and creases at the corner (`wink` in `v7/engine/src/acting/acting.js`).
+- Full tests (`phone`, `desk`, `calm`, `slow`, `nogl`, `broken`) still have to run on this state before it goes live, `files` has passed.
 
 The look with the white boxers is the owner's wish (2 January). No name on the waistband.
 
