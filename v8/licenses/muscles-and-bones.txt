@@ -1,0 +1,30 @@
+Muscle and bone shapes, and the soft body data made from them
+==============================================================
+License: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Files:
+  anat/anat.json, anat/anat.bin.json    muscles and bones
+  anat/skel.json, anat/skel.bin.json    bones
+  data/wobble.json, data/wobble.bin.json    soft body
+
+  licenses/muscles-and-bones.obj    the same muscle and bone shapes as a plain
+                                    OBJ file. Any 3D software can open it.
+                                    Paired parts are stored for the left side
+                                    only: mirror them on x for the right side
+
+Source:
+  Ecorche, https://github.com/Charleeh/ecorche , CC BY-SA 4.0
+  based on BodyParts3D, (c) The Database Center for Life Science, CC BY 4.0
+  and Z-Anatomy by Gauthier Kervyn, CC BY-SA 4.0.
+  One wrist bone (triquetrum): BodyParts3D, (c) The Database Center for
+  Life Science, CC BY-SA 2.1 Japan,
+  https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en
+
+Changes: reshaped to fit this body, reduced, and packed for the web.
+
+You may copy, share and adapt these files under CC BY-SA 4.0, also for
+commercial use. The terms of use of the page (terms.html) do not limit that.
+Please keep the source above, say what you changed, and share your changed
+version under the same license. The page packs its own copies only to make them
+small. They are not encrypted or locked.

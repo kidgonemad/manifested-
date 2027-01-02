@@ -132,3 +132,7 @@ By hand: `node tools/v6/sync.js`, then `node tools/v6/test.js` (needs Node, Pyth
 | `v7/licenses/` | Photohuman (MIT), Google's GNM head model (Apache 2.0) |
 
 Test: `node tools/v7/test.js`. A phone loads about 19 MB, a computer about 37 MB.
+
+## v8
+
+`v8/` is the Human in Motion page with him in it. Open it over a local server (`python3 -m http.server`, then `/v8/`). The scripts that put him in are in `tools/v8/`: `decode.js` (unpacks the files of the original page), `shape.py` (his body in their pose), `build.py` (body, clothes, face, skin), `hair.py` (hair, brows, goatee), `look8.js` (pictures). They were written for a working folder with an unchanged copy of the page in `him_site/`; the paths at the top of `common.py` have to be set for another one.

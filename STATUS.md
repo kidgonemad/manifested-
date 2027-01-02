@@ -165,3 +165,15 @@ By hand: `body.js`, `v5.2/folds.js`, `v5.2/flat.js`, `v6/walk.js`, `v6/main.js`,
 ## Keeping this note right
 
 When something from the list is fixed, take it out. When a new flaw turns up, put it in with a number and the test that shows it. Change the date at the top.
+
+## Three versions of him
+
+The owner's plan (2 January 2027): build him three ways, compare, then blend what is best.
+
+1. Photohuman: `v7/`, live.
+2. Human in Motion: `v8/`, on the work branch, not live. Their page with his body, face, skin and hair, in their tank top and shorts cut to him (source and permission: `v8/PERMISSION.md`).
+3. The blend of both.
+
+The MetaHuman version is worked on in another session.
+
+To fix in `v8/`: posture and shoulders (narrow, rounded), Muscles and Bones still show her body, a faint line under the collarbone and a shiny patch by the strap. He is 10 % smaller than in v7 so that his legs fit their walk. Not checked closely yet: run, squat, lunge, jump rope, curls, talking.
