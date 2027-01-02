@@ -7,7 +7,7 @@
 const { min, max, abs, hypot, exp, sin, cos, atan2, sqrt, PI, round } = Math, sm = (a, b, v) => { v = max(0, min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); }, mix = (a, b, t) => a + (b - a) * t, RAD = PI / 180;
 const lit = (x, y, z) => .42 + .22 * y + .62 * max(0, -.60 * x + .52 * y + .61 * z) + .34 * max(0, -.52 * x + .42 * y - .74 * z) + .30 * max(0, .64 * x + .50 * y - .58 * z) + .14 * max(0, .75 * x + .2 * y + .62 * z); // the light the cloth was baked in (shop/live.js)
 /** A part of the piece as plain points: x to his left, y up, z to the front, metres. */
-function open(m) {
+export function open(m) {
   const g = m.geometry, A = g.attributes, u = m.material.uniforms, lo = u.lo.value.toArray(), hi = u.hi.value.toArray(), P = A.pos2 || A.position, N = A.nrm2 || A.nrm, n = P.count, X = new Float32Array(n * 3), I = g.index.array, N0 = N.array.slice();
   for (let i = 0; i < n; i++) { const a = i * 3, q = c => lo[c] + P.array[a + c] / 65535 * (hi[c] - lo[c]); X[a] = q(0); X[a + 1] = q(2); X[a + 2] = -q(1); }
   const o = { m, g, n, X, X0: X.slice(), I, A, lo, hi, P, N,
@@ -27,7 +27,7 @@ function* along(o, step = .002) { const { I, X } = o; for (let t = 0; t < I.leng
 /** nearest point of a part, by boxes of 2 cm */
 function finder(o, ok = () => true) { const C = .02, B = new Map(), k = (x, y, z) => Math.floor(x / C) * 1e6 + Math.floor(y / C) * 1e3 + Math.floor(z / C), { X } = o; for (let i = 0; i < o.n; i++) if (ok(i)) { const q = k(X[i * 3], X[i * 3 + 1], X[i * 3 + 2]); B.has(q) ? B.get(q).push(i) : B.set(q, [i]); } return (x, y, z, r = 2) => { let b = -1, e = 1e9; for (let u = -r; u <= r; u++) for (let v = -r; v <= r; v++) for (let w = -r; w <= r; w++) for (const i of B.get(k(x + u * C, y + v * C, z + w * C)) || []) { const d = (X[i * 3] - x) ** 2 + (X[i * 3 + 1] - y) ** 2 + (X[i * 3 + 2] - z) ** 2; if (d < e) { e = d; b = i; } } return [b, sqrt(e)]; }; }
 /** A tube of the same fabric: rings = [{ p, a, b, hold, from, hold2, from2 }] middle of the ring, its two half axes as vectors, the point of `from` whose cloth points it hangs on (from2, hold2: those of the side away from a). was: the bindings before anything was changed. */
-function tube(T, o, name, rings, seg = 12, was = null) {
+export function tube(T, o, name, rings, seg = 12, was = null) {
   const nr = rings.length, n = nr * (seg + 1), A = o.A, B = {}, pick = (() => { const r = []; for (let i = 0; i < o.n; i++) { const a = i * 3, N = o.N.array, l = lit(N[a] / 127, N[a + 2] / 127, -N[a + 1] / 127), c = A.cOff.array; r.push([(c[a] ** 2 + c[a + 1] ** 2 + c[a + 2] ** 2) / l, i]); } r.sort((a, b) => a[0] - b[0]); return r[r.length * .6 | 0][1]; })(), P = new Float32Array(n * 3), Q = new Float32Array(n * 3);
   for (const k in A) { const a = A[k], x = a.array, z = a.itemSize, q = new x.constructor(n * z); if (a.isInstancedBufferAttribute || a.count < o.n) continue; if (k !== 'fi' && k !== 'fi2') for (let i = 0; i < n; i++) for (let c = 0; c < z; c++) q[i * z + c] = x[pick * z + c]; B[k] = new T.BufferAttribute(q, z, a.normalized); } // fi 0: not on the sheet that the folds were worked out for
   // which cloth points a ring hangs on: its own and, less and less, those of the rings beside it, the strongest three. So the tube bends where the cloth has a corner and does not jump there
