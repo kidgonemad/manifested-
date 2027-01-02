@@ -134,7 +134,7 @@ export class Engine {
   /** Where the soles touch the floor, what stands on it, and everything about this camera that the room and the floor need. */
   _ground(eye, view, proj, tan, asp) {
     const H = this.human, G = this.ground ||= {}; if (G.v !== H.shapeVersion) {
-      G.v = H.shapeVersion; const r = H.rest, J = H.joints; let y = 1e9; for (let i = H.nHead; i < H.nGeo; i++) if (r[i * 3 + 1] < y) y = r[i * 3 + 1]; G.y = y = M.clamp(y, -.2, .2); const low = []; for (let i = H.nHead; i < H.nGeo; i++) if (r[i * 3 + 1] < y + .035) low.push([r[i * 3], r[i * 3 + 2]]);
+      G.v = H.shapeVersion; const r = H.rest, J = H.joints; let y = 1e9; for (let i = H.nHead; i < H.nGeo; i++) if (r[i * 3 + 1] < y) y = r[i * 3 + 1]; y = M.clamp(y, -.2, .2); const low = []; for (let i = H.nHead; i < H.nGeo; i++) if (r[i * 3 + 1] < y + .035) low.push([r[i * 3], r[i * 3 + 2]]); G.y = y -= H.sole || 0; /* the soles of his boots are under his feet, and the floor is under the soles */
       G.foot = [1, -1].map(s => { // the outline of each sole: a capsule that may be wider at the toes
         const P = low.filter(p => p[0] * s > 0), n = P.length; if (!n) return [s * .1, .02, 0, .1, .04, .04]; let X = 0, Z = 0, xx = 0, zz = 0, xz = 0; for (const [x, z] of P) { X += x / n; Z += z / n; } for (const [x, z] of P) { xx += (x - X) ** 2; zz += (z - Z) ** 2; xz += (x - X) * (z - Z); }
         const a = .5 * Math.atan2(2 * xz, zz - xx), u = Math.sin(a), v = Math.cos(a); let l0 = 0, l1 = 0; const w = [.02, .02]; for (const [x, z] of P) { const t = (x - X) * u + (z - Z) * v, q = Math.abs((x - X) * v - (z - Z) * u), k = t > 0 ? 1 : 0; l0 = Math.min(l0, t); l1 = Math.max(l1, t); w[k] = Math.max(w[k], q); }

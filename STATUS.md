@@ -30,10 +30,12 @@ The long hoodie in grey is v7's own version. The hoodie in v5.1, v5.2 and v6 sta
 | 3 | Soft picture on slow phones while he moves | Smearing and torn edges are fixed (1 Jan 2027): clothes and boots now tell the blending of pictures where they were, and old outlines are dropped. Phones no longer go below 0.9 points of the screen. Not tried on a real phone yet | `LADDER` in `v7/app.js`, `TAA` in `v7/engine/src/core/post.glsl.js` |
 | 4 | His hair is darker and duller than in the approved picture | Light on the page | `v7/light.js` |
 | 5 | Two points on the hood | Seen close up | files in `v7/wear/pack/` |
+| 6 | Dark patches at the hip and on a pouch when an arm or a leg moves away | Best seen in the push-up and the lunge | The shade of the hanging arm is calculated into the fabric, files in `v7/wear/pack/` |
+| 7 | A strip of calf shows beside the sole when one looks up his trouser leg from behind | Lunge, low from behind | `v7/wear/boots.js` |
 
 How it works since 1 January: his whole body stays under the clothes, nothing is cut away, and the cloth rests on his skin and his boots in every move (`v7/wear/touch.js`). Over all 13 moves fewer than 3 of 6,300 cloth points are more than 2 mm inside him.
 
-Fixed on 2 January: over a bent knee the sweats were stretched up to five times and the mesh under the rips turned into stripes. Now the cloth slides along his leg like real trousers, each leg of them goes with one leg of his, and the pull is shared out (`knees` and `share` in `v7/wear/wear.js`). The curls in the push-up are complete. The hoodie has a longer hem, so no skin shows at the waist in any move looked at so far.
+Fixed on 2 January: over a bent knee the sweats were stretched up to five times and the mesh under the rips turned into stripes. Now the cloth slides along his leg like real trousers, each leg of them goes with one leg of his, and the pull is shared out (`knees` and `share` in `v7/wear/wear.js`). The curls in the push-up are complete. The hoodie has a longer hem, so no skin shows at the waist in any move looked at so far. His boots: the shaft goes with the shin and no longer sticks out of the heel rip, and the floor is at the height of the soles (it was 3.4 cm too high, which turned boots and hem black). The drawstrings come out from under the hoodie's hem in every move.
 
 Still to come: a second version of him to switch to, then the other clothes.
 

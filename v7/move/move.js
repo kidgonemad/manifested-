@@ -21,8 +21,8 @@ const curve = (K, x) => { const n = K.length; if (x <= K[0][0]) return K[0][1]; 
 /** For everybody who draws something that moves with him: three rows of a matrix per bone in a small texture. */
 export const BONES = `uniform highp sampler2D tBones;
 vec3 bone(uint b,vec4 p){return vec3(dot(texelFetch(tBones,ivec2(b,0),0),p),dot(texelFetch(tBones,ivec2(b,1),0),p),dot(texelFetch(tBones,ivec2(b,2),0),p));}
-/* boots: stiff, the front bends with the toes. p at rest, w 1: a place, 0: a direction. left foot 3, 12; right foot 6, 13 */
-vec3 bootgo(vec3 q,vec4 p){bool l=q.x>0.;float t=smoothstep(-.026,.026,(q.z-.082)+(abs(q.x)-.163)*.2);return mix(bone(l?3u:6u,p),bone(l?12u:13u,p),t);}
+/* boots: the front bends with the toes, the shaft goes with the shin and folds at the ankle. p at rest, w 1: a place, 0: a direction. left foot 3, 12; right foot 6, 13 */
+vec3 bootgo(vec3 q,vec4 p){bool l=q.x>0.;float t=smoothstep(-.026,.026,(q.z-.082)+(abs(q.x)-.163)*.2);return mix(mix(bone(l?3u:6u,p),bone(l?12u:13u,p),t),bone(l?2u:5u,p),smoothstep(.055,.135,q.y));}
 `;
 const SKIN = `uniform sampler2D tRest,tWgt;uniform highp usampler2D tIdx;uniform vec2 uBreath;out vec4 o;${BONES}
 void main(){ivec2 t=ivec2(gl_FragCoord.xy);vec3 p=texelFetch(tRest,t,0).xyz;uvec4 i=texelFetch(tIdx,t,0);vec4 w=texelFetch(tWgt,t,0);w/=max(w.x+w.y+w.z+w.w,1e-4);
@@ -48,7 +48,7 @@ const GAIT = { step: .60, pace: 1.58, wide: .100, out: 1.5, lift: 47, land: -20,
 
 export async function life(engine, { src = '/src/', data = './', calm = false, arms = 0 } = {}) {
   const e = engine, H = e.human, gl = e.gl, [{ Program, texture, target, fullscreen, FULL_VS }, I, meta, buf] = await Promise.all([import(src + 'core/gl.js'), import(src + 'acting/idle.js'), fetch(data + 'bones.json').then(r => r.json()), grab(data + 'bones.bin')]);
-  const { drift, spring, rand, gauss } = I; const N = meta.names.length, B = Object.fromEntries(meta.names.map((n, i) => [n, i])), at = meta.at, FLOOR = -meta.sole; if (H.nBody !== meta.n) throw Error(`life.js: bones.bin is for ${meta.n} points, his body has ${H.nBody}`);
+  const { drift, spring, rand, gauss } = I; const N = meta.names.length, B = Object.fromEntries(meta.names.map((n, i) => [n, i])), at = meta.at, FLOOR = -meta.sole; H.sole = meta.sole; if (H.nBody !== meta.n) throw Error(`life.js: bones.bin is for ${meta.n} points, his body has ${H.nBody}`);
   // ---- which bones every point follows
   const planes = new Uint8Array(buf), n = meta.n, idx = new Uint8Array(n * 4), wgt = new Uint8Array(n * 4); for (let k = 0; k < 4; k++) for (let i = 0; i < n; i++) { idx[i * 4 + k] = planes[k * n + i]; wgt[i * 4 + k] = planes[(4 + k) * n + i]; }
   const pose4 = (w, o, i, W) => { for (let k = 0; k < 4; k++) { let b = -1, m = 0; for (const [j, v] of w) if (v > m) { m = v; b = j; } if (b < 0) break; w.delete(b); o[i * 4 + k] = b; W[i * 4 + k] = min(255, Math.round(m * 255)); } };
