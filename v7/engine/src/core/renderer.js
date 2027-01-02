@@ -119,7 +119,7 @@ export class Engine {
     B.set('uFlags', [photo ? 1 : 0, this.debug || 0, 0, lights.length]); const l = P.layers; B.set('uLayA', [l.relief, l.skin, l.eyes, l.cloth]).set('uLayB', [l.wire, l.hair, l.room, 0]);
     B.set('uEyeL', [...L0, H.eyes[0][3]]).set('uEyeR', [...L1, H.eyes[1][3]]).set('uEyeRotL', H.J[6]).set('uEyeRotR', H.J[7]);
     const v = this.hairVolume; B.set('uHair', [v.density * Math.min(1, l.hair), v.reach, v.on && l.hair > .01 ? 1 : 0, 0]); const e = n => H.expr[H.exprIndex[n]] || 0, a2 = n => .5 * (e(n + '_l') + e(n + '_r'));
-    B.set('uExprA', [Math.max(a2('inner_brow_raiser'), a2('outer_brow_raiser')), a2('brow_lowerer'), Math.max(e('cheek_raiser_l'), e('lid_tightener_l') * .6), Math.max(e('cheek_raiser_r'), e('lid_tightener_r') * .6)]).set('uExprB', [e('lip_corner_puller_l'), e('lip_corner_puller_r'), a2('nose_wrinkler'), e('jaw_drop')]); B.upload();
+    B.set('uExprA', [Math.max(a2('inner_brow_raiser') * .3, a2('outer_brow_raiser') * .5) /* he is young: raised brows give him faint lines, not the full ones of the picture */, a2('brow_lowerer'), Math.max(e('cheek_raiser_l'), e('lid_tightener_l') * .6), Math.max(e('cheek_raiser_r'), e('lid_tightener_r') * .6)]).set('uExprB', [e('lip_corner_puller_l'), e('lip_corner_puller_r'), a2('nose_wrinkler'), e('jaw_drop')]); B.upload();
   }
   /** Focus distance: the nearer eye while the face is in the picture, otherwise whatever part of the person is in the middle. Glides from one to the other. */
   _autofocus(eye, fwd, near, tan, asp, photo) {
