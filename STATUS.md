@@ -63,7 +63,7 @@ Also live since 2 January:
 
 - Sweats worn low ("Thumbs in pants"): the white boxers cut through the sweats since the metal clips went live, because the waist of the sweats is drawn 22 mm further in there. Not when they are worn low now (`low` in `v7/wear/shopph.js`), and the boxers go in with them while they slide (`uBack` in `v7/wear/boxers.js`). All 13 moves, all hand signs, the pose itself with walk, tiptoe and one leg, and the slide down and up looked through.
 
-Done on 2 January, not live yet:
+Also live since 2 January:
 
 - Clips, loops and belt ends now go where the waistband goes (`spot` in `v7/wear/clips.js`), so no hook shows in the lunge and no clip dangles in the push-up. The folded belt ends move with the belt under them.
 - Belt, waistband and sweats are grey on the back too. It was brown and showed as specks wherever cloth folds over (`back`, same file).
