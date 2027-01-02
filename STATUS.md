@@ -108,6 +108,7 @@ Most noticeable first. "Check" is the test that shows it.
 - Nothing goes live without a "push".
 - v7 lives in this repo, in `v7/`. No second repo.
 - His photos never go into the repo.
+- v7: no "Made with" line on the page. The licence texts stay as files in `v7/licenses/`.
 - The woman is curvy, the man is clearly a different body. Tasteful and clothed, no body details showing through.
 - The Woman | Man switch is small, starts on Woman and keeps the choice.
 - Leather pants: one seam down the side, not three.
