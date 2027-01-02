@@ -97,5 +97,7 @@ export function edges(T, G) {
 
   // stitches, loops and metal round the neck go with the cloth they sit on
   for (const k of ['thread', 'loop', 'silver', 'tape']) { const o = part[k]; if (!o) continue; const f = moved.filter(q => q !== vest).map(q => finder({ ...q, X: q.X0 }, i => q.X0[i * 3 + 1] > .55)), q = moved.filter(q => q !== vest), g = [finder({ ...fleece, X: fleece.X0 }, i => fleece.X0[i * 3 + 1] > .55), finder({ ...vest, X: vest.X0 }, i => vest.X0[i * 3 + 1] > .55)]; for (let i = 0; i < o.n; i++) { const a = i * 3, p = [o.X0[a], o.X0[a + 1], o.X0[a + 2]]; if (p[1] < .57 || abs(turn(p[0], p[2])) > 179) continue; let b = null; f.forEach((h, j) => { const r = h(...p, 1); if (r[0] >= 0 && (!b || r[1] < b[1])) b = [r[0], r[1], q[j]]; }); if (!b || b[1] > .012 || g.some(h => h(...p, 1)[1] < b[1])) continue; for (let c = 0; c < 3; c++) o.X[a + c] += b[2].X[b[0] * 3 + c] - b[2].X0[b[0] * 3 + c]; } }
+  // below the zip the two halves of the waistband lie one over the other, and on him the lower one came out through the upper one like a tear: it lies further in now
+  for (let i = 0; i < rib.n; i++) { const a = i * 3, x = rib.X0[a], y = rib.X0[a + 1], z = rib.X0[a + 2]; if (x < .004 || x > .05 || y < .085 || !(z > .078 - (x - .010) * .5 || y > .145 && z > .069)) continue; rib.X[a + 2] = z - .016 * sm(.004, .012, x); }
   for (const k in part) part[k].save(); return part;
 }

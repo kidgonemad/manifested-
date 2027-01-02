@@ -22,7 +22,7 @@ const swap = (s, a, b) => { if (!(a instanceof RegExp ? a.test(s) : s.includes(a
 export function texts(m, attrs) {
   let v = 'attribute vec3 position;' + m.vertexShader, f = m.fragmentShader;
   v = swap(v, '(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz', 'uEyeP'); const cut = v.indexOf('vec4 e=modelViewMatrix'); if (cut < 0) throw Error('no end'); 
-  v = v.slice(0, cut) + 'far=push+tuck*smoothstep(0.,.35,dot(n,normalize(vV)))+under*clamp(-4.*dot(normalize(vN),normalize(vV)),0.,1.);oP=p;oN=n;}';
+  v = v.slice(0, cut) + 'far=push+tuck*smoothstep(0.,.35,abs(dot(n,normalize(vV))))+under*clamp(-4.*dot(normalize(vN),normalize(vV)),0.,1.);oP=p;oN=n;}'; // tuck: both faces go back by the same amount, or the inside of a fold in the waistband shows in front of its outside
   v = v.replace(/float his\(vec3 n\)\{/, 'float his(vec3 n){return .77*amt.x;'); // his light comes from Photohuman, point by point in the picture
   if (v.includes('float r=clamp(lit(n)/lit(N)')) v = v.replace(/float r=clamp\(lit\(n\)\/lit\(N\)/, 'float r=clamp(1./lit(N)');
   v = v.replace(/(vC=mix\(f,a,mx\)[^;]*;)/, '$1{float q=max(vC.r,max(vC.g,vC.b)),lo=uTop*.86;if(q>lo)vC*=(lo+(uTop-lo)*2.*(1.-exp(-(q-lo)/((uTop-lo)*2.))))/q;}'); // no edge brighter than the open cloth

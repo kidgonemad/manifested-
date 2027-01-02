@@ -54,6 +54,7 @@ Done on 2 January, not live yet:
 - Folds: deeper ones, and creases at the elbow when the arm bends (`v7/wear/shop.js`). The cloth moves about 30 % more while he moves and is still when he stands (`awake` in `v7/wear/wear.js`).
 - Hair: only its movement is new, two springs so that locks do not all swing together (`sway` in `v7/move/move.js`, `swing` in `hair.glsl.js`). Hair and hairline are unchanged.
 - Goatee: about 1,700 real short hairs (`CHIN` in `v7/engine/src/hair/groom.js`, `beard` in `v7/head/him/head.json`) over a cleaned-up shade in `skin.webp`. Before it was only painted.
+- Waist (the owner's "check waist"): the tear below the zip, the brown patches at the sides of the gathered waistband, the brown inside-out loop of the pouch belt at its clip, the cord that lay outside on the hem when he walks, and a torn scrap behind the right clip are gone. (`v7/wear/edges.js`, `v7/wear/shop.js`, `tuck` in `v7/wear/shopph.js`.) In the run a cord can still show its upper end at the hem for a moment.
 - The full tests for these are running (`phone`, `desk`, `calm`, `slow`, `nogl`, `broken`), `files` has passed.
 
 The look with the white boxers is the owner's wish (2 January). No name on the waistband.
