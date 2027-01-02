@@ -115,7 +115,7 @@ By hand: `node tools/v6/sync.js`, then `node tools/v6/test.js` (needs Node, Pyth
 
 ## v7
 
-`v7/` is its own page (`/v7/`): a real man as a 3D character in the long hoodie in grey, the grey Slayr Sweats and black boots. Thirteen moves, ten expressions, eight hand signs, twelve cameras, drag to turn, pinch or wheel to come closer. Cloth, walk and fabrics come from `../v6/`, so `v6/` has to stay beside it.
+`v7/` is its own page (`/v7/`): a real man as a 3D character in the long hoodie in grey, the grey Slayr Sweats and black boots. Thirteen moves, thirteen expressions (two of them with his hands), nine hand signs (one is a pose with the sweats worn low), twelve cameras, drag to turn, pinch or wheel to come closer. Cloth, walk and fabrics come from `../v6/`, so `v6/` has to stay beside it.
 
 | File | What it does |
 | --- | --- |
@@ -124,6 +124,7 @@ By hand: `node tools/v6/sync.js`, then `node tools/v6/test.js` (needs Node, Pyth
 | `v7/camera.js`, `v7/light.js` | The views and the studio light |
 | `v7/move/` | The moves and the hand signs (`SIGNS` in `move.js`: each thumb is calculated on his own bones so that it lies on the fingers). Expressions: `v7/engine/src/acting/feelings.js` |
 | `v7/wear/` | His clothes. `pack/full` for computers, `pack/light` for phones |
+| `v7/wear/boxers.js` | White boxers under the sweats, made from his own skin when the page loads. Seen only while the sweats are worn low |
 | `v7/wear/touch.js` | Lets the cloth rest on his real skin and his boots. Nothing of him is cut away under the clothes |
 | `v7/wear/wear.js` | Carries the shop's cloth on his bones: elbows, shoulders, knees and crotch bend where he bends (`elbows`, `shoulders`, `knees`), the pull is shared out (`share`), nothing gets lost (`leash`, `keep`) |
 | `v7/head/him/` | His head and skin |

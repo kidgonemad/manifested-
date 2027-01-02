@@ -95,13 +95,17 @@ export async function life(engine, { src = '/src/', data = './', calm = false, a
     shaka: { R: { ...UPRIGHT, bend: 120, pr: 50, c0: -8, c1: 91, c2: 79, c3: 70, c4: 2, to: 2, ta: 34, s4: -20 }, live: (o, t) => { const k = S(.5, 1, t); o.pr += 17 * k * sin(2 * PI * 1.9 * t) * (.35 + .65 * S(-.2, .5, sin(2 * PI * t / 3.1))); }, goes: true },
     fist: { R: { out: 20, fwd: 40, roll: -14, bend: 118, pr: 40, wf: 0, wd: 0, up: 1.4, c0: 50, c1: 91, c2: 79, c3: 70, c4: 70, to: 36, ta: 16, tr: 20 } },
     come: { R: { out: 9, fwd: 46, roll: 6, bend: 62, pr: -76, wf: 8, wd: 0, up: 1, c0: 30, c1: 8, c2: 70, c3: 68, c4: 68, to: 20, ta: 4 }, live: (o, t) => { const u = t % 2.6, k = E5(.6, .85, u) - E5(.9, 1.15, u) + E5(1.25, 1.5, u) - E5(1.55, 1.85, u); o.c1 += 62 * k; o.wf += 7 * k; }, goes: true },
-  }, FREE = new Set(['stand', 'walk', 'tiptoe', 'oneleg']), SIGN = TWO.slice(0, TWO.indexOf('up') + 1), G6 = n => /^[cst]\w$/.test(n) ? 9 : 6.6; // FREE: moves that leave his hands to him
-  T.sign = { name: null, t: 9, L: { w: 0, k: 0 }, R: { w: 0, k: 0 } }; for (const s of 'LR') T.sign[s].at = Object.fromEntries(SIGN.map(n => [n, { x: 0, v: 0, o: 0 }]));
+    hook: { L: { out: 6, fwd: -4, roll: 30, bend: 26, pr: 20, up: .6, c0: 32, c1: 6, c2: 8, c3: 13, c4: 20, to: -3, ta: 46, tr: 3 }, hold: { p: [.241, -.026, .071], q: [-.64, -1.11, .425], e: [.8, 0, -.6] }, stays: true }, // both thumbs in the waistband of low sweats, the other fingers outside on them. hold: where the left hand is, seen from his hips (place and turn against rest); the right one is its mirror. e: which way the elbow points
+    // two that belong to an expression (app.js): his left forefinger at the corner of his mouth; both hands take the hoodie at its collar and pull it a little (wear.js, pinch). on: the bone the hand stays with
+    lip: { L: { up: 2, out: 20, fwd: 40, bend: 100, c0: 50, c1: 22.5, c2: 79, c3: 70, c4: 70, to: 16, ta: 11, tr: -7 }, hold: { on: 'head', p: [.127, -.127, .127], q: [-1.734, -.414, -1.513], e: [.5, -1, .1] }, stays: true },
+    collar: { L: { up: 3, out: 50, fwd: 30, bend: 110, c0: 22, c1: 35, c2: 62, c3: 70, c4: 74, to: 20, ta: -1, tr: -1 }, hold: { on: 'chest', p: [.222, .191, .15], q: [-1.978, -.84, -1.487], e: [.62, -1, .1], cloth: [.100, .222, .033] }, stays: true },
+  }, FREE = new Set(['stand', 'walk', 'tiptoe', 'oneleg']), HIPS = SIGNS.hook.hold, SIGN = TWO.slice(0, TWO.indexOf('up') + 1), G6 = n => /^[cst]\w$/.test(n) ? 9 : 6.6; // FREE: moves that leave his hands to him
+  for (const k of ['hook', 'collar']) SIGNS[k].R = SIGNS[k].L; T.sign = { name: null, t: 9, L: { w: 0, k: 0, h: 0, at: null, hold: HIPS, was: HIPS, x: 1 }, R: { w: 0, k: 0, h: 0, at: null, hold: HIPS, was: HIPS, x: 1 } }; for (const s of 'LR') T.sign[s].at = Object.fromEntries(SIGN.map(n => [n, { x: 0, v: 0, o: 0 }]));
   /** The sign takes the arm from wherever the move has it and gives it back the same way. */
   const sign = dt => {
-    const G = T.sign, g = FREE.has(T.move) && !(T.walk?.kind === 'run') ? SIGNS[G.name] : null; G.t += dt; for (const s of 'LR') {
+    const G = T.sign, g = api.free(T.move) && !(T.walk?.kind === 'run') ? SIGNS[G.name] : null; G.t += dt; for (const s of 'LR') {
       const q = G[s], o = T.now[s], a = g?.[s]; if (a) { if (q.w < 1) for (const n of SIGN) { const c = q.at[n]; c.x = q.w > 0 ? c.o : o[n]; c.v = 0; } q.w = 1; const e = { ...a }; for (const n of SIGN) e[n] ??= 0; g.live?.(e, G.t); for (const n of SIGN) { const c = q.at[n]; spring(c, e[n], G6(n), 1, dt); } } else if (q.w > 0) { q.w = max(0, q.w - dt / .75); for (const n of SIGN) spring(q.at[n], o[n], G6(n) * .6, 1, dt); }
-      q.k += ((a ? 1 : 0) - q.k) * (1 - exp(-dt * 6)); const w = E5(0, 1, q.w); if (w > 0) for (const n of SIGN) o[n] = q.at[n].o = mix(o[n], q.at[n].x, w);
+      if (a && g.hold && g.hold !== q.hold) { q.was = q.hold; q.hold = g.hold; q.x = q.h > 0 ? 0 : 1; } q.x = clamp(q.x + dt / .85); q.h = clamp(q.h + (a && g.hold ? dt : -dt) / .85); q.k += ((a ? 1 : 0) - q.k) * (1 - exp(-dt * 6)); const w = E5(0, 1, q.w); if (w > 0) for (const n of SIGN) o[n] = q.at[n].o = mix(o[n], q.at[n].x, w);
     }
   };
   /** How much higher the ankle is when he stands on the ball of the foot (degrees). */
@@ -239,6 +243,13 @@ export async function life(engine, { src = '/src/', data = './', calm = false, a
     const down = unit(sub(P[B['middle1' + s]], P[h])), hq = blend(hf, turnTo(down, Z, [l * -.08, -.03, 1], [-l, 0, 0]), S(.15, .95, w)), rel = qm(qi(qF), hq), ax = fore[s]; let tw = 2 * atan2(dot(rel, ax), rel[3]); if (tw > PI) tw -= 2 * PI; if (tw < -PI) tw += 2 * PI; put(B['twist1' + s], qm(qF, qa(ax, tw * .5))); put(B['twist2' + s], qm(qF, qa(ax, tw * .92))); put(h, hq);
   };
 
+  /** The hand stays at a place on his hips, chest or head (hold), whatever trunk and arms do: as in the push-up the arm reaches for it. From one such place to the next it goes straight over. */
+  const hold_ = (s, l, w) => {
+    const a = B['arm' + s], f = B['fore' + s], h = B['hand' + s], a1 = sub(P[f], P[a]), a2 = sub(P[h], P[f]), l1 = len(a1), l2 = len(a2), S0 = C[a], G = T.sign[s], x = E5(0, 1, G.x), spot = o => { const b = B[o.on || 'hips'], { p, q, e } = o; return [add(C[b], rot(Q[b], [p[0] * l, p[1], p[2]])), qm(Q[b], mirq(qv(q), l)), rot(Q[o.on ? B.chest : 0], [e[0] * l, e[1], e[2]])]; }, to = spot(G.hold), fr = x < 1 ? spot(G.was) : to, tip = C[h], g = lerp(tip, lerp(fr[0], to[0], x), w), d = sub(g, S0), r = min(len(d), l1 + l2 - 1e-4), u = unit(d), ca = clamp((l1 * l1 + r * r - l2 * l2) / (2 * l1 * r), -1, 1);
+    const was = sub(C[f], lerp(S0, tip, l1 / (l1 + l2))), e0 = lerp(mul(was, 1 / max(.02, len(was))), lerp(fr[2], to[2], x), w), e = unit(sub(e0, mul(u, dot(e0, u)))), kn = add(add(S0, mul(u, l1 * ca)), mul(e, l1 * sqrt(1 - ca * ca))), wq = S(0, .5, w), hf = Q[h];
+    const qA = blend(Q[a], turnTo(a1, front[s], sub(kn, S0), e), wq); put(a, qA); const qF = blend(Q[f], turnTo(a2, front[s], sub(add(S0, mul(u, r)), kn), e), wq); put(f, qF);
+    const hq = blend(hf, blend(fr[1], to[1], x), w), rel = qm(qi(qF), hq), ax = fore[s]; let tw = 2 * atan2(dot(rel, ax), rel[3]); if (tw > PI) tw -= 2 * PI; if (tw < -PI) tw += 2 * PI; put(B['twist1' + s], qm(qF, qa(ax, tw * .5))); put(B['twist2' + s], qm(qF, qa(ax, tw * .92))); put(h, hq); return hq;
+  };
   const PALM = (() => { const d = unit(sub(P[B.middle1L], P[B.handL])), n = unit(cross(meta.axis.middle, d)); return { d, n, a: unit(cross(d, n)) }; })(); // along the left hand, out of its palm, across it
   const fingers = (s, l, m, hq, more) => FING.forEach((n, i) => { const ax = mir(meta.axis[n], l), cu = (m['c' + i] + more(i)) * DEG, r = (k, a) => qa(mir(PALM[k], l), a * DEG); let u = i ? (m['s' + i] ? qm(hq, r('n', m['s' + i])) : hq) : m.to || m.ta || m.tr ? all(hq, r('a', m.to), r('n', m.ta), r('d', m.tr)) : hq; for (let j = 0; j < 3; j++) { u = qm(u, qa(ax, cu * SHARE[i][j])); put(B[n + (j + 1) + s], u); } });
   /** Before the skin is bent: Photohuman's acting has set its 16 joints; they are the wishes for trunk, head, arms and eyes. */
@@ -267,8 +278,8 @@ export async function life(engine, { src = '/src/', data = './', calm = false, a
       if (m.grip > 1e-3) { grab_(s, l, min(1, m.grip), all(f_(s), qa(fore[s], l * m.pr * DEG))); fingers(s, l, m, Q[B['hand' + s]], () => 0); T.lag[s].b = null; continue; }
       // the hand comes a little later than the arm: it hangs back against the speed of the forearm
       const f = Q[B['fore' + s]], g0 = T.lag[s], tip = add(C[B['fore' + s]], rot(f, sub(P[B['hand' + s]], P[B['fore' + s]]))), loc = sub(tip, [C[B.chest][0], C[B.chest][1], C[B.chest][2]]); if (g0.b && T.dt > 1e-4) { const u = rot(qi(f), mul(sub(loc, g0.b), 1 / T.dt)); spring(g0, clamp(-l * u[0] * 9, -16, 16), 15, .6, T.dt); spring(g0.q ||= { x: 0, v: 0 }, clamp(-u[2] * 7, -12, 12), 15, .6, T.dt); } g0.b = loc;
-      const pr = m.pr, wf = m.wf + g0.x, wd = m.wd + (g0.q?.x || 0), tw = l * (pr + d(.08, 87, 2)) * DEG, u = fore[s]; put(B['twist1' + s], qm(f, qa(u, tw * .5))); put(B['twist2' + s], qm(f, qa(u, tw * .92))); const hq = all(f, qa(u, tw), mirq(all(qa(Z, -(wf + 4 * sp * late + d(.1, 89, 1.5)) * DEG), qa(X, (wd - 3 * sp * late) * DEG)), l)); put(B['hand' + s], hq);
-      fingers(s, l, m, hq, i => ((i ? 2.2 : 1.2) * li * drift(t, .13 + i * .011, 91 + i * 3 + k) + (i ? .25 : 0) * abs(g0.x)) * (1 - .7 * T.sign[s].k));
+      const pr = m.pr, wf = m.wf + g0.x, wd = m.wd + (g0.q?.x || 0), tw = l * (pr + d(.08, 87, 2)) * DEG, u = fore[s]; put(B['twist1' + s], qm(f, qa(u, tw * .5))); put(B['twist2' + s], qm(f, qa(u, tw * .92))); const hq = all(f, qa(u, tw), mirq(all(qa(Z, -(wf + 4 * sp * late + d(.1, 89, 1.5)) * DEG), qa(X, (wd - 3 * sp * late) * DEG)), l)); put(B['hand' + s], hq); const hk = T.sign[s].h > 0 ? hold_(s, l, E5(0, 1, T.sign[s].h)) : hq;
+      fingers(s, l, m, hk, i => ((i ? 2.2 : 1.2) * li * drift(t, .13 + i * .011, 91 + i * 3 + k) + (i ? .25 : 0) * abs(g0.x)) * (1 - .7 * T.sign[s].k));
     }
     for (const s of 'LR') leg(s, F[s]); T.feet = F; T.D = Dz; if (w) for (const c of C) c[2] -= Dz; // on the spot: the ground runs back under him
   };
@@ -312,7 +323,7 @@ export async function life(engine, { src = '/src/', data = './', calm = false, a
     /** stand, walk, run, wave, jump, rope, pushup, lunge, oneleg, tiptoe, bend, curl, curl2. Starts at once from wherever he is. */
     move(name) { if (!MOVES[name]) throw Error('move.js: no move ' + name); if (T.move === 'pushup' && T.push && T.push.s > .02) { T.after = name === 'pushup' ? null : name; return; } /* he gets up first */ if (T.move === name) return; T.push = T.after = null; T.move = name; T.nom = MOVES[name].feet; T.fresh = true; T.wait = .16; if (!T.walk) for (const s of 'LR') if (T.now[s].ly < .004) { const c = T.now[s], p = T.spot[s], o = NV - TWO.length * (s === 'L' ? 2 : 1); p[0] += c.lx; p[1] += c.lz; for (const k of ['lx', 'lz']) OUT[o + TWO.indexOf(k)] = T.vel[o + TWO.indexOf(k)] = c[k] = 0; } /* a foot that stands somewhere else stays there until it is fetched */ },
     /** A hand sign: peace, thumb, ok, point, rock, shaka, fist, come; anything else gives him his hands back. Goes with the moves in `free`, the others need his arms. */
-    sign(name) { const n = SIGNS[name] ? name : null; if (n === T.sign.name) return; T.sign.name = n; T.sign.t = 0; }, free: m => FREE.has(m), SIGNS,
+    sign(name) { const n = SIGNS[name] ? name : null; if (n === T.sign.name) return; T.sign.name = n; T.sign.t = 0; }, free: m => FREE.has(m) && (m === 'stand' || !SIGNS[T.sign.name]?.stays), SIGNS,
     /** Less / More: 0 to 2, 1 is normal. */
     amount(x) { T.more = clamp(x, 0, 2); },
     /** For what he wears: how many degrees further both arms hang away from the body, standing and walking (full pockets at the hips: 4). 0 is his own pose. */

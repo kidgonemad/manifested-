@@ -1,0 +1,54 @@
+// White boxer briefs under the sweats. They are made from his own skin when the page loads: the skin of hips and thighs, 3 mm further out, pulled smooth like fabric, cut off at waist and thigh.
+// They hang on the same bones as the skin under them. Nothing of him is taken away. Seen only while the sweats are worn low.
+import { BONES } from '../move/move.js';
+export const TOP = 1.058, HEM = .70, BAND = .038; // heights on him standing (metres, from his own zero), height of the waistband
+const { PI, min, max, abs, hypot, sin, cos, atan2, floor } = Math;
+export async function boxers(M) {
+  const e = M.e, gl = e.gl, H = e.human, { him } = M, { idx, wgt } = him.skin, B = H.personBase, g = H.a.rGeo, T = H.a.idx_skinBody, { MeshMaterial } = await import('../engine/src/core/renderer.js');
+  const arm = him.meta.names.map(n => /^(clav|arm|fore|hand|twist|thumb|index|middle|ring|little)/.test(n)), main = i => { let c = i * 4; for (let k = c + 1; k < i * 4 + 4; k++) if (wgt[k] > wgt[c]) c = k; return idx[c]; };
+  // ---- his skin there, every point once
+  const id = new Map(), V = [], tri = [], ok = i => B[i * 3 + 1] > HEM - .05 && B[i * 3 + 1] < TOP + .05 && !arm[main(i)]; for (let t = 0; t < T.length; t += 3) { const q = [g[T[t]], g[T[t + 1]], g[T[t + 2]]]; if (!q.every(ok)) continue; tri.push(q.map(i => { if (!id.has(i)) { id.set(i, V.length); V.push(i); } return id.get(i); })); }
+  const n = V.length, S = new Float32Array(n * 3), P = new Float32Array(n * 3), N0 = new Float32Array(n * 3); V.forEach((i, k) => { for (let c = 0; c < 3; c++) S[k * 3 + c] = B[i * 3 + c]; });
+  const normals = (X, O) => { O.fill(0); for (const [a, b, c] of tri) { const A = a * 3, D = b * 3, E = c * 3, ux = X[D] - X[A], uy = X[D + 1] - X[A + 1], uz = X[D + 2] - X[A + 2], vx = X[E] - X[A], vy = X[E + 1] - X[A + 1], vz = X[E + 2] - X[A + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const q of [A, D, E]) { O[q] += x; O[q + 1] += y; O[q + 2] += z; } } for (let k = 0; k < O.length; k += 3) { const l = hypot(O[k], O[k + 1], O[k + 2]) || 1; O[k] /= l; O[k + 1] /= l; O[k + 2] /= l; } return O; }; normals(S, N0);
+  // ---- fabric is pulled smooth: it spans hollows and never goes into him
+  const near = Array.from({ length: n }, () => new Set()); for (const [a, b, c] of tri) { near[a].add(b).add(c); near[b].add(a).add(c); near[c].add(a).add(b); } const L = near.map(s => [...s]), OUT = .003; for (let i = 0; i < P.length; i++) P[i] = S[i] + N0[i] * OUT;
+  for (let r = 0; r < 60; r++) { const W = P.slice(); for (let k = 0; k < n; k++) { const q = L[k], m = q.length; if (m < 4) continue; let x = 0, y = 0, z = 0; for (const j of q) { x += W[j * 3]; y += W[j * 3 + 1]; z += W[j * 3 + 2]; } const a = k * 3; P[a] += (x / m - W[a]) * .6; P[a + 1] += (y / m - W[a + 1]) * .6; P[a + 2] += (z / m - W[a + 2]) * .6; const d = (P[a] - S[a]) * N0[a] + (P[a + 1] - S[a + 1]) * N0[a + 1] + (P[a + 2] - S[a + 2]) * N0[a + 2]; if (d < OUT) { const f = OUT - d; P[a] += N0[a] * f; P[a + 1] += N0[a + 1] * f; P[a + 2] += N0[a + 2] * f; } } }
+  const Nn = normals(P, new Float32Array(n * 3));
+  // ---- once round him, in metres: the ribs are counted along it
+  let zc = 0, c_ = 0; for (let k = 0; k < n; k++) if (abs(P[k * 3 + 1] - TOP + .02) < .02) { zc += P[k * 3 + 2]; c_++; } zc /= c_; const BIN = 72, R = new Float32Array(BIN), C = new Float32Array(BIN); for (let k = 0; k < n; k++) if (abs(P[k * 3 + 1] - TOP + .02) < .025) { const x = P[k * 3], z = P[k * 3 + 2] - zc, b = floor((atan2(x, z) / (2 * PI) + .5) * BIN) % BIN; R[b] += hypot(x, z); C[b]++; } for (let b = 0; b < BIN; b++) R[b] = C[b] ? R[b] / C[b] : R[b - 1] || .16;
+  const arc = new Float32Array(BIN + 1); for (let b = 0; b < BIN; b++) { const r = R[b], q = R[(b + 1) % BIN], a = 2 * PI / BIN; arc[b + 1] = arc[b] + hypot(q * cos(a) - r, q * sin(a)); } const round_ = arc[BIN], along = (x, z) => { const t = (atan2(x, z - zc) / (2 * PI) + .5) * BIN - .5, u = (t + BIN) % BIN, b = floor(u) % BIN; return arc[b] + (arc[b + 1] - arc[b]) * (u - floor(u)); };
+  // ---- cut: waist and thighs, each with an edge that turns in to the skin
+  const out = { pos: [], nor: [], uv: [], aux: [], idx: [], wgt: [] }, top = p => TOP + .006 * max(0, min(1, .5 - (p[2] - zc) / .2)) - p[1], vert = k => { const a = k * 3, i = V[k]; return { p: [P[a], P[a + 1], P[a + 2]], n: [Nn[a], Nn[a + 1], Nn[a + 2]], s: [S[a] + N0[a] * 4e-4, S[a + 1] + N0[a + 1] * 4e-4, S[a + 2] + N0[a + 2] * 4e-4], w: [0, 1, 2, 3].map(c => [idx[i * 4 + c], wgt[i * 4 + c]]) }; };
+  const mix3 = (a, b, t) => a.map((v, c) => v + (b[c] - v) * t), mixV = (a, b, t) => { const w = new Map(); for (const [i, v] of a.w) w.set(i, (w.get(i) || 0) + v * (1 - t)); for (const [i, v] of b.w) w.set(i, (w.get(i) || 0) + v * t); const q = [...w].sort((x, y) => y[1] - x[1]).slice(0, 4); while (q.length < 4) q.push([0, 0]); return { p: mix3(a.p, b.p, t), n: mix3(a.n, b.n, t), s: mix3(a.s, b.s, t), w: q }; };
+  const put = (v, u, p = v.p, nn = v.n, edge = 0) => { const l = hypot(...nn) || 1, s = v.w.reduce((t, q) => t + q[1], 0) || 1; out.pos.push(...p); out.nor.push(...nn.map(x => x / l)); out.uv.push(u, top(v.p)); out.aux.push(top(v.p), v.p[1] - HEM, edge, 0); out.idx.push(...v.w.map(q => q[0])); out.wgt.push(...v.w.map(q => q[1] / s)); };
+  const us = L => { const u = L.map(v => along(v.p[0], v.p[2])), hi = max(...u); return u.map(v => hi - v > round_ / 2 ? v + round_ : v); };
+  const cut = (poly, f) => { const r = [], e_ = []; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], x = f(a), y = f(b); if (x >= 0) r.push(a); if (x >= 0 !== y >= 0) { const m = mixV(a, b, x / (x - y)); r.push(m); e_.push(m); } } if (e_.length === 2) { let [a, b] = e_; const i = r.indexOf(a), j = r.indexOf(b); if ((i + 1) % r.length !== j) [a, b] = [b, a]; r.edge = [a, b]; } return r; };
+  for (const q of tri) { let poly = q.map(vert); for (const [f, dir] of [[v => top(v.p), 1], [v => v.p[1] - HEM, -1]]) { if (poly.length < 3) break; const r = cut(poly, f); if (r.edge) { const [a, b] = r.edge, [ua, ub] = us([a, b]), up = [0, dir, 0]; put(a, ua, a.p, up, 1); put(b, ub, b.s, up, 1); put(b, ub, b.p, up, 1); put(a, ua, a.p, up, 1); put(a, ua, a.s, up, 1); put(b, ub, b.s, up, 1); } poly = r; } if (poly.length < 3) continue; const u = us(poly); for (let i = 2; i < poly.length; i++) { put(poly[0], u[0]); put(poly[i - 1], u[i - 1]); put(poly[i], u[i]); } }
+  // ---- to the graphics card
+  const vao = gl.createVertexArray(), count = out.pos.length / 3; gl.bindVertexArray(vao); [['pos', 3], ['nor', 3], ['uv', 2], ['aux', 4], ['wgt', 4]].forEach(([k, s], i) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out[k]), gl.STATIC_DRAW); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, s, gl.FLOAT, false, 0, 0); }); { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(out.idx), gl.STATIC_DRAW); gl.enableVertexAttribArray(5); gl.vertexAttribIPointer(5, 4, gl.UNSIGNED_BYTE, 0, 0); } gl.bindVertexArray(null);
+  const vertex = BONES + BONES.replace(/tBones/g, 'tBonesQ').replace(/\bbone\(/g, 'boneQ(').replace(/\bbootgo\(/g, 'bootgoQ(') + `layout(location=0) in vec3 aPos;layout(location=1) in vec3 aNor;layout(location=2) in vec2 aUv;layout(location=3) in vec4 aAux;layout(location=4) in vec4 aWgt;layout(location=5) in uvec4 aIdx;out vec4 vAux;
+void geometry(out vec3 P,out vec3 N,out vec3 Q,out vec2 uv){P=N=Q=vec3(0);for(int k=0;k<4;k++){float w=aWgt[k];if(w<=0.)continue;uint b=aIdx[k];P+=w*bone(b,vec4(aPos,1));Q+=w*boneQ(b,vec4(aPos,1));N+=w*bone(b,vec4(aNor,0));}uv=aUv;vAux=aAux;
+#ifndef SHADOW
+ {vec3 r=(P-uCam.xyz)*(.040/max(length(P-uCam.xyz),.1));P+=r;Q+=r;} /* like the covered skin of his trunk (45 mm, shopph.js): sweats and hoodie always win */
+#endif
+}`;
+  const fragment = `in vec4 vAux;const float BAND=${BAND.toFixed(4)};
+float D_ch(float NoH,float a){float i=1./a,s2=max(1.-NoH*NoH,.0078);return (2.+i)*pow(s2,i*.5)/(2.*PI);}
+vec3 lift(vec3 n,float h){vec3 x=dFdx(vP),y=dFdy(vP),r1=cross(y,n),r2=cross(n,x);float d=dot(x,r1);vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(max(abs(d),1e-12)*n-g);}
+void surface(inout Out o){
+ vec3 P=vP,V=normalize(uCam.xyz-P);float ff=gl_FrontFacing?1.:-1.;vec3 Ng=normalize(vN)*ff,N=Ng;float px=max(length(dFdx(P)),length(dFdy(P))),nz=ign(gl_FragCoord.xy,uTime.z),t=vAux.x,hem=vAux.y,u=vUV.x,W=sqrt(1.6e-7+px*px*.4),near=1.-smoothstep(.0005,.0013,px);
+ float band=smoothstep(BAND+W,BAND-W,t),rib=sin(u*6.2832/.0026),wale=sin(t*6.2832/.0023);
+ // waistband: thick, ribbed along, plain. Below it fine ribs down the leg, a few gathers where the elastic holds the jersey, two seams
+ float h=mix(rib*.00020,wale*.00018,band)*near+.0011*band;h+=(1.-band)*(vnoise(vec3(u*150.,t*9.,2.))-.5)*exp(-max(t-BAND,0.)/.016)*.0030*min(1.,.002/px);h+=(1.-band)*((fbm(P*19.)-.5)*.0050+(vnoise(vec3(u*26.+t*30.,t*34.-u*9.,5.))-.5)*.0030);
+ float st=max(exp(-pow((t-BAND-.0022)/W,2.)),max(exp(-pow((hem-.019)/W,2.)),exp(-pow((hem-.022)/W,2.))))*smoothstep(.2,.4,abs(fract(u*420.)-.5)*2.);
+ N=lift(N,h);vec3 alb=vec3(.56,.56,.552);alb*=1.-.16*(1.-band)*(.5-.5*rib)*near-.12*band*(.5-.5*wale)*near;alb*=1.-.16*st;alb*=1.+(fbm(P*60.)-.5)*.05;float cav=1.-.35*exp(-pow((t-BAND-.0006)/(W*1.6+.0006),2.)),rough=.82;
+ if(dot(N,V)<.05)N=normalize(N+V*(.05-dot(N,V)));float NoV=saturate(dot(N,V))+1e-3,a=rough*rough,ao=screenAO(gl_FragCoord.xy),dao=cav;
+ vec3 dif=envDiffuse(N)*aoBounce(min(ao,1.)*dao,alb),spc=vec3(0);float sh[4];for(int i=0;i<4;i++)sh[i]=1.;vec3 wr=vec3(.14);
+ for(int i=0;i<lightCount();i++){vec3 l=uLDir[i].xyz;float gm=dot(Ng,l),nl=dot(N,l);if(gm<-.25){sh[i]=0.;continue;}float s=shadow(i,P,Ng,nz,.0011);sh[i]=s;vec3 k=saturate((nl+wr)/((1.+wr)*(1.+wr)))*smoothstep(-.25,.12,gm);dif+=uLCol[i].rgb*k*s/PI;float c=saturate(nl);if(c>0.){vec3 q=normalize(l+V);float nh=saturate(dot(N,q));spc+=vec3(.05)*uLCol[i].rgb*c*s*D_ch(nh,.42)/(4.*(c+NoV-c*NoV))*dao;}}
+ vec3 R=reflect(-V,N);vec2 q=envBRDF(rough,NoV);vec3 env=envSpecular(R,rough)*(.04*q.x+q.y*.5)*specOcc(NoV,ao*dao,rough)*specShadow(R,rough,sh);
+ o.albedo=alb;o.N=N;o.rough=rough;o.diffuse=vec3(0);o.sss=0.;o.specular=dif*alb+spc+env;
+}`;
+  const out_ = new Map(); V.forEach((i, k) => { const a = k * 3, y = P[a + 1]; if (y < HEM - .01 || y > TOP + .008) return; out_.set(i, (P[a] - S[a]) * N0[a] + (P[a + 1] - S[a + 1]) * N0[a + 1] + (P[a + 2] - S[a + 2]) * N0[a + 2]); });
+  const own = { on: false, count, out: out_ /* point of his skin -> how far outside it the fabric lies: touch.js */, mat: new MeshMaterial(e, { name: 'boxers', vertex, fragment, cull: false, id: 5, visible: () => own.on, draw(e, p) { p.set({ tBones: him.tBones, tBonesQ: him.tBonesQ }); gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLES, 0, count); gl.bindVertexArray(null); } }) };
+  e.addMaterial(own.mat); return own;
+}

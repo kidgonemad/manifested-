@@ -25,13 +25,15 @@ The long hoodie in grey is v7's own version. The hoodie in v5.1, v5.2 and v6 sta
 
 | # | What you see | How much | Where to start |
 | --- | --- | --- | --- |
-| 1 | A spot of skin of about 2 cm between the two fronts of the hoodie, where the zip ends | Side bend | The longer hem is its own strip, and above its middle there is a notch. Files in `v7/wear/pack/` |
+| 1 | The fold of the shoulder cap still has fine teeth of 2 to 4 mm, and its hem stitching can hardly be seen | Close up, arm raised or bent | Files in `v7/wear/pack/` |
 | 2 | At the hem of the sweats, where it folds over the boot, a few threads stretch when he is down in the lunge or the push-up | 5 to 30 of 7,350 threads get more than twice as long, right at the floor | `share` in `v7/wear/wear.js`, the boots in `v7/wear/touch.js` |
 | 3 | Soft picture on slow phones while he moves | Smearing and torn edges are fixed (1 Jan 2027): clothes and boots now tell the blending of pictures where they were, and old outlines are dropped. Phones no longer go below 0.9 points of the screen. Not tried on a real phone yet | `LADDER` in `v7/app.js`, `TAA` in `v7/engine/src/core/post.glsl.js` |
 | 4 | His hair is darker and duller than in the approved picture | Light on the page | `v7/light.js` |
 | 5 | Two points on the hood | Seen close up | files in `v7/wear/pack/` |
 | 6 | Dark patches at the hip and on a pouch when an arm or a leg moves away | Best seen in the push-up and the lunge | The shade of the hanging arm is calculated into the fabric, files in `v7/wear/pack/` |
 | 7 | A strip of calf shows beside the sole when one looks up his trouser leg from behind | Lunge, low from behind | `v7/wear/boots.js` |
+| 8 | The root of his thumb looks out through the edge of the cuff, so the edge seems notched | Arms hanging, hand close up | The cuff ends 4 cm below the wrist, right on the thumb's root. `elbows` in `v7/wear/wear.js` |
+| 9 | His chin beard looks like a dark fuzzy ball from below | "Chin up", close up | Head files in `v7/head/him/`. From the front it is right |
 
 How it works since 1 January: his whole body stays under the clothes, nothing is cut away, and the cloth rests on his skin and his boots in every move (`v7/wear/touch.js`). Over all 13 moves fewer than 3 of 6,300 cloth points are more than 2 mm inside him.
 
@@ -39,9 +41,15 @@ Fixed on 2 January: over a bent knee the sweats were stretched up to five times 
 
 Also on 2 January, live since then: with the arm overhead the hoodie's shoulder goes up with it and no longer leaves him bare (`shoulders` and `leash` in `v7/wear/wear.js`). The hem sits on his hips (`hem`). In both curls the elbow bends up to 119 degrees instead of 132 and the upper arm comes forward: before, the forearm went into the sleeve of the upper arm and the fist into his chest. At a bent elbow the sleeve keeps more distance, so no skin looks out at its tip (`bend` in `v7/wear/touch.js`). New tabs on the page: **Face** with ten expressions and **Hands** with eight signs. The signs also work while he walks. On a machine so slow that he freezes while he stands, a new expression still arrives (`felt` in `v7/app.js`).
 
-On the branch, not live yet: raised brows (Sad, Surprised, Raised brow) give him faint lines on the forehead, no longer the long red ones (`uExprA` in `v7/engine/src/core/renderer.js`).
+Live since 2 January, second push (the owner's "push 7"):
+- Pose "Thumbs in pants" (tab Hands): he wears the sweats low, plain white boxers show above them, both thumbs are in the waistband, the other fingers outside. Leaving the pose pulls the sweats up again. Boxers: `v7/wear/boxers.js`, made from his own skin when the page loads. Low sweats: `sag` and `thumbs` in `v7/wear/wear.js`. Hands: `hook` in `v7/move/move.js`, they stay fixed to his hips.
+- Three expressions after photos of him (tab Face): "Look down", "Show teeth" with his left forefinger at the corner of his mouth, "Chin up" with both hands at the collar, which goes along. Only the expressions come from those photos: **hair and hairline stay as they are, on both characters**. Faces: `v7/engine/src/acting/feelings.js`. Hands: `lip` and `collar` in `v7/move/move.js`. Collar: `pinch` in `v7/wear/wear.js`.
+- The dark notch on the wrist above the cuff is gone (peace sign, wave), and the cuff goes along when he bends his hand.
+- Hoodie: the hole at the end of the zip and the black slit at the cuff are closed, the edge of the shoulder cap is one even line.
+- On computer windows narrower than about 1,180 points the "Less / More" slider stuck out of the screen. It has its own line there now.
+- Raised brows (Sad, Surprised, Raised brow) give him faint lines on the forehead, no longer the long red ones (`uExprA` in `v7/engine/src/core/renderer.js`).
 
-Next for him: white boxers under the sweats and a pose with the sweats worn low and both thumbs in the waistband. He should say yes to that look himself before it goes live.
+The look with the white boxers is the owner's wish (2 January). No name on the waistband.
 
 Still to come: a second version of him to switch to, then the other clothes.
 

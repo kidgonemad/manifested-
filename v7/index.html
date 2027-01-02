@@ -42,7 +42,7 @@ button:focus{outline:none}button:focus-visible{outline:2px solid var(--ink);outl
 #note{min-height:21px;color:var(--calm);letter-spacing:.04em;text-transform:uppercase;font-variant-numeric:tabular-nums;transition:opacity .4s}#note:empty{display:none}
 #with{display:flex;align-items:center;min-height:44px;padding:0 var(--side);color:var(--calm);text-decoration:none;font-size:12px;text-align:center}#with:focus-visible{outline:1px dashed var(--ink);outline-offset:-6px}
 @media(hover:hover){#with:hover{color:#1b1b1b;text-decoration:underline;text-underline-offset:4px}.round:hover{background-color:rgb(255 255 255/.7)}.seg button:hover{color:#1b1b1b}}
-@media(max-width:860px){.row{grid-template-columns:auto auto}.row #tabs{grid-column:auto}.row #more{grid-column:1/-1;grid-row:1;justify-self:center;margin:0}#more.off{display:none}}@media(max-width:480px){.seg button{padding:0 14px}#tabs button{padding:0 clamp(7px,calc((100vw - 292px)/10),14px)}}
+@media(max-width:1180px){.row{grid-template-columns:auto auto}.row #tabs{grid-column:auto}.row #more{grid-column:1/-1;grid-row:1;justify-self:center;margin:0}#more.off{display:none}}@media(max-width:480px){.seg button{padding:0 14px}#tabs button{padding:0 clamp(7px,calc((100vw - 292px)/10),14px)}}
 @media(max-height:520px){#dock{gap:4px;padding-bottom:max(6px,env(safe-area-inset-bottom))}#more{display:none!important}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition-duration:.01s!important}}
 </style>
