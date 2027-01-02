@@ -1,6 +1,6 @@
 # Where we are
 
-Last updated: 1 January 2027. Read this first when you come back to the project. It says what is live, what still needs fixing and what would make it better. How everything is built is in [README.md](README.md).
+Last updated: 2 January 2027. Read this first when you come back to the project. It says what is live, what still needs fixing and what would make it better. How everything is built is in [README.md](README.md).
 
 ## Live now
 
@@ -25,7 +25,7 @@ The long hoodie in grey is v7's own version. The hoodie in v5.1, v5.2 and v6 sta
 
 | # | What you see | How much | Where to start |
 | --- | --- | --- | --- |
-| 1 | A patch of about 3 cm in the armpit when the arm goes straight up | Only with the arm overhead | `shoulders` in `v7/wear/wear.js` |
+| 1 | A spot of skin of about 2 cm between the two fronts of the hoodie, where the zip ends | Side bend | The longer hem is its own strip, and above its middle there is a notch. Files in `v7/wear/pack/` |
 | 2 | At the hem of the sweats, where it folds over the boot, a few threads stretch when he is down in the lunge or the push-up | 5 to 30 of 7,350 threads get more than twice as long, right at the floor | `share` in `v7/wear/wear.js`, the boots in `v7/wear/touch.js` |
 | 3 | Soft picture on slow phones while he moves | Smearing and torn edges are fixed (1 Jan 2027): clothes and boots now tell the blending of pictures where they were, and old outlines are dropped. Phones no longer go below 0.9 points of the screen. Not tried on a real phone yet | `LADDER` in `v7/app.js`, `TAA` in `v7/engine/src/core/post.glsl.js` |
 | 4 | His hair is darker and duller than in the approved picture | Light on the page | `v7/light.js` |
@@ -36,6 +36,10 @@ The long hoodie in grey is v7's own version. The hoodie in v5.1, v5.2 and v6 sta
 How it works since 1 January: his whole body stays under the clothes, nothing is cut away, and the cloth rests on his skin and his boots in every move (`v7/wear/touch.js`). Over all 13 moves fewer than 3 of 6,300 cloth points are more than 2 mm inside him.
 
 Fixed on 2 January: over a bent knee the sweats were stretched up to five times and the mesh under the rips turned into stripes. Now the cloth slides along his leg like real trousers, each leg of them goes with one leg of his, and the pull is shared out (`knees` and `share` in `v7/wear/wear.js`). The curls in the push-up are complete. The hoodie has a longer hem, so no skin shows at the waist in any move looked at so far. His boots: the shaft goes with the shin and no longer sticks out of the heel rip, and the floor is at the height of the soles (it was 3.4 cm too high, which turned boots and hem black). The drawstrings come out from under the hoodie's hem in every move.
+
+Also on 2 January, on the branch and not live yet: with the arm overhead the hoodie's shoulder goes up with it and no longer leaves him bare (`shoulders` and `leash` in `v7/wear/wear.js`). The hem sits on his hips (`hem`). In both curls the elbow bends up to 119 degrees instead of 132 and the upper arm comes forward: before, the forearm went into the sleeve of the upper arm and the fist into his chest. New tabs on the page: **Face** with ten expressions and **Hands** with eight signs. The signs also work while he walks.
+
+Next for him: boxers under the sweats and a pose with the sweats worn low and both thumbs in the waistband. He should say yes to that look himself before it goes live.
 
 Still to come: a second version of him to switch to, then the other clothes.
 
