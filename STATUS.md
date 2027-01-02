@@ -32,8 +32,6 @@ The long hoodie in grey is v7's own version. The hoodie in v5.1, v5.2 and v6 sta
 | 5 | Dark patches at the hip and on a pouch when an arm or a leg moves away | Best seen in the push-up and the lunge | The shade of the hanging arm is calculated into the fabric, files in `v7/wear/pack/` |
 | 6 | A strip of calf shows beside the sole when one looks up his trouser leg from behind | Lunge, low from behind | `v7/wear/boots.js` |
 | 7 | His raised palm is as dark as the back of his hand. A real palm is lighter | Wave and hand signs, close up. Was like this before the new nails too | `palm` in `v7/engine/src/materials/skin.js`, and how much light reaches the hand |
-| 8 | In the lunge a hook of the pouch belt glints at the side of the hoodie, in the push-up a clip dangles under his belly | Lunge, push-up | The clips move with the cloth points of the belt, not with the waistband: `v7/wear/clips.js` |
-| 9 | Two pin-size brown spots on the pouch belt where its end folds over at the right clip | Very close up | `v7/wear/clips.js` |
 
 How it works since 1 January: his whole body stays under the clothes, nothing is cut away, and the cloth rests on his skin and his boots in every move (`v7/wear/touch.js`). Over all 13 moves fewer than 3 of 6,300 cloth points are more than 2 mm inside him.
 
@@ -64,6 +62,11 @@ Done on 2 January, live since 2 January:
 Also live since 2 January:
 
 - Sweats worn low ("Thumbs in pants"): the white boxers cut through the sweats since the metal clips went live, because the waist of the sweats is drawn 22 mm further in there. Not when they are worn low now (`low` in `v7/wear/shopph.js`), and the boxers go in with them while they slide (`uBack` in `v7/wear/boxers.js`). All 13 moves, all hand signs, the pose itself with walk, tiptoe and one leg, and the slide down and up looked through.
+
+Done on 2 January, not live yet:
+
+- Clips, loops and belt ends now go where the waistband goes (`spot` in `v7/wear/clips.js`), so no hook shows in the lunge and no clip dangles in the push-up. The folded belt ends move with the belt under them.
+- Belt, waistband and sweats are grey on the back too. It was brown and showed as specks wherever cloth folds over (`back`, same file).
 
 The look with the white boxers is the owner's wish (2 January). No name on the waistband.
 
