@@ -25,16 +25,13 @@ The long hoodie in grey is v7's own version. The hoodie in v5.1, v5.2 and v6 sta
 
 | # | What you see | How much | Where to start |
 | --- | --- | --- | --- |
-| 1 | The fold of the shoulder cap still has fine teeth of 2 to 4 mm, and its hem stitching can hardly be seen | Close up, arm raised or bent | Files in `v7/wear/pack/` |
-| 2 | At the hem of the sweats, where it folds over the boot, a few threads stretch when he is down in the lunge or the push-up | 5 to 30 of 7,350 threads get more than twice as long, right at the floor | `share` in `v7/wear/wear.js`, the boots in `v7/wear/touch.js` |
-| 3 | Soft picture on slow phones while he moves | Smearing and torn edges are fixed (1 Jan 2027): clothes and boots now tell the blending of pictures where they were, and old outlines are dropped. Phones no longer go below 0.9 points of the screen. Not tried on a real phone yet | `LADDER` in `v7/app.js`, `TAA` in `v7/engine/src/core/post.glsl.js` |
-| 4 | His hair is darker and duller than in the approved picture | Light on the page | `v7/light.js` |
-| 5 | Two points on the hood | Seen close up | files in `v7/wear/pack/` |
-| 6 | Dark patches at the hip and on a pouch when an arm or a leg moves away | Best seen in the push-up and the lunge | The shade of the hanging arm is calculated into the fabric, files in `v7/wear/pack/` |
-| 7 | A strip of calf shows beside the sole when one looks up his trouser leg from behind | Lunge, low from behind | `v7/wear/boots.js` |
-| 8 | The root of his thumb looks out through the edge of the cuff, so the edge seems notched | Arms hanging, hand close up | The cuff ends 4 cm below the wrist, right on the thumb's root. `elbows` in `v7/wear/wear.js` |
-| 9 | His chin beard looks like a dark fuzzy ball from below | "Chin up", close up | Head files in `v7/head/him/`. From the front it is right |
-| 10 | His raised palm is as dark as the back of his hand. A real palm is lighter | Wave and hand signs, close up. Was like this before the new nails too | `palm` in `v7/engine/src/materials/skin.js`, and how much light reaches the hand |
+| 1 | At the hem of the sweats, where it folds over the boot, a few threads stretch when he is down in the lunge or the push-up | 5 to 30 of 7,350 threads get more than twice as long, right at the floor | `share` in `v7/wear/wear.js`, the boots in `v7/wear/touch.js` |
+| 2 | Soft picture on slow phones while he moves | Smearing and torn edges are fixed (1 Jan 2027): clothes and boots now tell the blending of pictures where they were, and old outlines are dropped. Phones no longer go below 0.9 points of the screen. Not tried on a real phone yet | `LADDER` in `v7/app.js`, `TAA` in `v7/engine/src/core/post.glsl.js` |
+| 3 | His hair is darker and duller than in the approved picture | Light on the page | `v7/light.js` |
+| 4 | The hood clips at the back, left and right where its edge meets the lining (circled by the owner, 2 January) | Seen from behind, also from further away | `v7/wear/edges.js` (the roll sinks into the hood there) and the files in `v7/wear/pack/` |
+| 5 | Dark patches at the hip and on a pouch when an arm or a leg moves away | Best seen in the push-up and the lunge | The shade of the hanging arm is calculated into the fabric, files in `v7/wear/pack/` |
+| 6 | A strip of calf shows beside the sole when one looks up his trouser leg from behind | Lunge, low from behind | `v7/wear/boots.js` |
+| 7 | His raised palm is as dark as the back of his hand. A real palm is lighter | Wave and hand signs, close up. Was like this before the new nails too | `palm` in `v7/engine/src/materials/skin.js`, and how much light reaches the hand |
 
 How it works since 1 January: his whole body stays under the clothes, nothing is cut away, and the cloth rests on his skin and his boots in every move (`v7/wear/touch.js`). Over all 13 moves fewer than 3 of 6,300 cloth points are more than 2 mm inside him.
 
@@ -53,6 +50,11 @@ Live since 2 January, second push (the owner's "push 7"):
 Done on 2 January, not live yet:
 - Hands: real nails and folds over the finger joints, taken over from Photohuman's newer version (`NAILS`, `KNUCKLES`, `placeAt` in `v7/engine/src/materials/skin.js`). Nail tips and moons are paler than there, otherwise they look manicured.
 - Wave: it looked like British royalty, because the upper arm turned and so the hand twisted on the spot. Now the forearm swings from the elbow, the palm faces the front, the fingers are loose and the hand comes a little late (`wave` in `v7/move/move.js`). In "Upper body" the camera makes room for the hand (`upper` in `ROOM`, `v7/camera.js`).
+- Hoodie edges: a soft roll at the neckline, smooth shoulder caps with a narrow hem, cuffs that end at the wrist (`v7/wear/edges.js`).
+- Folds: deeper ones, and creases at the elbow when the arm bends (`v7/wear/shop.js`). The cloth moves about 30 % more while he moves and is still when he stands (`awake` in `v7/wear/wear.js`).
+- Hair: only its movement is new, two springs so that locks do not all swing together (`sway` in `v7/move/move.js`, `swing` in `hair.glsl.js`). Hair and hairline are unchanged.
+- Goatee: about 1,700 real short hairs (`CHIN` in `v7/engine/src/hair/groom.js`, `beard` in `v7/head/him/head.json`) over a cleaned-up shade in `skin.webp`. Before it was only painted.
+- Not done yet for these: the full tests (`phone`, `desk`, `calm`, `slow`, `nogl`, `broken`). Only `files` has run.
 
 The look with the white boxers is the owner's wish (2 January). No name on the waistband.
 
@@ -109,6 +111,7 @@ Most noticeable first. "Check" is the test that shows it.
 
 ## Decided, don't ask again
 
+- v7: he stays in the studio. Photohuman's ten places were tried on 2 January and dropped by the owner.
 - v5.1 never changes. Not `engine.js`, `ui.js`, `index.html`, `cloth.js` or `folds.js` in the root folder.
 - Nothing goes live without a "push".
 - v7 lives in this repo, in `v7/`. No second repo.

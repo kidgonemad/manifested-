@@ -288,17 +288,20 @@ export async function life(engine, { src = '/src/', data = './', calm = false, a
   const mirq = (q, l) => l > 0 ? q : [q[0], -q[1], -q[2], q[3]];
   // ---- what the renderer reads
   const sent = t => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, N, 3, gl.RGBA, gl.FLOAT, M); }; // tBonesQ: the bones of the picture before
-  H.onstay = () => { sent(tBonesQ); if (e.sway) for (let i = 0; i < 3; i++) e.sway[4 + i] = e.sway[i]; };
+  H.onstay = () => { sent(tBonesQ); if (e.sway) for (const q of [0, 16]) for (let i = 0; i < 3; i++) e.sway[q + 4 + i] = e.sway[q + i]; };
   H._rig = function () {
     if (!this.again) { this.prevHead.set(this.head); sent(tBonesQ); } place(); for (let k = 0; k < N; k++) { const [x, y, z, w] = Q[k], p = P[k], c = C[k], o = k * 4, r = [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y), 2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x), 2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]; for (let i = 0; i < 3; i++) { const q = i * N * 4 + o; M[q] = r[i * 3]; M[q + 1] = r[i * 3 + 1]; M[q + 2] = r[i * 3 + 2]; M[q + 3] = c[i] - r[i * 3] * p[0] - r[i * 3 + 1] * p[1] - r[i * 3 + 2] * p[2]; } }
     W16.forEach((k, j) => { const m = this.J[j]; for (let i = 0; i < 3; i++) for (let q = 0; q < 4; q++) m[q * 4 + i] = M[(i * N + k) * 4 + q]; this.Jflat.set(m, j * 16); }); this.head.set(this.J[5]);
     sent(tBones); floors(); sway(); api.onrig?.();
   };
-  // ---- the hair comes a little late: a weight on a spring that hangs on his head; the picture moves the strands by their distance from the root
+  // ---- the hair comes a little late: weights on springs that hang on his head; the picture moves the strands by their distance from the root (hair.glsl.js). Two of them, a heavy lock that swings slowly and far and a light one that trembles after: every lock is somewhere between
+  const LOCKS = [{ hz: 2.15, z: .24, far: .024, turn: .17 }, { hz: 3.7, z: .20, far: .016, turn: .12 }];
   const sway = () => {
-    const h = B.head, c = add(C[h], rot(Q[h], [0, .11, -.02])), dt = T.dt, s = T.hair ||= { c, q: Q[h], x: [0, 0, 0], v: [0, 0, 0], a: [0, 0, 0], w: [0, 0, 0], was: [0, 0, 0] }; if (dt < 1e-4) return; const vc = mul(sub(c, s.c), 1 / dt), wc = mul(vq(qm(Q[h], qi(s.q))), 1 / dt), W = 2 * PI * 3.1, z = .34, n = ceil(dt / .012), d = dt / n; s.c = c; s.q = Q[h];
-    if (!s.vc) { s.vc = vc; s.wc = wc; } const jump = len(sub(vc, s.vc)) > 6; for (let i = 0; i < n; i++) { const t = (i + 1) / n, V = lerp(s.vc, vc, t), U = lerp(s.wc, wc, t), P_ = i ? lerp(s.vc, vc, i / n) : s.vc, R_ = i ? lerp(s.wc, wc, i / n) : s.wc; for (let k = 0; k < 3; k++) { s.v[k] += -(V[k] - P_[k]) - (W * W * s.x[k] + 2 * z * W * s.v[k]) * d; s.x[k] += s.v[k] * d; s.w[k] += -(U[k] - R_[k]) - (W * W * s.a[k] + 2 * z * W * s.w[k]) * d; s.a[k] += s.w[k] * d; } } s.vc = vc; s.wc = wc; if (jump) for (const k of ['x', 'v', 'a', 'w']) s[k] = [0, 0, 0];
-    const soft = (v, g, m) => { const l = len(v) * g; return mul(v, l < 1e-9 ? 0 : g * m / (m + l)); }, o = calm ? [0, 0, 0] : soft(s.x, .45, .011), a = calm ? [0, 0, 0] : soft(s.a, .5, .09); if (!H.again) s.was = s.o || o; e.sway = [...o, 1, ...s.was, 0, ...a, 0, ...c, 0]; s.o = o;
+    const h = B.head, c = add(C[h], rot(Q[h], [0, .11, -.02])), dt = T.dt, O = () => [0, 0, 0], s = T.hair ||= { c, q: Q[h], L: LOCKS.map(() => ({ x: O(), v: O(), a: O(), w: O(), o: O(), t: O() })) }; if (dt < 1e-4) return; const vc = mul(sub(c, s.c), 1 / dt), wc = mul(vq(qm(Q[h], qi(s.q))), 1 / dt), n = ceil(dt / .012), d = dt / n; s.c = c; s.q = Q[h];
+    if (!s.vc) { s.vc = vc; s.wc = wc; } const jump = len(sub(vc, s.vc)) > 6, soft = (v, g, m) => { const l = len(v) * g; return mul(v, l < 1e-9 ? 0 : g * m / (m + l)); }, out = [];
+    s.L.forEach((l, j) => { const { hz, z, far, turn } = LOCKS[j], W = 2 * PI * hz; for (let i = 0; i < n; i++) { const t = (i + 1) / n, V = lerp(s.vc, vc, t), U = lerp(s.wc, wc, t), P_ = i ? lerp(s.vc, vc, i / n) : s.vc, R_ = i ? lerp(s.wc, wc, i / n) : s.wc; for (let k = 0; k < 3; k++) { l.v[k] += -(V[k] - P_[k]) - (W * W * l.x[k] + 2 * z * W * l.v[k]) * d; l.x[k] += l.v[k] * d; l.w[k] += -(U[k] - R_[k]) - (W * W * l.a[k] + 2 * z * W * l.w[k]) * d; l.a[k] += l.w[k] * d; } }
+      if (jump) for (const k of ['x', 'v', 'a', 'w']) l[k] = O(); const o = calm ? O() : soft(l.x, .62, far), a = calm ? O() : soft(l.a, .62, turn), was = H.again ? l.was || o : l.o; l.was = was; l.o = o; out.push([...o, 1, ...was, 0, ...a, 0]); });
+    s.vc = vc; s.wc = wc; e.sway = [...out[0], ...c, 0, ...out[1]];
   };
   H.bones = () => ({ tBones, uBreath: [T.breath, 0] });
   // ---- the floor: contact and shade follow the feet and legs

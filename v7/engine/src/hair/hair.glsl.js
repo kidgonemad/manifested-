@@ -95,7 +95,9 @@ void main(){
 #endif
 }`;
 export const RIBBON_VS = `
-uniform highp sampler2D tP,tC,tD; uniform vec4 uLay; uniform vec2 uSeg; /* vertices along a strand, curve steps per point */ uniform vec4 uPx; /* least half width in pixels, 1/fraction */ uniform vec4 uSway[4]; /* tips late by, tips late by before, turned late by, middle of the head */
+uniform highp sampler2D tP,tC,tD; uniform vec4 uLay; uniform vec2 uSeg; /* vertices along a strand, curve steps per point */ uniform vec4 uPx; /* least half width in pixels, 1/fraction */ uniform vec4 uSway[7]; /* heavy locks: tips late by, the same before, turned late by; middle of the head; light locks: late by, before, turned late by */
+/* Locks next to each other move alike, but not all as one: a slow pattern over the head says how heavy a lock is. What would push hair into the head slides along it instead. */
+vec3 swing(vec3 o,vec3 a,vec3 r){vec3 d=o+cross(a,r),n=normalize(r+1e-5);float i=dot(d,n);return i<0.?d-n*i*.8:d;}
 out vec4 vC,vN,vQ; out vec3 vE; flat out float vR;
 void main(){
  int id=gl_InstanceID,K=int(uLay.x),per=int(uLay.y),j=gl_VertexID>>1;float sd=float(gl_VertexID&1)*2.-1.;ivec2 b=ivec2((id%per)*K,id/per);float t=float(j)/uSeg.y;int i=min(int(t),K-2);float f=t-float(i);
@@ -104,7 +106,8 @@ void main(){
  vec3 p0=texelFetch(tP,b+ivec2(max(i-1,0),0),0).xyz,p3=texelFetch(tP,b+ivec2(min(i+2,K-1),0),0).xyz;if(i==0)p0=2.*p1.xyz-p2.xyz;if(i==K-2)p3=2.*p2.xyz-p1.xyz;
  vec3 m1=.5*(p2.xyz-p0),m2=.5*(p3-p1.xyz);float f2=f*f,f3=f2*f;vec3 P=(2.*f3-3.*f2+1.)*p1.xyz+(f3-2.*f2+f)*m1+(3.*f2-2.*f3)*p2.xyz+(f3-f2)*m2,T=(6.*f2-6.*f)*(p1.xyz-p2.xyz)+(3.*f2-4.*f+1.)*m1+(3.*f2-2.*f)*m2;
  vec3 dl=mix(texelFetch(tD,b+ivec2(i,0),0).xyz,texelFetch(tD,b+ivec2(i+1,0),0).xyz,f);
- if(uSway[0].w>0.){float far=pow(min(distance(P,texelFetch(tP,b,0).xyz)/.11,1.2),1.4);P+=(uSway[0].xyz+cross(uSway[2].xyz,P-uSway[3].xyz))*far;dl+=(uSway[0].xyz-uSway[1].xyz)*far;}
+ if(uSway[0].w>0.){float far=pow(min(distance(P,texelFetch(tP,b,0).xyz)/.11,1.2),1.4);vec3 r=texelFetch(tP,b,0).xyz-uSway[3].xyz,g=(r*mat3(uHeadM))*58.;float k=saturate(.5+.55*sin(g.x+1.3*sin(g.y*.8+1.))*sin(g.y*1.1+g.z*.9+2.)+.25*sin(g.z*1.7+g.x*.6)),e=.78+.44*hash1(uint(id)*5u+11u);vec3 q=P-uSway[3].xyz;
+  P+=mix(swing(uSway[0].xyz,uSway[2].xyz,q),swing(uSway[4].xyz,uSway[6].xyz,q),k)*far*e;dl+=mix(uSway[0].xyz-uSway[1].xyz,uSway[4].xyz-uSway[5].xyz,k)*far*e;}
  float hw=mix(p1.w,p2.w,f),z=max(-(uView*vec4(P,1.)).z,.02),px=uCam.w/z,h=hw*px,m=max(h,uPx.x);vec3 V=normalize(uCam.xyz-P),S=cross(T,V);float l=length(S);S=l>1e-9?S/l:vec3(uView[0][0],uView[1][0],uView[2][0]);P+=S*(sd*m/px);
  gl_Position=uVP*vec4(P,1.);vN=uVPnj*vec4(P,1.);vQ=uPrevVP*vec4(P-dl,1.);vC=vec4(mix(c1.rgb,c2.rgb,f),mix(c1.a,c2.a,f)*h/m);vE=vec3(sd,m,z);vR=hash1(uint(id)*3u+uint(uLay.w+.5)*977u);}`;
 export const RIBBON_FS = `

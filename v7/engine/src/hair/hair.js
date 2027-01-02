@@ -3,7 +3,7 @@
 import { Program, texture, target, freeTarget, freeTex, fullscreen, sampling, FULL_VS } from '../core/gl.js';
 import { hexLinear } from '../core/math.js';
 import { VERTEX } from '../shaders/common.glsl.js';
-import { STRANDS, RIBBON_VS, RIBBON_FS, EDGE_VS, EDGE_FS, UNDER_FS } from './hair.glsl.js'; const NO_SWAY = new Array(16).fill(0);
+import { STRANDS, RIBBON_VS, RIBBON_FS, EDGE_VS, EDGE_FS, UNDER_FS } from './hair.glsl.js'; const NO_SWAY = new Array(28).fill(0);
 import { SCALP, BEARD, scalpStyle, beardStyle, dressed } from './styles.js';
 import { Sim } from './sim.js';
 import { answered, startWorker } from '../photo/worker.js';
@@ -29,7 +29,7 @@ export const shapeOf = {
   scalp: P => { const h = P.hair; return { style: scalpStyle(h.style), ...(h.level && h.style === 'his' ? { level: h.level } : {}) /* 'full' or 'light': his finished hair as fixed strands (his.js) */, ...(h.traced != null ? { traced: +h.traced } : {}), length: clamp(+h.length, .3, 1.8), volume: +h.volume, curl: +h.curl, frizz: +h.frizz, clump: +h.clump, part: +h.part, hairline: +h.hairline, temples: +(h.temples || 0), fade: clamp(+h.fade, 0, 2), ...(h.fade > 1 ? { blend: clamp(+(h.blend ?? .5)), clip: clamp(+h.clip || 0) } : {}), density: clamp(+h.density, .2, 1.3), thinning: +h.thinning, ...(h.ears > 0 ? { ears: clamp(+h.ears) } : {}), ...(+h.tie ? { tie: clamp(+h.tie, -1, 1) } : {}), ...(+h.peak > 0 ? { peak: clamp(+h.peak) } : {}), ...(+h.sweep > 0 ? { sweep: clamp(+h.sweep) } : {}), ...(h.corners || h.temples > 1.1 ? { corners: 1 } : {}) /* up to 1.1 may come from people saved before there were corners */ }; },
   beard: P => { const b = P.beard, o = { style: beardStyle(b.style), length: clamp(+b.length, .3, 2.2), density: clamp(+b.density, 0, 1.6), curl: +b.curl, frizz: +b.frizz, volume: +b.volume, clump: +b.clump, patchy: clamp(+b.patchy || 0) };
     const d = own(b, 'Density'), l = own(b, 'Length'), g = own(b, 'Grey'); if (any([...d, ...l])) o.zones = { density: d.map(x => clamp(+(x ?? 1), 0, 2)), length: l.map(x => clamp(+(x ?? 1), .1, 2.5)) }; if (any(g)) { o.greys = g.map(x => clamp(+(x ?? 0), -1, 1)); if (b.tuftGrey != null) o.greys.push(clamp(+b.tuftGrey, -1, 1)); }
-    const a = SHAPE.map(k => clamp(+b[k] || 0, -1, 1)); if (a.some(Boolean)) o.adjust = a; if (typeof b.map === 'string' && b.map.startsWith(o.style + ':')) o.map = b.map; return o; },
+    const a = SHAPE.map(k => clamp(+b[k] || 0, -1, 1)); if (a.some(Boolean)) o.adjust = a; if (b.chin) o.chin = 1; else if (typeof b.map === 'string' && b.map.startsWith(o.style + ':')) o.map = b.map; return o; },
   brows: P => { const b = P.brows; return { ...(P.hair.level && P.hair.style === 'his' ? { level: P.hair.level } : {}), density: clamp(+b.density, 0, 1.6), thickness: clamp(+b.thickness * 1.35, .2, 1.8), length: clamp(+b.length, .4, 1.6), height: +b.height, arch: clamp(+b.arch || 0, -1, 1) }; },
   lashes: P => { const l = P.lashes; return { length: clamp(+l.length, 0, 1.6), density: clamp(+l.density, 0, 1.6), curl: clamp(+l.curl, -1, 1), thickness: clamp(+l.thickness, .4, 1.8), clump: clamp(+l.clump), lower: clamp(+l.lower, 0, 1.6) }; },
   fuzz: P => ({ amount: +(P.fuzz?.amount ?? P.fuzz) > .01 ? 1 : 0 }),
@@ -52,7 +52,7 @@ function underColor(P, kind) {
 /** Shading and level-of-detail numbers for one layer. want: strand width in pixels to aim for, minf: least share of strands drawn. params.strands 2 (ui/quality.js) draws up to twice as many, half as wide: softer hair without wiry single strands. */
 export function lookOf(P, L) {
   const h = P.hair, k = L.kind, st = k === 0 && SCALP[scalpStyle(h.style)], curly = st && st.adv < .8, n = k < 2 ? P.strands || 1 : 1;
-  return { want: [st?.plait ? 1.1 : curly ? .48 : .5, .42, .42, .7, .2][k] / n, minf: [curly && st.K < 24 ? .3 : .24, .22, .5, .75, .3][k] * n, look: [[.26 + .22 * h.roughness, .5, .42, .34, .6][k], [(.35 + 1.3 * h.shine) * (st?.plait ? 1.5 : 1), .9, .7, .6, .5][k], k === 0 ? 1 - .5 * h.roots : k === 1 ? .85 : 1, 1], leak: [[430, 520, 700, 1, 1][k], [1.2, 1.2, 2, 0, 0][k]] };
+  return { want: [st?.plait ? 1.1 : curly ? .48 : .5, .42, .42, .7, .2][k] / n, minf: [curly && st.K < 24 ? .3 : .24, P.beard.chin ? .75 : .22, .5, .75, .3][k] * n, look: [[.26 + .22 * h.roughness, .5, .42, .34, .6][k], [(.35 + 1.3 * h.shine) * (st?.plait ? 1.5 : 1), .9, .7, .6, .5][k], k === 0 ? 1 - .5 * h.roots : k === 1 ? .85 : 1, 1], leak: [[430, 520, 700, 1, 1][k], [1.2, 1.2, 2, 0, 0][k]] };
 }
 export async function create(engine) {
   engine.addDefaults(structuredClone(DEFAULTS)); const h = new Hair(engine); await h.start(); return h;
