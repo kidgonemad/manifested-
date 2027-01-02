@@ -4,12 +4,6 @@
  *  own = await dress(M,{base:'/__c/site/',outfit:'grey'}) */
 const K = 1.90 / 1.80, Z0 = .012;
 /** How far a point has moved since the last picture: the cloth points it hangs on, now and then. Without it the blending of pictures smears him as soon as he moves. */
-/** The mesh under the rips hangs on the cloth around them. Over a bent knee it would be a straight line through the leg, so here it lies on thigh, knee and shin and is pushed out to the front where they are in the way.
- *  uLeg, for each leg: hip, knee, ankle (place and how far the skin lies in front of it), which way thigh and shin face. */
-const MESH = `uniform float uMesh;uniform vec4 uLeg[10];
-vec3 ahead(vec3 P,vec3 N,vec3 e,vec3 f,float r){float b=dot(e,f),h=b*b-dot(e,e)+r*r;return h>0.?P+f*max(0.,sqrt(h)-b)*smoothstep(-.1,.25,dot(N,f)):P;}
-vec3 along(vec3 P,vec3 N,vec4 A,vec4 B,vec3 f){vec3 a=B.xyz-A.xyz;float t=dot(P-A.xyz,a)/dot(a,a);if(t<0.||t>1.)return P;return ahead(P,N,P-A.xyz-a*t,normalize(f-a*dot(f,a)/dot(a,a)),mix(A.w,B.w,t));}
-vec3 onleg(vec3 P,vec3 N){N=normalize(N);for(int l=0;l<10;l+=5){vec4 H=uLeg[l],K=uLeg[l+1],A=uLeg[l+2];vec3 t=uLeg[l+3].xyz,s=uLeg[l+4].xyz;P=along(P,N,H,K,t);P=along(P,N,K,A,s);P=ahead(P,N,P-K.xyz,normalize(t+s),K.w);}return P;}`;
 const WAS = `uniform highp sampler2D uWasP,uWasQ;
 vec3 went(vec3 p,vec3 I,vec2 W){vec3 b=v6_lo+p*(v6_hi-v6_lo),X=vec3(b.x,b.z,-b.y),w=vec3(1.-W.x-W.y,W),d=vec3(0.);for(int k=0;k<3;k++){if(w[k]<.002)continue;int i=int(I[k]+.5);ivec2 c=ivec2(i%64,i/64);vec3 r=X-texelFetch(v6_br,c,0).xyz;d+=w[k]*(v6_rot(texelFetch(v6_bq,c,0),r)+texelFetch(v6_bp,c,0).xyz-v6_rot(texelFetch(uWasQ,c,0),r)-texelFetch(uWasP,c,0).xyz);}return d;}
 #ifdef v6_ROLL
@@ -55,13 +49,12 @@ export async function dress(M, { base = new URL('./', import.meta.url).href, out
     const [v, f] = texts(u, names), key = defs.join() + '|' + names.join() + '|' + v.length + '|' + f.length, part = { P, m, vao, consts, n: I.length, type: GLT[I.constructor.name], name: m.name, id: (() => { const s = u.uniforms.map?.value?.image?.src || '', f = /t_fleece_grey/.test(s), r = /t_rib/.test(s), k = +/^strapped/.test(m.name); return f ? [k, 1 - k, 0] : r ? [k, 1 - k, 1] : [0, 0, 0]; })() };
     if (!groups.has(key)) groups.set(key, { defs, v, f, parts: [], src: u }); groups.get(key).parts.push(part); all.push(part); } }
   const lights = { main: [0, .5, .8], ref: 1 };
-  const uni = (e, part) => { const c = e.eyePos || [0, 1, 5], U = {}; for (const [k, x] of Object.entries(part.m.material.uniforms)) { const v = val(x.value); if (v !== null) U['v6_' + k] = v; } U.uOff = part.P.off; U.uMesh = out.legs && /^grey\/inner_layer/.test(part.name) ? 1 : 0; if (U.uMesh) U.uLeg = out.legs; U.uOffQ = part.P.offQ || part.P.off; if (part.P.was) { U.uWasP = part.P.was[0]; U.uWasQ = part.P.was[1]; } U.v6_uTop = out.top[part.name.split('/')[0]] ?? 9; U.v6_uEyeP = c.map((x, i) => (x - part.P.off[i]) / K); return U; };
+  const uni = (e, part) => { const c = e.eyePos || [0, 1, 5], U = {}; for (const [k, x] of Object.entries(part.m.material.uniforms)) { const v = val(x.value); if (v !== null) U['v6_' + k] = v; } U.uOff = part.P.off; U.uOffQ = part.P.offQ || part.P.off; if (part.P.was) { U.uWasP = part.P.was[0]; U.uWasQ = part.P.was[1]; } U.v6_uTop = out.top[part.name.split('/')[0]] ?? 9; U.v6_uEyeP = c.map((x, i) => (x - part.P.off[i]) / K); return U; };
   const out = { on: true, hide: [], parts: all, pieces, D, R, T, lift, lights, gain: { grey: 1, 'strapped-hoodie': 1 }, ao: .5, top: { 'strapped-hoodie': 1.6 } };
   for (const [, g] of groups) {
     const vertex = `uniform float v6_uTop;uniform vec3 v6_uEyeP,uOff,uOffQ;float v6_far=0.;vec3 v6_oP,v6_oN;out vec3 v6_P0;\n${g.v}
 ${/sampler2D v6_bp\b/.test(g.v) ? WAS : 'vec3 moved(){return vec3(0);}'}
-${MESH}
-void geometry(out vec3 P,out vec3 N,out vec3 Q,out vec2 uv){v6_main();P=v6_oP*${K.toFixed(8)}+uOff;N=v6_oN;uv=vec2(0);if(uMesh>.5)P=onleg(P,N);v6_P0=P;
+void geometry(out vec3 P,out vec3 N,out vec3 Q,out vec2 uv){v6_main();P=v6_oP*${K.toFixed(8)}+uOff;N=v6_oN;uv=vec2(0);v6_P0=P;
 #ifndef SHADOW
  if(v6_far!=0.){vec3 r=P-uCam.xyz;P=uCam.xyz+r*(1.+v6_far/max(length(r),.1));}
  Q=P-moved()*${K.toFixed(8)}-(uOff-uOffQ);
