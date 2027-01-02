@@ -34,6 +34,7 @@ The long hoodie in grey is v7's own version. The hoodie in v5.1, v5.2 and v6 sta
 | 7 | A strip of calf shows beside the sole when one looks up his trouser leg from behind | Lunge, low from behind | `v7/wear/boots.js` |
 | 8 | The root of his thumb looks out through the edge of the cuff, so the edge seems notched | Arms hanging, hand close up | The cuff ends 4 cm below the wrist, right on the thumb's root. `elbows` in `v7/wear/wear.js` |
 | 9 | His chin beard looks like a dark fuzzy ball from below | "Chin up", close up | Head files in `v7/head/him/`. From the front it is right |
+| 10 | His raised palm is as dark as the back of his hand. A real palm is lighter | Wave and hand signs, close up. Was like this before the new nails too | `palm` in `v7/engine/src/materials/skin.js`, and how much light reaches the hand |
 
 How it works since 1 January: his whole body stays under the clothes, nothing is cut away, and the cloth rests on his skin and his boots in every move (`v7/wear/touch.js`). Over all 13 moves fewer than 3 of 6,300 cloth points are more than 2 mm inside him.
 
@@ -48,6 +49,10 @@ Live since 2 January, second push (the owner's "push 7"):
 - Hoodie: the hole at the end of the zip and the black slit at the cuff are closed, the edge of the shoulder cap is one even line.
 - On computer windows narrower than about 1,180 points the "Less / More" slider stuck out of the screen. It has its own line there now.
 - Raised brows (Sad, Surprised, Raised brow) give him faint lines on the forehead, no longer the long red ones (`uExprA` in `v7/engine/src/core/renderer.js`).
+
+Done on 2 January, not live yet:
+- Hands: real nails and folds over the finger joints, taken over from Photohuman's newer version (`NAILS`, `KNUCKLES`, `placeAt` in `v7/engine/src/materials/skin.js`). Nail tips and moons are paler than there, otherwise they look manicured.
+- Wave: it looked like British royalty, because the upper arm turned and so the hand twisted on the spot. Now the forearm swings from the elbow, the palm faces the front, the fingers are loose and the hand comes a little late (`wave` in `v7/move/move.js`). In "Upper body" the camera makes room for the hand (`upper` in `ROOM`, `v7/camera.js`).
 
 The look with the white boxers is the owner's wish (2 January). No name on the waistband.
 

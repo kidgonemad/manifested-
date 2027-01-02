@@ -121,9 +121,11 @@ export async function life(engine, { src = '/src/', data = './', calm = false, a
     stand: { feet: POSES.ease.feet, pose: v => v },
     walk: { go: 'walk', feet: POSES.ease.feet, pose: v => { base(v, POSES.even, 0); v.px = v.pz = 0; v.cp = 0; for (const s of 'LR') { v[s].out *= .55; v[s].bend *= .8; v[s].fwd = 1.5; for (let i = 0; i < 5; i++) v[s]['c' + i] += 3; } } },
     run: { go: 'run', feet: POSES.ease.feet, pose: v => { base(v, POSES.even, 0); v.px = v.pz = 0; v.cp = 0; for (const s of 'LR') { const l = s === 'L' ? 1 : -1; to(v[s], { out: 10, fwd: -9, roll: 20, bend: 88 + l, pr: 14, wf: 6, wd: 2, up: 1.2, ...HANDS.fist }, 1); } } },
+    // a hello from the elbow: the upper arm stays out, its inside turned forward, so that bending the elbow swings the forearm from side to side like a wiper while the palm keeps facing the front. The hand comes a little late, the fingers are loose and apart
     wave: {
-      feet: POSES.ease.feet, make: i => { const f = around(1.95, .05), n = i ? 2 + floor(rand(0, 2)) : 3; return { f, n, amp: around(17, .1), end: .62 + n / f, d: .62 + n / f + rand(2.6, 4.6), up: rand(-3, 3) }; },
-      pose(v, t, p, k) { const e = E5(0, .7, t) - E5(p.end, p.end + .8, t), w = sin(2 * PI * p.f * (t - .5)) * p.amp * (.55 + .45 * k) * (E5(.38, .7, t) - E5(p.end - .15, p.end + .15, t)), o = v.R, h = .7 + .3 * k; to(o, { out: 30 * h + p.up, fwd: 34 * h, roll: -34, bend: 124, pr: 66, wf: -4, wd: 0, ...HANDS.flat }, e); o.roll -= w; o.out += w * .25; plus(v, { cr: -1.6, cy: 2.2, hr: 3, hy: -1.5, hp: 1 }, e); },
+      feet: POSES.ease.feet, make: i => { const f = around(1.8, .05), n = i ? 2 + floor(rand(0, 2)) : 3; return { f, n, amp: around(14, .08), end: .62 + n / f, d: .62 + n / f + rand(2.6, 4.6), up: rand(-3, 3) }; },
+      pose(v, t, p, k) { const e = E5(0, .7, t) - E5(p.end, p.end + .8, t), a = p.amp * (.7 + .3 * k) * (E5(.34, .7, t) - E5(p.end - .15, p.end + .2, t)), x = 2 * PI * p.f * (t - .5), w = sin(x) * a, late = sin(x - .9) * a, o = v.R, h = .7 + .3 * k;
+        to(o, { out: 34 * h + p.up, fwd: 30 * h, roll: -55, bend: 116, pr: 11, wf: -7, wd: 0, c0: 0, c1: 2, c2: 2, c3: 1, c4: 0, to: 8, ta: 10, s1: 5, s2: 0, s3: -4, s4: -9 }, e); plus(o, { bend: -.72 * w, roll: -.72 * w, pr: -.45 * w, out: .1 * w, wd: .45 * late, c1: .10 * late, c2: .14 * late, c3: .18 * late, c4: .2 * late }, 1); plus(v, { cr: -1.6, cy: 2.2, hr: 3, hy: -1.5, hp: 1 }, e); },
     },
     bend: {
       feet: feet(.185), legs: true, make: (i, k) => ({ s: i & 1 ? -1 : 1, a: around(k, .06), hold: rand(.5, .9), d: 3.3 + rand(.2, .7) }),

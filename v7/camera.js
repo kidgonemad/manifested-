@@ -15,13 +15,13 @@ export const VIEWS = {
   low: { label: 'Low', top: 2.14, h: 2.16, foot: true, w: 1.1, pitch: -6.5, yaw: -18, follow: 0 },
 };
 /** The whole of him needs another picture while he does this: more air above, or him from the side near the floor (mid: this height comes to the middle of what the controls leave free). */
-export const ROOM = { jump: { top: 2.30, h: 2.37 }, rope: { top: 2.24, h: 2.31, w: 1.25 }, wave: { top: 2.12, h: 2.19, w: 1.2 }, bend: { top: 2.16, h: 2.23, w: 1.35 }, lunge: { yaw: 38, w: 1.3 }, pushup: { yaw: 58, pitch: 6, mid: .42, h: 1.15, w: 2.0 } };
+export const ROOM = { jump: { top: 2.30, h: 2.37 }, rope: { top: 2.24, h: 2.31, w: 1.25 }, wave: { top: 2.12, h: 2.19, w: 1.2, upper: { w: .97, x: -.11 } }, bend: { top: 2.16, h: 2.23, w: 1.35 }, lunge: { yaw: 38, w: 1.3 }, pushup: { yaw: 58, pitch: 6, mid: .42, h: 1.15, w: 2.0 } };
 const fade = (x0, v0, d, u) => { if (u >= 1) return 0; const c = u * u * u; return x0 * (1 - c * (10 - 15 * u + 6 * u * u)) + v0 * d * (u - 6 * c + 8 * c * u - 3 * c * u * u); };
 export class Camera {
   constructor(aspect, dock = .15) { this.aspect = aspect; this.dock = dock; /* share of the picture under the controls */ this.view = 'full'; this.follow = 0; this.goal = this.place('full'); this.now = { ...this.goal }; this.vel = Object.fromEntries(N.map(n => [n, 0])); this.off = null; this.spin = { yaw: 0, pitch: 0, far: 0 }; this.held = false; this.head = [0, 0, 0]; }
-  place(name) { const v = name === 'full' && this.room ? { ...VIEWS.full, ...this.room } : VIEWS[name], h = max(v.foot ? v.h / (1 - this.dock) : v.h, v.w / this.aspect); return { yaw: v.yaw, pitch: v.pitch, far: log(h / 2 / tan(FOV / 2 * DEG)), x: 0, y: v.mid != null ? v.mid - this.dock * h / 2 : v.top - h / 2, z: 0 }; }
-  /** He does something else now. If he is seen as a whole and nobody has turned the picture, it makes room for that. */
-  scene(move, now) { const was = this.room; this.room = ROOM[move] || null; if (was !== this.room && this.view === 'full' && !this.mine) this.go('full', now); }
+  place(name) { const v = name === 'full' && this.room ? { ...VIEWS.full, ...this.room } : { ...VIEWS[name], ...this.room?.[name] }, h = max(v.foot ? v.h / (1 - this.dock) : v.h, v.w / this.aspect); return { yaw: v.yaw, pitch: v.pitch, far: log(h / 2 / tan(FOV / 2 * DEG)), x: v.x || 0, y: v.mid != null ? v.mid - this.dock * h / 2 : v.top - h / 2, z: 0 }; }
+  /** He does something else now. If he is seen as a whole and nobody has turned the picture, it makes room for that; from closer up only where the move says so (upper: his waving hand stays in the picture). */
+  scene(move, now) { const was = this.room; this.room = ROOM[move] || null; if (was !== this.room && !this.mine && (this.view === 'full' || was?.[this.view] || this.room?.[this.view])) this.go(this.view, now); }
   /** Flies to a view. Front, side and back only turn. */
   go(name, now = false) {
     const v = VIEWS[name], from = this.now, turn = v.h == null, g = turn ? { ...this.goal, yaw: v.yaw, pitch: clamp(this.goal.pitch, -4, 14) } : this.place(name); if (!turn) { this.view = name; this.follow = v.follow; } this.side = turn ? name : null; this.mine = turn; g.yaw += Math.round((from.yaw - g.yaw) / 360) * 360; this.spin = { yaw: 0, pitch: 0, far: 0 }; this.goal = g;
