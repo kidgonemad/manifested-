@@ -37,10 +37,10 @@ export async function boxers(M) {
   for (const q of tri) { let poly = q.map(vert); for (const [f, dir] of [[v => top(v.p), 1], [v => v.p[1] - HEM, -1]]) { if (poly.length < 3) break; const r = cut(poly, f); if (r.edge) { const [a, b] = r.edge, [ua, ub] = us([a, b]), up = [0, dir, 0]; put(a, ua, a.p, up, 1); put(b, ub, b.s, up, 1); put(b, ub, b.p, up, 1); put(a, ua, a.p, up, 1); put(a, ua, a.s, up, 1); put(b, ub, b.s, up, 1); } poly = r; } if (poly.length < 3) continue; const u = us(poly); for (let i = 2; i < poly.length; i++) { put(poly[0], u[0]); put(poly[i - 1], u[i - 1]); put(poly[i], u[i]); } }
   // ---- to the graphics card
   const vao = gl.createVertexArray(), count = out.pos.length / 3; gl.bindVertexArray(vao); [['pos', 3], ['nor', 3], ['uv', 2], ['aux', 4], ['wgt', 4]].forEach(([k, s], i) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out[k]), gl.STATIC_DRAW); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, s, gl.FLOAT, false, 0, 0); }); { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(out.idx), gl.STATIC_DRAW); gl.enableVertexAttribArray(5); gl.vertexAttribIPointer(5, 4, gl.UNSIGNED_BYTE, 0, 0); } gl.bindVertexArray(null);
-  const vertex = BONES + BONES.replace(/tBones/g, 'tBonesQ').replace(/\bbone\(/g, 'boneQ(').replace(/\bbootgo\(/g, 'bootgoQ(') + `layout(location=0) in vec3 aPos;layout(location=1) in vec3 aNor;layout(location=2) in vec2 aUv;layout(location=3) in vec4 aAux;layout(location=4) in vec4 aWgt;layout(location=5) in uvec4 aIdx;out vec4 vAux;out vec3 vR;
+  const vertex = BONES + BONES.replace(/tBones/g, 'tBonesQ').replace(/\bbone\(/g, 'boneQ(').replace(/\bbootgo\(/g, 'bootgoQ(') + `layout(location=0) in vec3 aPos;layout(location=1) in vec3 aNor;layout(location=2) in vec2 aUv;layout(location=3) in vec4 aAux;layout(location=4) in vec4 aWgt;layout(location=5) in uvec4 aIdx;uniform float uBack;out vec4 vAux;out vec3 vR;
 void geometry(out vec3 P,out vec3 N,out vec3 Q,out vec2 uv){P=N=Q=vec3(0);for(int k=0;k<4;k++){float w=aWgt[k];if(w<=0.)continue;uint b=aIdx[k];P+=w*bone(b,vec4(aPos,1));Q+=w*boneQ(b,vec4(aPos,1));N+=w*bone(b,vec4(aNor,0));}uv=aUv;vAux=aAux;vR=aPos;
 #ifndef SHADOW
- {vec3 r=(P-uCam.xyz)*(.040/max(length(P-uCam.xyz),.1));P+=r;Q+=r;} /* like the covered skin of his trunk (45 mm, shopph.js): sweats and hoodie always win */
+ {vec3 r=(P-uCam.xyz)*(uBack/max(length(P-uCam.xyz),.1));P+=r;Q+=r;} /* nearly as far in as the covered skin (90 mm here, shopph.js): sweats and hoodie always win. The waist of the sweats is drawn 22 mm in unless they are worn low (sink, clips.js), and this goes with it */
 #endif
 }`;
   const { knit, weave } = cloth(gl), uF = along(0, zc + .1);
@@ -75,6 +75,6 @@ void surface(inout Out o){
  o.albedo=alb;o.N=N;o.rough=rough;o.diffuse=vec3(0);o.sss=0.;o.specular=dif*alb+spc+env;
 }`;
   const out_ = new Map(); V.forEach((i, k) => { const a = k * 3, y = P[a + 1]; if (y < HEM - .01 || y > TOP + .008) return; out_.set(i, (P[a] - S[a]) * N0[a] + (P[a + 1] - S[a + 1]) * N0[a + 1] + (P[a + 2] - S[a + 2]) * N0[a + 2]); });
-  const own = { on: false, count, out: out_ /* point of his skin -> how far outside it the fabric lies: touch.js */, mat: new MeshMaterial(e, { name: 'boxers', vertex, fragment, cull: false, id: 5, visible: () => own.on, draw(e, p) { p.set({ tBones: him.tBones, tBonesQ: him.tBonesQ, tKnit: knit, tWeave: weave }); gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLES, 0, count); gl.bindVertexArray(null); } }) };
+  const own = { on: false, low: 0, count, out: out_ /* point of his skin -> how far outside it the fabric lies: touch.js */, mat: new MeshMaterial(e, { name: 'boxers', vertex, fragment, cull: false, id: 5, visible: () => own.on, draw(e, p) { p.set({ tBones: him.tBones, tBonesQ: him.tBonesQ, tKnit: knit, tWeave: weave, uBack: .040 + .022 * (1 - own.low) }); gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLES, 0, count); gl.bindVertexArray(null); } }) };
   e.addMaterial(own.mat); return own;
 }

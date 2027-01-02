@@ -32,6 +32,8 @@ The long hoodie in grey is v7's own version. The hoodie in v5.1, v5.2 and v6 sta
 | 5 | Dark patches at the hip and on a pouch when an arm or a leg moves away | Best seen in the push-up and the lunge | The shade of the hanging arm is calculated into the fabric, files in `v7/wear/pack/` |
 | 6 | A strip of calf shows beside the sole when one looks up his trouser leg from behind | Lunge, low from behind | `v7/wear/boots.js` |
 | 7 | His raised palm is as dark as the back of his hand. A real palm is lighter | Wave and hand signs, close up. Was like this before the new nails too | `palm` in `v7/engine/src/materials/skin.js`, and how much light reaches the hand |
+| 8 | In the lunge a hook of the pouch belt glints at the side of the hoodie, in the push-up a clip dangles under his belly | Lunge, push-up | The clips move with the cloth points of the belt, not with the waistband: `v7/wear/clips.js` |
+| 9 | Two pin-size brown spots on the pouch belt where its end folds over at the right clip | Very close up | `v7/wear/clips.js` |
 
 How it works since 1 January: his whole body stays under the clothes, nothing is cut away, and the cloth rests on his skin and his boots in every move (`v7/wear/touch.js`). Over all 13 moves fewer than 3 of 6,300 cloth points are more than 2 mm inside him.
 
@@ -58,6 +60,10 @@ Done on 2 January, live since 2 January:
 - Eyes (the owner's picture with six expressions): a closed lid is his own warm skin, without the pale smear (repainted in `v7/head/him/skin.webp`) and without the blue-grey at the lashes (`root` in `v7/engine/src/materials/skin.js`). The fold of the open eye, which ran across the closed lid in an S, is gone: closed lids have their own picture in the two upper corners of `skin.webp` and it fades in as the lid comes down (`uShut` in `skin.js`, `shut` in `v7/engine/src/acting/face.js`). The open eye keeps its fold. The wink is squeezed shut, with the brow down and creases at the corner (`wink` in `v7/engine/src/acting/acting.js`).
 - Metal clips (the owner's "why is floating not clipped"): each hook hangs in a loop on the inner waistband, clips and belt ends lie close to it, and the hoodie lies over them in every movement (`v7/wear/clips.js`, `sink` in `v7/wear/shopph.js`). When he bends, the tip of the left loop shows a little at his side.
 - Full tests (`phone`, `desk`, `calm`, `slow`, `nogl`, `broken`) were still running when it went live (the owner's wish), `files` had passed.
+
+Done on 2 January, not live yet:
+
+- Sweats worn low ("Thumbs in pants"): the white boxers cut through the sweats since the metal clips went live, because the waist of the sweats is drawn 22 mm further in there. Not when they are worn low now (`low` in `v7/wear/shopph.js`), and the boxers go in with them while they slide (`uBack` in `v7/wear/boxers.js`). All 13 moves, all hand signs, the pose itself with walk, tiptoe and one leg, and the slide down and up looked through.
 
 The look with the white boxers is the owner's wish (2 January). No name on the waistband.
 
