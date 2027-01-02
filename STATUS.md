@@ -47,7 +47,7 @@ Live since 2 January, second push (the owner's "push 7"):
 - On computer windows narrower than about 1,180 points the "Less / More" slider stuck out of the screen. It has its own line there now.
 - Raised brows (Sad, Surprised, Raised brow) give him faint lines on the forehead, no longer the long red ones (`uExprA` in `v7/engine/src/core/renderer.js`).
 
-Done on 2 January, not live yet:
+Done on 2 January, live since 2 January:
 - Hands: real nails and folds over the finger joints, taken over from Photohuman's newer version (`NAILS`, `KNUCKLES`, `placeAt` in `v7/engine/src/materials/skin.js`). Nail tips and moons are paler than there, otherwise they look manicured.
 - Wave: it looked like British royalty, because the upper arm turned and so the hand twisted on the spot. Now the forearm swings from the elbow, the palm faces the front, the fingers are loose and the hand comes a little late (`wave` in `v7/move/move.js`). In "Upper body" the camera makes room for the hand (`upper` in `ROOM`, `v7/camera.js`).
 - Hoodie edges: a soft roll round the neck and on along the whole opening of the hood, so the torn ends and holes at the back (circled by the owner) are gone. What is hidden in the roll hangs on the same cloth points and cannot poke out in a move (`RIM`, `swallow` in `v7/wear/edges.js`). Smooth shoulder caps with a narrow hem, cuffs that end at the wrist.
@@ -57,7 +57,7 @@ Done on 2 January, not live yet:
 - Waist (the owner's "check waist"): the tear below the zip, the brown patches at the sides of the gathered waistband, the brown inside-out loop of the pouch belt at its clip, the cord that lay outside on the hem when he walks, and a torn scrap behind the right clip are gone. (`v7/wear/edges.js`, `v7/wear/shop.js`, `tuck` in `v7/wear/shopph.js`.) In the run a cord can still show its upper end at the hem for a moment.
 - Eyes (the owner's picture with six expressions): a closed lid is his own warm skin, without the pale smear (repainted in `v7/head/him/skin.webp`) and without the blue-grey at the lashes (`root` in `v7/engine/src/materials/skin.js`). The fold of the open eye, which ran across the closed lid in an S, is gone: closed lids have their own picture in the two upper corners of `skin.webp` and it fades in as the lid comes down (`uShut` in `skin.js`, `shut` in `v7/engine/src/acting/face.js`). The open eye keeps its fold. The wink is squeezed shut, with the brow down and creases at the corner (`wink` in `v7/engine/src/acting/acting.js`).
 - Metal clips (the owner's "why is floating not clipped"): each hook hangs in a loop on the inner waistband, clips and belt ends lie close to it, and the hoodie lies over them in every movement (`v7/wear/clips.js`, `sink` in `v7/wear/shopph.js`). When he bends, the tip of the left loop shows a little at his side.
-- Full tests (`phone`, `desk`, `calm`, `slow`, `nogl`, `broken`) still have to run on this state before it goes live, `files` has passed.
+- Full tests (`phone`, `desk`, `calm`, `slow`, `nogl`, `broken`) were still running when it went live (the owner's wish), `files` had passed.
 
 The look with the white boxers is the owner's wish (2 January). No name on the waistband.
 
