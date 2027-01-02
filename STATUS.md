@@ -61,7 +61,7 @@ Done on 2 January, live since 2 January:
 - Metal clips (the owner's "why is floating not clipped"): each hook hangs in a loop on the inner waistband, clips and belt ends lie close to it, and the hoodie lies over them in every movement (`v7/wear/clips.js`, `sink` in `v7/wear/shopph.js`). When he bends, the tip of the left loop shows a little at his side.
 - Full tests (`phone`, `desk`, `calm`, `slow`, `nogl`, `broken`) were still running when it went live (the owner's wish), `files` had passed.
 
-Done on 2 January, not live yet:
+Also live since 2 January:
 
 - Sweats worn low ("Thumbs in pants"): the white boxers cut through the sweats since the metal clips went live, because the waist of the sweats is drawn 22 mm further in there. Not when they are worn low now (`low` in `v7/wear/shopph.js`), and the boxers go in with them while they slide (`uBack` in `v7/wear/boxers.js`). All 13 moves, all hand signs, the pose itself with walk, tiptoe and one leg, and the slide down and up looked through.
 
